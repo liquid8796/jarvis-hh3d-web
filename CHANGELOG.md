@@ -9,6 +9,11 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.262 — Tiên Giới fishing room recognition and recovery (23/11/2026)
+
+- Select available rooms only from the current fishing lobby when the game labels its panels, for both VIP and normal quest variants.
+- Wait for the fishing lake to load before issuing a cast; if a room stalls, leave it and temporarily try another open room. Keep existing access, sale and release rules.
+
 ## 1.3.261 — 24-hour timers and scoped quest schedule exemptions (21/11/2026)
 
 - Use explicit zero-padded 24-hour controls in Admin Quest and Auto Scaling, with the same control for personal Auto timers while preserving seconds.

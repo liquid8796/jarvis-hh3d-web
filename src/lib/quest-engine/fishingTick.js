@@ -99,17 +99,25 @@
     // The launcher sheet stays mounted behind the fishing-room sheet.
     // Use the foremost sheet carrying actual room listings, not querySelector first.
     const sheets = [...document.querySelectorAll(".sheet")].filter(visible);
-    const sheet = sheets.find((s) => s.querySelector(".room-item")) ?? sheets.at(-1);
+    const fishingLobby = sheets.findLast((s) => s.getAttribute("aria-label") === "Câu Cá Tiên Giới");
+    const launcherSheet = sheets.findLast((s) => s.classList.contains("launcher-sheet"));
+    const sheet = fishingLobby ?? launcherSheet ?? sheets.at(-1);
     if (sheet) {
-      const rooms = [...sheet.querySelectorAll(".room-item")];
+      const rooms = fishingLobby || !sheet.getAttribute("aria-label") ?
+        [...sheet.querySelectorAll(".room-item")] : [];
       if (rooms.length) {
-        const available = rooms.find((r) => {
-          const people = /([0-9]+)\s*\/\s*([0-9]+)\s*người/i.exec(label(r));
-          return people && +people[1] < +people[2] &&
-            [...r.querySelectorAll("button")].some((b) => visible(b) && /^Vào$/i.test(label(b)));
-        });
+        const available = rooms.map((r) => ({
+          key: label(r.querySelector(".meta b")) || label(r).split(/\d+\s*\/\s*\d+/)[0],
+          occupancy: /([0-9]+)\s*\/\s*([0-9]+)\s*người/i.exec(label(r.querySelector(".meta small") ?? r)),
+          join: [...r.querySelectorAll("button")].find((b) => visible(b) && /^Vào$/i.test(label(b)))
+        })).find(({ key, occupancy, join }) => join && occupancy && +occupancy[1] < +occupancy[2] &&
+          !(key && (state.roomRetryUntil?.[key] ?? 0) > Date.now()));
         if (available) {
-          [...available.querySelectorAll("button")].find((b) => /^Vào$/i.test(label(b)))?.click();
+          if (state.roomJoinAt && Date.now() - state.roomJoinAt < 2000)
+            return "fish: chờ Tiên Giới mở phòng đã chọn";
+          state.roomJoinAt = Date.now();
+          state.roomKey = available.key;
+          available.join.click();
           state.entering = 0;
           return "!Đang vào phòng câu cá.";
         }
@@ -123,7 +131,8 @@
         state.entering = 0;
         return "fish: chuyển sang danh sách Trò chơi";
       }
-      const fish = [...sheet.querySelectorAll("button")].find((b) => /Câu Cá/i.test(label(b)) && visible(b));
+      const fish = [...sheet.querySelectorAll('button[data-game="fish"], button')].find((b) =>
+        visible(b) && (b.dataset.game === "fish" || /Câu Cá/i.test(label(b))));
       if (fish) { fish.click(); return "fish: mở danh sách phòng"; }
     }
     const launcher = get(".view.hub .launcher-btn");
@@ -143,6 +152,23 @@
     return "fish: đóng thông báo kết quả giải câu tuần trước khi câu";
   }
   if (!main) return finish("Đã vào phòng nhưng chưa thấy nút Ném câu.", true);
+  state.roomJoinAt = 0;
+  if (main.classList.contains("st-load")) {
+    state.roomLoadAt ||= Date.now();
+    if (Date.now() - state.roomLoadAt < 20_000) return "fish: chờ tải hồ câu";
+    const leave = room.querySelector('.room-top button[aria-label="Rời phòng"]');
+    if (!visible(leave)) return finish("Hồ câu tải quá lâu và chưa thể rời phòng.", true);
+    if (state.roomKey) {
+      state.roomRetryUntil ??= Object.create(null);
+      state.roomRetryUntil[state.roomKey] = Date.now() + 60_000;
+    }
+    state.pendingCast = false;
+    state.roomLoadAt = 0;
+    state.entering = 0;
+    leave.click();
+    return "!Hồ câu tải quá lâu. Rời phòng để thử phòng khác.";
+  }
+  state.roomLoadAt = 0;
   const mainText = label(main);
   const idle = main.classList.contains("st-idle") || /Ném câu/i.test(mainText);
   main.classList.remove("jvz-fish-press");

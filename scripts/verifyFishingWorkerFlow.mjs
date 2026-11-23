@@ -78,7 +78,9 @@ try {
   entries.push({at:Date.now(),phase:await page.locator(".fish-main").getAttribute("class")});
   return reel(...args);
  };
- const profile=loadProfile(),quest=profile.quests.find(q=>q.id==="cau-ca");
+ const questId = process.argv[2] ?? "cau-ca";
+ assert.ok(["cau-ca", "cau-ca-thuong"].includes(questId), "use a fishing quest id");
+ const profile=loadProfile(),quest=profile.quests.find(q=>q.id===questId);
  assert.ok(quest);
  for(const o of quest.options)if(o.key==="castLimit"){o.selectedValue="0";o.allowCustom=true}
  const start=Date.now(),engine=createQuestEngine({log,shouldStop:()=>Date.now()-start>30000});

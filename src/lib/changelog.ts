@@ -66,6 +66,14 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.262",
+    date: "2026-11-23",
+    lines: [
+      "Câu Cá nhận đúng danh sách phòng Tiên Giới cho cả luồng VIP và thường.",
+      "Nếu hồ tải quá lâu, khôi lỗi sẽ rời phòng và thử phòng khác, không tính nhầm lượt câu.",
+    ],
+  },
+  {
     version: "1.3.261",
     date: "2026-11-21",
     lines: [
@@ -488,15 +496,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
       "Nhật Ký Mê Cung ở chế độ Thành viên nay kể rõ từng bước tìm phòng, tham gia, sẵn sàng, chiến đấu, mở rương và rời phòng.",
       "Khi phải chờ, bị rời phòng hoặc đã đủ Huyền Tinh, Nhật Ký sẽ giải thích trạng thái thay vì im lặng.",
       "Các vòng kiểm tra liên tục được gộp hợp lý để Nhật Ký không bị tràn dòng giống nhau.",
-    ],
-  },
-  {
-    version: "1.3.212",
-    date: "2026-10-24",
-    lines: [
-      "Mê Cung chỉ hiện các tùy chọn phù hợp khi chọn Chủ phòng hoặc Thành viên.",
-      "Độ khó và giới hạn Huyền Tinh dùng chung; chuyển vai trò không làm mất dữ liệu đang nhập.",
-      "Cách hiển thị mới áp dụng cho cả VIP lẫn tài khoản thường.",
     ],
   },
 ];

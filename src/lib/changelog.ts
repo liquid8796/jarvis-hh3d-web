@@ -66,6 +66,14 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.264",
+    date: "2026-11-24",
+    lines: [
+      "Sửa lỗi Câu Cá VIP và thường vào được hồ nhưng kẹt khi mở Giỏ cá trước lượt ném đầu.",
+      "Khôi lỗi đợi giỏ mở để kiểm tra như trước, không đổi quy tắc bán hay thả cá.",
+    ],
+  },
+  {
     version: "1.3.263",
     date: "2026-11-24",
     lines: [
@@ -487,14 +495,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
       "Thêm Auto Scaling Khôi Lỗi trong trang Tông Môn: Manual, Scheduler và Dynamic, với số tối thiểu dùng chung mặc định là 2.",
       "Điều phối bằng cách bật hoặc tắt GitHub Actions, không cắt ca đang chạy và không vận hành Khôi Lỗi trên OCI.",
       "Lịch kiểm tra 10 phút, múi giờ Việt Nam, và mặc định tắt để không tự thay đổi những kho đang chạy.",
-    ],
-  },
-  {
-    version: "1.3.214",
-    date: "2026-10-26",
-    lines: [
-      "Tab Tên miền nay chỉ hiển thị auto-hh3d.online là địa chỉ truy cập chính thức.",
-      "Đã bỏ thẻ tên miền cũ khỏi danh bạ và nút xem thông báo đóng cửa.",
     ],
   },
 ];

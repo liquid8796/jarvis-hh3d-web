@@ -11,7 +11,12 @@ const failures=[];
 try{
  const page=await browser.newPage();
  const errors=[];page.on("pageerror",e=>errors.push(String(e)));
- const tick=(options)=>page.evaluate("("+source(options)+")()");
+ const tick=async(options)=>{
+  const result=await page.evaluate("("+source(options)+")()");
+  const open=page.locator(".fish-quick-bag.jvz-fish-open-bag");
+  if(await open.count())await open.click();
+  return result;
+ };
  const setup=async({rare=false,full=false,selectedHigh=false}={})=>{
   await page.setContent('<div class="view fish-room"><button class="fish-main st-idle">Ném câu</button><button class="fish-quick-bag"><i class="fish-badge">'+(full?'30':'2')+'/30</i></button></div>');
   await page.evaluate(({rare,selectedHigh})=>{

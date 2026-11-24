@@ -75,6 +75,7 @@ try {
     await page.setContent(room);
     await page.evaluate(() => { window.__jvzFish={casts:5,ticks:0,bagChecked:true,lastBagCast:5};window.opened=0;document.querySelector(".fish-quick-bag").onclick=()=>window.opened++; });
     await tick();
+    await page.locator(".fish-quick-bag.jvz-fish-open-bag").click();
     assert.equal(await page.evaluate(()=>window.opened),1);
     assert.equal(await page.locator(".jvz-fish-press").count(),0);
   });

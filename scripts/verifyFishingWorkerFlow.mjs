@@ -14,7 +14,9 @@ document.querySelector("#join").addEventListener("click", e=>{
  window.testTrace.push({type:"room-join",at:Date.now()});
  document.querySelector(".sheet").remove();document.querySelector(".fish-room").hidden=false;
 });
-document.querySelector(".fish-quick-bag").onclick=()=>{
+document.querySelector(".fish-quick-bag").onclick=e=>{
+ if(!e.isTrusted)return;
+ window.testTrace.push({type:"bag-open",at:Date.now()});
  const sheet=document.createElement("div");sheet.className="sheet";
  sheet.innerHTML='<div class="sheet-head"><button aria-label="Đóng">Đóng</button></div><div class="fish-bag"><div class="fish-bag-head">Giỏ</div><p class="fish-bag-empty">Trống</p></div>';
  sheet.querySelector("button").onclick=()=>sheet.remove();document.body.append(sheet);
@@ -101,6 +103,9 @@ try {
  console.log(JSON.stringify({outcome,pageErrors,hooks:hooks.length,entries:entries.length,reelEntries:entries.filter(e=>e.phase.includes("st-reel")).length,summaries:summary.length,perFight,wireCounts:wire.reduce((a,v)=>(a[v.a??v.name]=(a[v.a??v.name]??0)+1,a),{}),logs},null,2));
  assert.deepEqual(pageErrors,[]);
  assert.equal(trace.filter(t=>t.type==="room-join").length,1,"full profile must enter the lobby's room once via normal browser input");
+ const openAt=trace.findIndex(t=>t.type==="bag-open");
+ const castAt=trace.findIndex(t=>t.type==="down"&&t.phase==="idle");
+ assert.ok(openAt>=0&&castAt>openAt,"full profile must open the basket via normal browser input before its first cast");
  assert.equal(hooks.length,cycles,"full engine must hook every fixture cycle");
  assert.equal(summary.length,cycles,"every completed fight must retain its debug summary");
  assert.equal(logs.filter(l=>l.level==="info"&&l.message==="Câu Cá: Bắt được Cá Chép Đỏ · ngư lực +1.").length,cycles,

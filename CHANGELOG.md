@@ -9,6 +9,11 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.264 — Open the fishing basket before casting (24/11/2026)
+
+- Open Giỏ cá through scoped browser input in both quest variants. A direct DOM click did not open the dialog on the live fishing HUD.
+- Wait for the basket before checking the inventory; retain the same sale, release, and fishing limits.
+
 ## 1.3.263 — Confirm Tiên Giới fishing entry (24/11/2026)
 
 - For both quest variants, use the scoped public room's Vào control through the browser, matching the observed manual route. Confirm the fishing UI before reporting a successful entry.

@@ -14,8 +14,9 @@
   const body = document.body;
   // These classes authorize later trusted-input steps for ONE tick only.
   // Revoke them before any early return (especially castFailure/backoff).
-  for (const el of document.querySelectorAll('.jvz-fish-press, .jvz-fish-enter, .jvz-fish-join'))
-    el.classList.remove('jvz-fish-press', 'jvz-fish-enter', 'jvz-fish-join');
+  const inputMarkers = ['jvz-fish-press', 'jvz-fish-enter', 'jvz-fish-join', 'jvz-fish-open-bag'];
+  for (const el of document.querySelectorAll(inputMarkers.map(name => '.' + name).join(', ')))
+    el.classList.remove(...inputMarkers);
 
   const state = window.__jvzFish ??= { casts: 0, ticks: 0, bagChecked: false, lastBagCast: -1, entering: 0, pressed: false, lastPress: 0, pendingSale: false };
   state.spot = "{{spot}}";
@@ -224,7 +225,7 @@
       state.bagRefreshRequired = false;
       return "fish: đọc lại giỏ sau khi kết nối thay đổi";
     }
-    state.bagOpeningAt = 0; state.bagOpenStartedAt = 0;
+    state.bagOpeningAt = 0;
     if (!bag.querySelector(".fish-bag-head, .fish-bag-item, .fish-bag-empty")) {
       state.bagLoadingAt ||= Date.now();
       if (Date.now() - state.bagLoadingAt > 12_000) {
@@ -341,16 +342,18 @@
   // Count only accepted casts, then wait for their result before opening a
   // basket. A safety sale starts a fresh interval rather than a global modulo.
   if (idle && bagDue) {
-    const opener = get(".fish-room .fish-quick-bag");
+    const opener = room.querySelector("button.fish-quick-bag");
     if (!visible(opener)) return finish("Chưa mở được giỏ cá để kiểm tra trước khi câu.", true);
-    state.bagOpenStartedAt ||= Date.now();
-    if (Date.now() - state.bagOpenStartedAt > 12_000) {
-      state.bagOpenStartedAt = 0; state.bagOpeningAt = 0;
+    if (state.bagOpeningAt && Date.now() - state.bagOpeningAt >= 12_000) {
+      state.bagOpeningAt = 0;
       return finish("Trò chơi chưa mở được giỏ cá.", true);
     }
-    if (!state.bagOpeningAt || Date.now() - state.bagOpeningAt >= 1500) {
-      opener.click(); state.bagOpeningAt = Date.now();
-      return "fish: kiểm giỏ";
+    if (!state.bagOpeningAt) {
+      // On the live HUD .click() on Giỏ cá does nothing; the real button needs
+      // normal browser input. Send one press and wait for the panel above.
+      state.bagOpeningAt = Date.now();
+      opener.classList.add("jvz-fish-open-bag");
+      return "fish: đã chọn nút Giỏ cá; chờ thao tác của trình duyệt";
     }
     // Only closing a loaded, processed basket sets bagChecked. In particular,
     // a delayed first open may never allow the first cast to slip through.

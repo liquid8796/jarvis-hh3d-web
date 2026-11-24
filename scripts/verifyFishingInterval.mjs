@@ -34,7 +34,7 @@ function renderBag(){
  };
  for(const item of fish){const card=document.createElement("button");card.className="fish-bag-item fish-card";card.dataset.id=item.id;card.textContent="Cá "+item.id+" +4";card.onclick=()=>{card.classList.toggle("on");barRender()};grid.append(card)}
 }
-document.querySelector(".fish-quick-bag").onclick=()=>{mark("open");renderBag()};
+document.querySelector(".fish-quick-bag").onclick=e=>{if(e.isTrusted){mark("open");renderBag()}};
 main.onpointerdown=e=>{if(e.isTrusted&&main.classList.contains("st-idle"))pressed=true};
 main.onpointerup=e=>{
  if(!e.isTrusted||!pressed||!main.classList.contains("st-idle"))return;pressed=false;
@@ -83,7 +83,12 @@ try {
   .replaceAll("{{sellBelow}}","4").replaceAll("{{castLimit}}","0").replaceAll("{{sellEveryCasts}}","5").replaceAll("{{spot}}","giua");
  await page.setContent('<div class="view fish-room"><button class="fish-main st-idle">Ném câu</button><button class="fish-quick-bag"><span class="fish-badge">1/30</span></button></div>');
  await page.evaluate(()=>{window.__jvzFish=undefined;window.opened=0;document.querySelector(".fish-quick-bag").onclick=()=>window.opened++});
- const tick=()=>page.evaluate("("+source+")()");
+ const tick=async()=>{
+  const result=await page.evaluate("("+source+")()");
+  const open=page.locator(".fish-quick-bag.jvz-fish-open-bag");
+  if(await open.count())await open.click();
+  return result;
+ };
  await tick();await tick();
  assert.equal(await page.locator(".jvz-fish-press").count(),0,"first sale/check cannot be bypassed by a slow basket open");
  assert.equal(await page.evaluate(()=>window.__jvzFish.bagChecked),false);

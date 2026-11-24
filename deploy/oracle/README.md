@@ -137,7 +137,7 @@ hay các vhost service khác. Caddy tự xin/renew chứng chỉ ACME sau khi DN
 
 ### Cập nhật lịch Ollama trên VM
 
-Model chọn lần xem tiếp theo từ **5 phút đến 7 ngày**. Timer thăm dò mỗi 5 phút, cộng tối đa
+Model chọn lần xem tiếp theo của source repo chính và repo phụ từ **5 phút đến 24 giờ**; lịch tạo kho mới vẫn tối đa 7 ngày. Timer thăm dò mỗi 5 phút, cộng tối đa
 30 giây ngẫu nhiên và `AccuracySec=1s`; khi VM hoạt động bình thường, một mốc vừa tới hạn được
 phát hiện ở lần thăm dò kế. Khóa đang bận, API lỗi hoặc hết ngân sách có thể đẩy việc thực thi
 sang lượt sau. `dailyPushes` là trần commit/ngày, `0` tạm dừng; timer không ép tạo commit mỗi lượt.

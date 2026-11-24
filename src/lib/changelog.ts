@@ -66,6 +66,14 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.265",
+    date: "2026-11-25",
+    lines: [
+      "Kho GitHub chính và kho phụ được xét cập nhật source mỗi ngày thay vì chờ đến 7 ngày.",
+      "Giữ nguyên workflow và giới hạn commit; chỉ ghi những thay đổi mã nguồn có ích.",
+    ],
+  },
+  {
     version: "1.3.264",
     date: "2026-11-24",
     lines: [
@@ -486,15 +494,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
     lines: [
       "Điểm Danh tài khoản thường đã tương thích với lịch mới ngày 26/10 và nút đóng dấu hoàn thành.",
       "Nhận diện ngày hôm nay theo ô lịch mới, không bấm lại khi đã nhận thưởng và chờ server xác nhận.",
-    ],
-  },
-  {
-    version: "1.3.215",
-    date: "2026-10-26",
-    lines: [
-      "Thêm Auto Scaling Khôi Lỗi trong trang Tông Môn: Manual, Scheduler và Dynamic, với số tối thiểu dùng chung mặc định là 2.",
-      "Điều phối bằng cách bật hoặc tắt GitHub Actions, không cắt ca đang chạy và không vận hành Khôi Lỗi trên OCI.",
-      "Lịch kiểm tra 10 phút, múi giờ Việt Nam, và mặc định tắt để không tự thay đổi những kho đang chạy.",
     ],
   },
 ];

@@ -430,6 +430,11 @@ try {
     await assert.rejects(planCompanion(request));
     respond = () => reply({ ...decision(), action: "wait", sourcePaths: undefined, files: [], nextCheckMinutes: 10080 });
     assert.equal((await planCompanion(input())).nextCheckMinutes, 10080);
+    await assert.rejects(planCompanion(request));
+    respond = () => reply({ ...decision(), action: "wait", sourcePaths: undefined, files: [], nextCheckMinutes: 1441 });
+    await assert.rejects(planCompanion(request));
+    respond = () => reply({ ...decision(), action: "wait", sourcePaths: undefined, files: [], nextCheckMinutes: 1440 });
+    assert.equal((await planCompanion(request)).nextCheckMinutes, 1440);
     respond = () => reply({ ...decision(), action: "fork", language: undefined, sourcePaths: undefined, files: [], forkFrom: "public-owner/source" });
     await assert.rejects(planCompanion(input()));
     const create = input(); create.station.allowCompanionFork = true;

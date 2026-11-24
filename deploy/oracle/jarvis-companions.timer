@@ -2,7 +2,7 @@
 Description=Poll due Ollama companion work every five minutes
 
 [Timer]
-# The model chooses nextDecisionAt (5 minutes to 7 days); this timer only polls due work.
+# Source review: 5 minutes to 24 hours; creation may wait 7 days. Poll due work.
 OnCalendar=*-*-* *:00/5:00
 RandomizedDelaySec=30
 AccuracySec=1s

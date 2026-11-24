@@ -1,7 +1,7 @@
 import { COMPANION_RUN_BUDGET_MS } from "./llmTimeouts";
 import { randomUUID } from "node:crypto";
 import { decryptSecret, isEncrypted } from "@/lib/crypto/secretBox";
-import { effectiveCompanionCount } from "@/lib/validation/githubNurture";
+import { effectiveCompanionCount, MAX_REPO_REVIEW_MINUTES, MAX_CREATION_CHECK_MINUTES } from "@/lib/validation/githubNurture";
 import { nurtureDayKey, stationSlug } from "@/lib/validation/githubStations";
 import { inferCompanionLanguages } from "@/lib/validation/companionLanguages";
 import { stripCompanionMarker } from "@/lib/validation/companionMetadata";
@@ -28,7 +28,13 @@ type Dependencies = {
 };
 const defaults: Dependencies = { read: getAppSettings, mutate: mutateGithubState, lease: withCompanionLease, plan: planCompanion, github: (pat, deadline) => new CompanionGithub(pat, deadline) };
 const due = (iso?: string | null) => !iso || !Number.isFinite(Date.parse(iso)) || Date.parse(iso) <= Date.now();
-const later = (minutes: number) => new Date(Date.now() + Math.max(5, Math.min(10080, minutes)) * 60_000).toISOString();
+const later = (minutes: number, maxMinutes = MAX_REPO_REVIEW_MINUTES) => new Date(Date.now() + Math.max(5, Math.min(maxMinutes, minutes)) * 60_000).toISOString();
+// Older deployments persisted waits as long as seven days. Treat out-of-range
+// repo schedules as due now, without altering unrelated station/key backoffs.
+const reviewDueAt = (iso: string | null | undefined, now: number): number => {
+  const at = Date.parse(iso ?? "");
+  return Number.isFinite(at) && at <= now + MAX_REPO_REVIEW_MINUTES * 60_000 ? at : 0;
+};
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 const findStation = (settings: AppSettings, slug: string) => settings.githubStations.find((s) => same(stationSlug(s), slug));
 const patOf = (station: Station) => {
@@ -158,7 +164,7 @@ export function createCompanionEngine(deps: Dependencies = defaults) {
     await patchStation(slug, (fresh) => { fresh.nurtureNextAt = later(15); });
     const decision = await plan(all, station, "create", deadline);
     if (decision.action === "wait") {
-      await patchStation(slug, (fresh) => { fresh.nurtureNextAt = later(decision.nextCheckMinutes); fresh.nurtureLastNote = decision.reason.slice(0, 1000); });
+      await patchStation(slug, (fresh) => { fresh.nurtureNextAt = later(decision.nextCheckMinutes, MAX_CREATION_CHECK_MINUTES); fresh.nurtureLastNote = decision.reason.slice(0, 1000); });
       return resultOf(station, station.repo, decision.reason);
     }
     if (!["create", "fork"].includes(decision.action)) throw new Error("Model trả hành động không phù hợp khi tạo repo.");
@@ -352,22 +358,22 @@ export function createCompanionEngine(deps: Dependencies = defaults) {
             if (!activeKeys.some((k) => !k.disabled && due(k.cooldownUntil)))
               throw new Error("Chưa có API key " + (all.githubNurture.provider === "reflection" ? "Reflection" : "Ollama") + " sẵn sàng; nhập key hoặc chờ hết thời gian nghỉ.");
             let result: CompanionNurtureResult | undefined;
-            const day = nurtureDayKey(new Date());
-            const primaryDue = station.primarySource
-              && due(station.primarySource.nextDecisionAt)
-              && (station.primarySource.lastNurtureDay !== day || station.primarySource.pushesToday < station.dailyPushes);
-            if (primaryDue && station.primarySource) {
-              workRepo = station.repo;
-              result = await maintainOne(all, station, { kind: "primary", repo: station.repo, trace: station.primarySource }, deadline);
-            } else if (station.companionRepos.length < effectiveCompanionCount(station, all.githubNurture) && due(station.nurtureNextAt)) {
+            const now = Date.now();
+            const day = nurtureDayKey(new Date(now));
+            // One due queue for both source-bearing primaries and companions.
+            // Preserve the per-repo daily cap, but do not starve companions behind a busy primary.
+            const targets: NurtureTarget[] = station.companionRepos.map((trace) => ({ kind: "companion", repo: trace.repo, trace }));
+            if (station.primarySource && !station.primaryDeferred) targets.push({ kind: "primary", repo: station.repo, trace: station.primarySource });
+            const target = targets.filter(({ trace }) => reviewDueAt(trace.nextDecisionAt, now) <= now
+              && (trace.lastNurtureDay !== day || trace.pushesToday < station.dailyPushes))
+              .sort((a, b) => reviewDueAt(a.trace.nextDecisionAt, now) - reviewDueAt(b.trace.nextDecisionAt, now))[0];
+            const creationDue = station.companionRepos.length < effectiveCompanionCount(station, all.githubNurture) && due(station.nurtureNextAt);
+            const creationAt = Date.parse(station.nurtureNextAt ?? "") || 0;
+            if (creationDue && (!target || creationAt < reviewDueAt(target.trace.nextDecisionAt, now))) {
               result = await createOne(all, station, deadline);
-            } else {
-              const c = [...station.companionRepos].filter((item) => item.pendingDelete || (due(item.nextDecisionAt) && (item.lastNurtureDay !== day || item.pushesToday < station.dailyPushes)))
-                .sort((a, b) => (Date.parse(a.nextDecisionAt ?? "") || 0) - (Date.parse(b.nextDecisionAt ?? "") || 0))[0];
-              if (c) {
-                workRepo = c.repo;
-                result = await maintainOne(all, station, { kind: "companion", repo: c.repo, trace: c }, deadline);
-              }
+            } else if (target) {
+              workRepo = target.repo;
+              result = await maintainOne(all, station, target, deadline);
             }
             if (result) summary.results.push(result); else summary.skipped++;
           } catch (error) {

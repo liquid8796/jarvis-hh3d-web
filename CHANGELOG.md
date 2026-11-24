@@ -9,6 +9,12 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.265 — Daily review of GitHub project source (25/11/2026)
+
+- Bound source-maintenance decisions for both primary software projects and companion repositories to a maximum of 24 hours; creation decisions retain the existing seven-day limit.
+- Reconsider previously saved repository waits longer than 24 hours and select due primary and companion work in a shared oldest-due queue.
+- Retain per-repository daily commit caps, provider selection, source validation, protected workflow paths and the five-minute scheduler. Commit only meaningful source changes; a valid wait remains possible.
+
 ## 1.3.264 — Open the fishing basket before casting (24/11/2026)
 
 - Open Giỏ cá through scoped browser input in both quest variants. A direct DOM click did not open the dialog on the live fishing HUD.

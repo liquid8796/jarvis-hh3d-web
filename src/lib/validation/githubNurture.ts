@@ -1,4 +1,6 @@
 /** Shared limits and pure input validation; safe to import in the admin client. */
+export const MAX_REPO_REVIEW_MINUTES = 24 * 60;
+export const MAX_CREATION_CHECK_MINUTES = 7 * 24 * 60;
 export const DEFAULT_COMPANION_COUNT = 3;
 export const MAX_COMPANION_COUNT = 20;
 export const DEFAULT_OLLAMA_MODEL = "gemma4:31b-cloud";

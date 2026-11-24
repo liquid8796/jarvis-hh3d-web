@@ -279,7 +279,7 @@ npm run github:redact-public-endpoints -- --apply
 npm run github:redact-public-endpoints -- --repo owner/repo --dry-run
 ```
 
-Model chọn `nextDecisionAt` từ **5 phút đến 7 ngày**. `jarvis-companions.timer` gọi
+Model chọn `nextDecisionAt` cho cập nhật source từ **5 phút đến 24 giờ**. Repo chính có source và repo phụ dùng chung hàng đợi theo hạn; lịch cũ còn cách hơn 24 giờ được xét lại ngay. Lịch tạo repo mới vẫn có thể chờ tới 7 ngày. Chỉ commit thay đổi source có ích, không tạo commit rỗng hoặc sửa workflow để đạt số lượng. `jarvis-companions.timer` gọi
 `/api/cron?only=companions` mỗi **5 phút + 0–30 giây ngẫu nhiên** (`AccuracySec=1s`) để tìm việc
 đã tới hạn. Đây là độ trễ thăm dò khi VM hoạt động bình thường; thời điểm thực thi còn phụ thuộc
 khóa, API và ngân sách lượt chạy. `dailyPushes` là **trần commit/ngày**, không phải mục tiêu cố

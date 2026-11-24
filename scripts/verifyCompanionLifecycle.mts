@@ -248,6 +248,32 @@ try {
     assert.equal(h.plans.length, 1);
   });
 
+  await test("daily review reclaims legacy seven-day schedules fairly across primary and companions", async () => {
+    const now = Date.now();
+    const oldFuture = new Date(now + 6 * 24 * 60 * 60_000).toISOString();
+    const h = harness({ station: {
+      companionCountOverride: 2,
+      githubId: 202,
+      primarySource: { managedBy: "ollama", language: "Python", nextDecisionAt: oldFuture },
+      companionRepos: [companionFixture("library-explorer", 101, { nextDecisionAt: oldFuture }),
+        companionFixture("catalog-search", 102, { nextDecisionAt: oldFuture })],
+    }, decisions: [
+      decision("wait", "library-explorer", { nextCheckMinutes: 10080 }),
+      decision("commit", "catalog-search", { nextCheckMinutes: 10080 }),
+      decision("wait", "worker-main", { nextCheckMinutes: 10080 }),
+    ] });
+    for (let i = 0; i < 3; i++) assert.equal((await h.engine.run()).failed, 0);
+    assert.deepEqual(h.plans.map((p) => p.repo), ["library-explorer", "catalog-search", "worker-main"]);
+    const row = h.state().githubStations[0];
+    for (const trace of [...row.companionRepos, row.primarySource!]) {
+      assert.ok(Date.parse(trace.nextDecisionAt!) >= now + 23 * 60 * 60_000);
+      assert.ok(Date.parse(trace.nextDecisionAt!) <= Date.now() + 24 * 60 * 60_000);
+    }
+    assert.equal(h.events.filter((e) => e.method === "commit").length, 1);
+    assert.equal((await h.engine.run()).failed, 0);
+    assert.equal(h.plans.length, 3);
+  });
+
   await test("promoted primary keeps its old source under nurture while the worker workflow stays untouched", async () => {
     const improved = "def find_titles(titles, query):\n    needle = query.casefold()\n    return [title for title in titles if needle in title.casefold()]\n";
     const h = harness({

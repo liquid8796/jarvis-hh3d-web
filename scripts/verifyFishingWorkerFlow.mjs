@@ -8,7 +8,12 @@ import { loadProfile } from "../src/lib/quest-engine/profile.mjs";
 import { createQuestEngine } from "../src/lib/quest-engine/engine.mjs";
 import { createSession } from "../src/lib/quest-engine/session.mjs";
 const cycles=3,logs=[],entries=[],wire=[],timers=new Set();
-const html=`<!doctype html><meta charset="utf-8"><style>button{width:180px;height:90px;margin:100px}</style><div id="app"><div class="view fish-room"><button class="fish-quick-bag"><span class="fish-badge">0/30</span></button><button class="fish-main st-idle">Ném câu</button><span class="fish-day"><span class="short">0 / 100</span></span></div></div><script>
+const html=`<!doctype html><meta charset="utf-8"><style>button{width:180px;height:90px;margin:100px}</style><div id="app"><div class="sheet" aria-label="Câu Cá Tiên Giới"><div class="room-item"><span class="meta"><b>Hồ thử</b><small>1/8 người</small></span><button id="join">Vào</button></div></div><div class="view"><div hidden class="fish-room"><button class="fish-quick-bag"><span class="fish-badge">0/30</span></button><button class="fish-main st-idle">Ném câu</button><span class="fish-day"><span class="short">0 / 100</span></span></div></div></div><script>
+document.querySelector("#join").addEventListener("click", e=>{
+ if(!e.isTrusted)return;
+ window.testTrace.push({type:"room-join",at:Date.now()});
+ document.querySelector(".sheet").remove();document.querySelector(".fish-room").hidden=false;
+});
 document.querySelector(".fish-quick-bag").onclick=()=>{
  const sheet=document.createElement("div");sheet.className="sheet";
  sheet.innerHTML='<div class="sheet-head"><button aria-label="Đóng">Đóng</button></div><div class="fish-bag"><div class="fish-bag-head">Giỏ</div><p class="fish-bag-empty">Trống</p></div>';
@@ -95,6 +100,7 @@ try {
  });
  console.log(JSON.stringify({outcome,pageErrors,hooks:hooks.length,entries:entries.length,reelEntries:entries.filter(e=>e.phase.includes("st-reel")).length,summaries:summary.length,perFight,wireCounts:wire.reduce((a,v)=>(a[v.a??v.name]=(a[v.a??v.name]??0)+1,a),{}),logs},null,2));
  assert.deepEqual(pageErrors,[]);
+ assert.equal(trace.filter(t=>t.type==="room-join").length,1,"full profile must enter the lobby's room once via normal browser input");
  assert.equal(hooks.length,cycles,"full engine must hook every fixture cycle");
  assert.equal(summary.length,cycles,"every completed fight must retain its debug summary");
  assert.equal(logs.filter(l=>l.level==="info"&&l.message==="Câu Cá: Bắt được Cá Chép Đỏ · ngư lực +1.").length,cycles,

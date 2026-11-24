@@ -14,8 +14,8 @@
   const body = document.body;
   // These classes authorize later trusted-input steps for ONE tick only.
   // Revoke them before any early return (especially castFailure/backoff).
-  for (const el of document.querySelectorAll('.jvz-fish-press, .jvz-fish-enter'))
-    el.classList.remove('jvz-fish-press', 'jvz-fish-enter');
+  for (const el of document.querySelectorAll('.jvz-fish-press, .jvz-fish-enter, .jvz-fish-join'))
+    el.classList.remove('jvz-fish-press', 'jvz-fish-enter', 'jvz-fish-join');
 
   const state = window.__jvzFish ??= { casts: 0, ticks: 0, bagChecked: false, lastBagCast: -1, entering: 0, pressed: false, lastPress: 0, pendingSale: false };
   state.spot = "{{spot}}";
@@ -59,7 +59,9 @@
       state.retryAfter = Date.now() + (error ? 30_000 : 60_000);
       state.pendingCast = false;
       state.lastCast = 0;
-      state.entering = 0;
+      state.entryStartedAt = 0;
+      state.launcherClickAt = 0;
+      state.roomJoinAt = 0;
       return "!" + message + ` Sẽ thử lại sau ${error ? 30 : 60} giây.`;
     }
     body.classList.add(error ? "jvz-fish-error" : "jvz-fish-finished");
@@ -93,8 +95,24 @@
     return "fish: đợi màn tải Tiên Giới hiển thị Vào Ngay";
   }
   state.gateStartedAt = 0;
-  const room = get(".view.fish-room");
+  // The view and fishing HUD can be nested, or the old room can remain hidden.
+  // Match the visible HUD itself; do not require .view to be on that same node.
+  const room = [...document.querySelectorAll(".fish-room")].find(el => el.getClientRects().length);
   if (!room) {
+    const now = Date.now();
+    state.entryStartedAt ||= now;
+    if (state.roomJoinAt) {
+      if (now - state.roomJoinAt < 8000) return "fish: chờ Tiên Giới mở phòng đã chọn";
+      if (state.roomKey) {
+        state.roomRetryUntil ??= Object.create(null);
+        state.roomRetryUntil[state.roomKey] = now + 60_000;
+      }
+      state.roomJoinAt = 0;
+      state.roomKey = "";
+      return "!Sau khi chọn phòng, chưa thấy hồ câu mở trong 8 giây. Kiểm tra lại danh sách phòng.";
+    }
+    if (now - state.entryStartedAt >= 15_000)
+      return finish("Chưa tìm thấy Câu Cá trong Tiên Giới sau 15 giây.", true);
     // The fish game is in the Tiên Giới hub's Trò chơi launcher, NOT /nhiem-vu-hang-ngay.
     // The launcher sheet stays mounted behind the fishing-room sheet.
     // Use the foremost sheet carrying actual room listings, not querySelector first.
@@ -106,20 +124,25 @@
       const rooms = fishingLobby || !sheet.getAttribute("aria-label") ?
         [...sheet.querySelectorAll(".room-item")] : [];
       if (rooms.length) {
-        const available = rooms.map((r) => ({
+        const open = rooms.map((r) => ({
           key: label(r.querySelector(".meta b")) || label(r).split(/\d+\s*\/\s*\d+/)[0],
           occupancy: /([0-9]+)\s*\/\s*([0-9]+)\s*người/i.exec(label(r.querySelector(".meta small") ?? r)),
           join: [...r.querySelectorAll("button")].find((b) => visible(b) && /^Vào$/i.test(label(b)))
-        })).find(({ key, occupancy, join }) => join && occupancy && +occupancy[1] < +occupancy[2] &&
-          !(key && (state.roomRetryUntil?.[key] ?? 0) > Date.now()));
-        if (available) {
-          if (state.roomJoinAt && Date.now() - state.roomJoinAt < 2000)
-            return "fish: chờ Tiên Giới mở phòng đã chọn";
-          state.roomJoinAt = Date.now();
-          state.roomKey = available.key;
-          available.join.click();
-          state.entering = 0;
-          return "!Đang vào phòng câu cá.";
+        })).filter(({ occupancy, join }) => join && occupancy && +occupancy[1] < +occupancy[2]);
+        const available = open.find(({ key }) => !(key && (state.roomRetryUntil?.[key] ?? 0) > now));
+        // Reproduce the recorded manual path. A mark authorizes one normal
+        // Playwright hit-tested click; an actual room/HUD is the acknowledgement.
+        const quickJoin = !available && open.length && (!state.quickJoinAt || now - state.quickJoinAt >= 60_000)
+          ? [...fishingLobby?.querySelectorAll(".gs-acts button") ?? []]
+            .find((b) => visible(b) && /^Chơi nhanh$/i.test(label(b)))
+          : null;
+        if (available || quickJoin) {
+          state.roomJoinAt = now;
+          state.awaitingHud = true;
+          state.roomKey = available?.key ?? "";
+          if (quickJoin) state.quickJoinAt = now;
+          (available?.join ?? quickJoin).classList.add("jvz-fish-join");
+          return "fish: đã chọn nút vào phòng; chờ thao tác của trình duyệt";
         }
         return finish("Chưa có phòng câu cá nào vào được.", true);
       }
@@ -128,7 +151,6 @@
       const games = sheet.querySelector('.rc-tab[data-t="games"]');
       if (visible(games) && games.getAttribute("aria-selected") === "false") {
         games.click();
-        state.entering = 0;
         return "fish: chuyển sang danh sách Trò chơi";
       }
       const fish = [...sheet.querySelectorAll('button[data-game="fish"], button')].find((b) =>
@@ -136,12 +158,17 @@
       if (fish) { fish.click(); return "fish: mở danh sách phòng"; }
     }
     const launcher = get(".view.hub .launcher-btn");
-    if (visible(launcher) && state.entering++ === 0) { launcher.click(); return "fish: mở Trò chơi"; }
-    if (state.entering > 8) return finish("Chưa tìm thấy Câu Cá trong Tiên Giới.", true);
+    if (!sheet && visible(launcher) && (!state.launcherClickAt || now - state.launcherClickAt >= 2000)) {
+      state.launcherClickAt = now;
+      launcher.click();
+      return "fish: mở Trò chơi";
+    }
     return "fish: chờ danh sách Câu Cá";
   }
 
-  const main = get(".fish-room .fish-main");
+  state.entryStartedAt = 0;
+  state.launcherClickAt = 0;
+  const main = room.querySelector(".fish-main");
   // The game shows this informational result only on the first weekly entry.
   // Close its own dismiss control, never arbitrary sheets or reward buttons.
   const weeklyResult = [...document.querySelectorAll('.sheet[aria-label="Kết quả giải câu tuần"]')]
@@ -164,11 +191,14 @@
     }
     state.pendingCast = false;
     state.roomLoadAt = 0;
-    state.entering = 0;
     leave.click();
     return "!Hồ câu tải quá lâu. Rời phòng để thử phòng khác.";
   }
   state.roomLoadAt = 0;
+  if (state.awaitingHud) {
+    state.awaitingHud = false;
+    return "!Đã vào phòng câu cá; hồ đã hiển thị.";
+  }
   const mainText = label(main);
   const idle = main.classList.contains("st-idle") || /Ném câu/i.test(mainText);
   main.classList.remove("jvz-fish-press");

@@ -166,6 +166,7 @@ try {
     window.__jvzFish = undefined;
   });
   await page.evaluate("(" + source + ")()");
+  await page.locator(".room-item button.jvz-fish-join").click();
   assert.deepEqual(await page.evaluate(() => window.testRoom), { launch: 0, join: 1 },
     "join the actual fishing room despite nested launcher overlay");
 

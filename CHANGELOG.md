@@ -9,6 +9,11 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.263 — Confirm Tiên Giới fishing entry (24/11/2026)
+
+- For both quest variants, use the scoped public room's Vào control through the browser, matching the observed manual route. Confirm the fishing UI before reporting a successful entry.
+- Bound the join and lobby waits. When entry is not confirmed, retry eligible rooms or report the reason rather than waiting indefinitely.
+
 ## 1.3.262 — Tiên Giới fishing room recognition and recovery (23/11/2026)
 
 - Select available rooms only from the current fishing lobby when the game labels its panels, for both VIP and normal quest variants.

@@ -23,8 +23,12 @@ for (const [quest, isFree] of [[v, false], [f, true]] as const) {
   assert.ok(repeating);
   const trustedClicks = repeating.steps.filter(
     (s: { action: string }) => s.action === "click");
-  assert.equal(trustedClicks.length, 3,
-    "enter Tiên Giới first; cast and hook have distinct timing");
+  assert.equal(trustedClicks.length, 4,
+    "gate, room join, cast and hook use distinct guarded controls");
+  const join = trustedClicks.find((s: { selector: string }) =>
+    s.selector === ".room-item button.jvz-fish-join, .gs-acts button.jvz-fish-join");
+  assert.ok(join && join.when?.selector === join.selector && !join.force,
+    "only click the marked actionable room button");
   assert.ok(trustedClicks.some((s: {selector: string; pressMs: number}) =>
     s.selector === ".pl-go.jvz-fish-enter" && s.pressMs === 80),
     "official Vào Ngay is required before background game clicks");

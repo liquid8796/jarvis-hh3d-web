@@ -66,6 +66,14 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.263",
+    date: "2026-11-24",
+    lines: [
+      "Câu Cá VIP và thường bấm Vào theo đúng phòng và đợi thấy hồ câu trước khi báo đã vào.",
+      "Nếu phòng không mở, khôi lỗi thử lại có giới hạn và báo rõ thay vì chờ mãi.",
+    ],
+  },
+  {
     version: "1.3.262",
     date: "2026-11-23",
     lines: [
@@ -487,15 +495,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
     lines: [
       "Tab Tên miền nay chỉ hiển thị auto-hh3d.online là địa chỉ truy cập chính thức.",
       "Đã bỏ thẻ tên miền cũ khỏi danh bạ và nút xem thông báo đóng cửa.",
-    ],
-  },
-  {
-    version: "1.3.213",
-    date: "2026-10-24",
-    lines: [
-      "Nhật Ký Mê Cung ở chế độ Thành viên nay kể rõ từng bước tìm phòng, tham gia, sẵn sàng, chiến đấu, mở rương và rời phòng.",
-      "Khi phải chờ, bị rời phòng hoặc đã đủ Huyền Tinh, Nhật Ký sẽ giải thích trạng thái thay vì im lặng.",
-      "Các vòng kiểm tra liên tục được gộp hợp lý để Nhật Ký không bị tràn dòng giống nhau.",
     ],
   },
 ];

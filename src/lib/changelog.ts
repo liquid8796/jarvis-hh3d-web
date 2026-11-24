@@ -69,8 +69,8 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
     version: "1.3.265",
     date: "2026-11-25",
     lines: [
-      "Kho GitHub chính và kho phụ được xét cập nhật source mỗi ngày thay vì chờ đến 7 ngày.",
-      "Giữ nguyên workflow và giới hạn commit; chỉ ghi những thay đổi mã nguồn có ích.",
+      "Kho GitHub chính và kho phụ được kiểm tra cập nhật mã nguồn mỗi ngày thay vì chờ đến 7 ngày.",
+      "Giữ nguyên luồng chạy khôi lỗi và giới hạn số lượt cập nhật; chỉ ghi những thay đổi mã nguồn có ích.",
     ],
   },
   {

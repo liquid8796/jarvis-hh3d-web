@@ -116,7 +116,7 @@ const verdictStep = steps.find(
 );
 const okClick = steps.find((s) => s.action === "click" && (s.selector ?? "").includes("li-xi-result-ok-btn"));
 
-const browser = await chromium.launch({ headless: true, channel: "chromium" });
+const browser = await chromium.launch({ headless: true, ...(process.env.JARVIS_SMOKE_BROWSER_PATH ? { executablePath: process.env.JARVIS_SMOKE_BROWSER_PATH } : { channel: "chromium" }) });
 try {
   const page = await browser.newPage();
   await page.setContent('<!doctype html><html lang="vi"><body></body></html>');

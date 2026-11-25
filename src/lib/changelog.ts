@@ -66,6 +66,14 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.266",
+    date: "2026-11-25",
+    lines: [
+      "Hỷ Sự Đường hỗ trợ phòng cưới giao diện mới cho cả tài khoản thường và VIP.",
+      "Kiểm tra lại trạng thái đã chúc, tránh gửi lặp hoặc nhận nhầm một lượt gửi chưa thành công.",
+    ],
+  },
+  {
     version: "1.3.265",
     date: "2026-11-25",
     lines: [
@@ -486,14 +494,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
       "Auto Scaling Dynamic dự báo cả các job sẽ đến hạn trong 10 phút tới để chuẩn bị năng lực xử lý.",
       "Bật kho GitHub sẽ phát lượt chạy ngay; kho ngừng ca sẽ được kiểm tra và phục hồi an toàn khi cần.",
       "Giao diện báo khi đã dùng hết kho GitHub, giúp phân biệt kho bật và máy thực sự đang trực.",
-    ],
-  },
-  {
-    version: "1.3.216",
-    date: "2026-10-27",
-    lines: [
-      "Điểm Danh tài khoản thường đã tương thích với lịch mới ngày 26/10 và nút đóng dấu hoàn thành.",
-      "Nhận diện ngày hôm nay theo ô lịch mới, không bấm lại khi đã nhận thưởng và chờ server xác nhận.",
     ],
   },
 ];

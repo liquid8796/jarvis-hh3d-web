@@ -9,6 +9,12 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.266 — Wedding room v2 for both account tiers (25/11/2026)
+
+- Follow the recorded Tiên Duyên hall and wedding v2 room controls: choose an available template, send, verify the exact 30 Tiên Ngọc confirmation, and refresh the hall to verify the room's server-backed blessed state.
+- Preserve the old Đạo Lữ/Hồng Nhan controls and the existing VIP quick gift / per-room gift flow. Skip already-blessed rooms and never infer success from a hidden/disabled button.
+- Add offline real-browser cases for the recorded interface, both tiers, old UI, failed requests and price changes.
+
 ## 1.3.265 — Daily review of GitHub project source (25/11/2026)
 
 - Bound source-maintenance decisions for both primary software projects and companion repositories to a maximum of 24 hours; creation decisions retain the existing seven-day limit.

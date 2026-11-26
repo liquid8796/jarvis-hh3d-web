@@ -9,6 +9,13 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.267 — Hoang Vuc arena v2 for both tiers (26/11/2026)
+
+- Follow the recorded hv2 seal: wait for arena loading, validate ready state and five remaining-attack pips, then click Xuất Chiêu once.
+- Require exactly one fewer remaining attack and the post-hit cooldown or final-hit evidence; read the displayed timer and log observed damage/loot before closing the result. Uncertain responses are not replayed.
+- Preserve the original Hoang Vuc reward, element and attack steps as a separate legacy-UI branch. The recording does not establish the v2 element-swap or end-of-boss reward interactions.
+- Add 15 offline real-browser scenarios and retain the legacy daily-cap regression.
+
 ## 1.3.266 — Wedding room v2 for both account tiers (25/11/2026)
 
 - Follow the recorded Tiên Duyên hall and wedding v2 room controls: choose an available template, send, verify the exact 30 Tiên Ngọc confirmation, and refresh the hall to verify the room's server-backed blessed state.

@@ -66,6 +66,14 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.267",
+    date: "2026-11-26",
+    lines: [
+      "Hoang Vực hỗ trợ giao diện Xuất Chiêu mới cho cả tài khoản VIP và thường.",
+      "Kiểm tra số lượt còn lại, đọc hồi chiêu và phần thưởng; không đánh lặp khi chưa rõ kết quả.",
+    ],
+  },
+  {
     version: "1.3.266",
     date: "2026-11-25",
     lines: [
@@ -485,15 +493,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
       "Điều phối Khôi Lỗi nay nhìn theo đỉnh công việc trong ba phút, không cộng cả hàng chờ của mười phút.",
       "Các đàn dành riêng cho máy nhà không còn làm tăng nhu cầu kho GitHub.",
       "Nhật ký điều phối ghi rõ tải được dự báo và số đàn sắp tới lượt.",
-    ],
-  },
-  {
-    version: "1.3.217",
-    date: "2026-10-27",
-    lines: [
-      "Auto Scaling Dynamic dự báo cả các job sẽ đến hạn trong 10 phút tới để chuẩn bị năng lực xử lý.",
-      "Bật kho GitHub sẽ phát lượt chạy ngay; kho ngừng ca sẽ được kiểm tra và phục hồi an toàn khi cần.",
-      "Giao diện báo khi đã dùng hết kho GitHub, giúp phân biệt kho bật và máy thực sự đang trực.",
     ],
   },
 ];

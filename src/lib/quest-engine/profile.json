@@ -5,11 +5,11 @@
   "quests": [
     {
       "id": "hoang-vuc",
-      "name": "Hoang V\u1EF1c",
+      "name": "Hoang Vực",
       "enabled": false,
       "kind": "customSteps",
       "matchTexts": [
-        "hoang v\u1EF1c",
+        "hoang vực",
         "hoang vuc"
       ],
       "pagePath": "/hoang-vuc",
@@ -21,318 +21,506 @@
         },
         {
           "action": "waitForSelector",
-          "selector": "#boss-info",
           "timeoutMs": 25000,
-          "note": "ch\u1EDD kh\u1ED1i th\u00F4ng tin boss render"
-        },
-        {
-          "action": "evaluateJavaScript",
-          "script": "() =\u003E { const body = document.body; if (!body) return \u0027hv-reward: kh\u00F4ng c\u00F3 body\u0027; body.classList.remove(\u0027jvz-hv-reward-go\u0027); for (const el of document.querySelectorAll(\u0027.jvz-hv-reward\u0027)) el.classList.remove(\u0027jvz-hv-reward\u0027); const btn = document.querySelector(\u0027#reward-button\u0027); if (!btn || btn.disabled) return \u0027hv-reward: kh\u00F4ng c\u00F3 ph\u1EA7n th\u01B0\u1EDFng n\u00E0o ch\u1EDD l\u0129nh\u0027; btn.classList.add(\u0027jvz-hv-reward\u0027); body.classList.add(\u0027jvz-hv-reward-go\u0027); return \u0027!Boss \u0111\u1EDDi tr\u01B0\u1EDBc \u0111\u00E3 b\u1ECB h\u1EA1 v\u00E0 ph\u1EA7n th\u01B0\u1EDFng c\u00F2n treo \u2014 l\u0129nh tr\u01B0\u1EDBc, r\u1ED3i m\u1EDBi khi\u00EAu chi\u1EBFn\u0027; }",
-          "timeoutMs": 15000,
-          "note": "c\u00F3 ph\u1EA7n th\u01B0\u1EDFng ch\u01B0a l\u0129nh kh\u00F4ng \u2014 h\u1ECFi TR\u01AF\u1EDAC m\u1ECDi c\u1EEDa s\u1ED5 ch\u1EDD, v\u00EC c\u1EA3nh n\u00E0y kh\u00F4ng c\u00F3 \u0111\u1ED3ng h\u1ED3 n\u00E0o \u0111\u1EC3 m\u00E0 ch\u1EDD"
-        },
-        {
-          "action": "click",
-          "selector": ".jvz-hv-reward",
-          "timeoutMs": 8000,
-          "note": "#reward-button \u2014 b\u1EA5m theo D\u1EA4U ch\u1EE9 kh\u00F4ng theo id, \u0111\u1EC3 m\u1ED9t l\u01B0\u1EE3t qu\u00E9t kh\u00F4ng th\u1EA5y g\u00EC th\u00EC c\u1EA3 c\u1EE5m d\u01B0\u1EDBi t\u1EF1 l\u1EB7n",
-          "when": {
-            "kind": "visible",
-            "selector": ".jvz-hv-reward"
-          }
-        },
-        {
-          "action": "waitForCondition",
-          "timeoutMs": 15000,
-          "note": "h\u1ED9p\u300CTh\u00E0nh c\u00F4ng!\u300Dk\u00E8m danh s\u00E1ch m\u00F3n \u2014 b\u1EA3n ghi \u0111o 1,4 gi\u00E2y t\u1EEB c\u00FA b\u1EA5m t\u1EDBi h\u1ED9p",
-          "optional": true,
-          "condition": {
-            "kind": "visible",
-            "selector": ".reward-notification"
-          },
-          "when": {
-            "kind": "visible",
-            "selector": "body.jvz-hv-reward-go"
-          }
-        },
-        {
-          "action": "evaluateJavaScript",
-          "script": "() =\u003E { const box = document.querySelector(\u0027.reward-notification\u0027); if (!box) return \u0027hv-reward: h\u1ED9p th\u01B0\u1EDFng \u0111\u00E3 \u0111\u00F3ng tr\u01B0\u1EDBc khi k\u1ECBp \u0111\u1ECDc\u0027; const titleEl = box.querySelector(\u0027.title-reward\u0027); const title = titleEl ? (titleEl.textContent || \u0027\u0027).replace(/\\s\u002B/g, \u0027 \u0027).trim() : \u0027\u0027; const mon = [...box.querySelectorAll(\u0027.reward-item\u0027)].map((it) =\u003E { const amtEl = it.querySelector(\u0027.amount\u0027); const amt = amtEl ? (amtEl.textContent || \u0027\u0027).trim() : \u0027\u0027; const all = (it.textContent || \u0027\u0027).replace(/\\s\u002B/g, \u0027 \u0027).trim(); return amt.length \u003E 0 \u0026\u0026 all.indexOf(amt) \u003E= 0 ? (amt \u002B \u0027 \u0027 \u002B all.slice(all.indexOf(amt) \u002B amt.length).trim()).trim() : all; }).filter((t) =\u003E t.length \u003E 0); if (box.classList.contains(\u0027error\u0027) || /that bai|khong the/i.test(title.normalize(\u0027NFD\u0027).replace(/[\u0300-\u036F]/g, \u0027\u0027))) { return \u0027!Trang t\u1EEB ch\u1ED1i c\u00FA l\u0129nh th\u01B0\u1EDFng: \u0027 \u002B (title.length \u003E 0 ? title : \u0027(h\u1ED9p kh\u00F4ng c\u00F3 ti\u00EAu \u0111\u1EC1)\u0027); } return \u0027!\u0110\u00E3 l\u0129nh th\u01B0\u1EDFng Hoang V\u1EF1c\u0027 \u002B (mon.length \u003E 0 ? \u0027: \u0027 \u002B mon.join(\u0027 \u00B7 \u0027) : \u0027 (h\u1ED9p kh\u00F4ng k\u00EA m\u00F3n n\u00E0o)\u0027); }",
-          "timeoutMs": 15000,
-          "note": "k\u1EC3 \u0111\u00FAng nh\u1EEFng m\u00F3n v\u1EEBa l\u0129nh v\u00E0o nh\u1EADt k\u00FD \u2014 ng\u01B0\u1EDDi \u0111\u1ECDc s\u1ED5 m\u1EDBi bi\u1EBFt l\u01B0\u1EE3t gh\u00E9 n\u00E0y \u0111\u00E1ng gi\u00E1 bao nhi\u00EAu",
-          "when": {
-            "kind": "visible",
-            "selector": ".reward-notification"
-          }
-        },
-        {
-          "action": "click",
-          "selector": ".reward-notification .reward-close",
-          "timeoutMs": 8000,
-          "note": "n\u00FAt \u2715 c\u1EE7a h\u1ED9p. B\u1EA3n ghi b\u1EA5m v\u00E0o t\u1EA5m ph\u1EE7 \u0060.reward-notification-overlay\u0060, nh\u01B0ng n\u00FAt \u0111\u00F3ng th\u1EADt th\u00EC c\u00F3 s\u1EB5n trong markup v\u00E0 kh\u00F4ng ph\u1EE5 thu\u1ED9c v\u00E0o chuy\u1EC7n t\u1EA5m ph\u1EE7 c\u00F3 nh\u1EADn c\u00FA b\u1EA5m hay kh\u00F4ng",
-          "when": {
-            "kind": "visible",
-            "selector": ".reward-notification .reward-close"
-          }
-        },
-        {
-          "action": "navigate",
-          "text": "/hoang-vuc",
-          "timeoutMs": 15000,
-          "note": "v\u1EC1 l\u1EA1i trang \u0111\u1EC3 \u0111\u1ECDc boss M\u1EDAI: sau khi l\u0129nh th\u01B0\u1EDFng, c\u1EA3 kh\u1ED1i boss \u0111\u01B0\u1EE3c v\u1EBD l\u1EA1i v\u1EDBi \u0060#battle-button\u0060 v\u00E0 \u0111\u1EE7 5 l\u01B0\u1EE3t (b\u1EA3n ghi: 65.46%, h\u1EC7 M\u1ED9c, c\u00F2n l\u1EA1i 5)",
-          "when": {
-            "kind": "visible",
-            "selector": "body.jvz-hv-reward-go"
-          }
-        },
-        {
-          "action": "waitForSelector",
-          "selector": "#boss-info",
-          "timeoutMs": 25000,
-          "note": "kh\u1ED1i boss c\u1EE7a l\u01B0\u1EE3t v\u1EBD m\u1EDBi (ho\u1EB7c ch\u00EDnh kh\u1ED1i c\u0169, n\u1EBFu l\u01B0\u1EE3t n\u00E0y kh\u00F4ng c\u00F3 th\u01B0\u1EDFng)"
-        },
-        {
-          "action": "stopIf",
-          "text": "\u0111\u00E3 h\u1EBFt 5 l\u01B0\u1EE3t h\u00F4m nay",
-          "timeoutMs": 15000,
-          "note": "data-count do SERVER render s\u1EB5n v\u00E0 boss.js t\u1EF1 c\u1EADp nh\u1EADt sau m\u1ED7i \u0111\u00F2n \u2014 h\u1ECFi n\u00F3 TR\u01AF\u1EDAC c\u1EEDa s\u1ED5 ch\u1EDD; ch\u1EEF hi\u1EC3n th\u1ECB \u0111\u00E3 \u0111\u1ED5i th\u00E0nh hai span n\u00EAn kh\u00F4ng d\u00F2 c\u00E2u n\u1EEFa",
-          "condition": {
-            "kind": "visible",
-            "selector": "#boss-info .remaining-attacks[data-count=\u00220\u0022]"
-          }
-        },
-        {
-          "action": "waitForCondition",
-          "timeoutMs": 12000,
-          "note": "\u0111\u1EC7m ch\u1EDD XHR tr\u1EA1ng th\u00E1i: v\u1ECF trang lu\u00F4n v\u1EBD s\u1EB5n n\u00FAt KHI\u00CAU CHI\u1EBEN v\u00E0 m\u1ED9t \u0111\u1ED3ng h\u1ED3 R\u1ED6NG display:none, n\u00EAn trang ch\u01B0a v\u1EBD xong tr\u00F4ng y h\u1EC7t trang n\u00F3i \u0022\u0111\u00E1nh \u0111\u01B0\u1EE3c\u0022. \u0110ang cooldown th\u00EC \u0111\u1ED3ng h\u1ED3 hi\u1EC7n ngay khi s\u1EF1 th\u1EADt v\u1EC1; \u0111\u00E1nh \u0111\u01B0\u1EE3c th\u00EC ch\u1EDD tr\u1ECDn c\u1EEDa s\u1ED5 r\u1ED3i m\u1EDBi tin",
-          "optional": true,
-          "condition": {
-            "kind": "visible",
-            "selector": "#countdown-timer"
-          }
-        },
-        {
-          "action": "readCooldownSeconds",
-          "selector": "#countdown-timer",
-          "timeoutMs": 15000,
-          "note": "\u0022H\u1ED3i chi\u00EAu 7p 19s\u0022 \u2014 component m\u1EDBi ghi g/p/s; \u0111\u1ECDc TR\u01AF\u1EDAC khi d\u1EEBng, \u0111\u1EC3 c\u00E1i d\u1EEBng mang theo th\u1EDDi gian th\u1EADt thay v\u00EC im l\u1EB7ng"
-        },
-        {
-          "action": "stopIf",
-          "text": "\u0111ang ch\u1EDD l\u01B0\u1EE3t k\u1EBF",
-          "timeoutMs": 15000,
-          "note": "\u0111\u1ED3ng h\u1ED3 \u0111ang ch\u1EA1y = c\u00F2n l\u01B0\u1EE3t nh\u01B0ng ch\u01B0a t\u1EDBi gi\u1EDD; b\u01B0\u1EDBc \u0111\u1ECDc ph\u00EDa tr\u00EAn \u0111\u00E3 c\u00F3 con s\u1ED1 n\u00EAn engine b\u00E1o OnCooldown k\u00E8m th\u1EDDi gian c\u00F2n l\u1EA1i",
-          "condition": {
-            "kind": "visible",
-            "selector": "#countdown-timer"
-          }
-        },
-        {
-          "action": "stopIf",
-          "text": "ch\u01B0a \u0111\u00E1nh \u0111\u01B0\u1EE3c (n\u00FAt KHI\u00CAU CHI\u1EBEN kh\u00F4ng c\u00F3 tr\u00EAn trang)",
-          "timeoutMs": 15000,
-          "note": "l\u01B0\u1EDBi cu\u1ED1i: n\u00FAt bi\u1EBFn m\u1EA5t v\u00EC m\u1ED9t l\u00FD do ch\u01B0a t\u1EEBng ghi nh\u1EADn",
-          "condition": {
-            "kind": "hidden",
-            "selector": "#battle-button"
-          }
+          "selector": "#hv2, #boss-info",
+          "note": "Recognize new arena or legacy boss UI."
         },
         {
           "action": "repeat",
           "timeoutMs": 15000,
-          "note": "ki\u1EC3m tra TR\u01AF\u1EDAC m\u1ED7i v\u00F2ng, n\u00EAn \u0111ang c\u00F3 \u002B15% r\u1ED3i th\u00EC kh\u00F4ng \u0111\u1ED5i l\u1EA7n n\u00E0o. Tr\u1EA7n 5 l\u1EA7n v\u00EC m\u1ED7i l\u1EA7n \u0111\u1ED5i t\u1ED1n ph\u00ED v\u00E0 ph\u00ED t\u0103ng d\u1EA7n.",
+          "when": {
+            "kind": "visible",
+            "selector": "#hv2"
+          },
+          "maxIterations": 1,
+          "maxSeconds": 240,
           "steps": [
             {
+              "action": "waitForCondition",
+              "timeoutMs": 25000,
+              "condition": {
+                "kind": "visible",
+                "selector": "#hv2 button.hv2-seal[data-act=\"seal\"]"
+              },
+              "note": "Hoang Vuc v2: wait for the recorded seal."
+            },
+            {
+              "action": "waitForCondition",
+              "timeoutMs": 45000,
+              "condition": {
+                "kind": "hidden",
+                "selector": "#hv2 .hv2-loading"
+              },
+              "note": "Wait for the arena loading overlay to disappear."
+            },
+            {
               "action": "click",
-              "selector": "#change-element-button",
               "timeoutMs": 6000,
-              "optional": true
+              "selector": "#hv2 .hv2-result.is-on button.hv2-result__x[data-act=\"result-close\"]",
+              "optional": true,
+              "when": {
+                "kind": "visible",
+                "selector": "#hv2 .hv2-result.is-on button.hv2-result__x[data-act=\"result-close\"]"
+              },
+              "note": "Close a stale result before a new attack."
             },
             {
               "action": "waitForCondition",
               "timeoutMs": 8000,
-              "note": "h\u1ED9p x\u00E1c nh\u1EADn c\u1EE7a site \u0022\u0110\u1ED5i\u0022 \u2014 b\u1EA3n ghi 13/09/2026",
-              "optional": true,
+              "condition": {
+                "kind": "hidden",
+                "selector": "#hv2 .hv2-result.is-on"
+              },
+              "note": "A previous result must not be mistaken for the new attack."
+            },
+            {
+              "action": "evaluateJavaScript",
+              "timeoutMs": 4000,
+              "script": "() => { const b = document.body; const seal = document.querySelector('#hv2 button.hv2-seal[data-act=\"seal\"]'); const text = el => (el?.textContent || '').replace(/\\s+/g, ' ').trim(); const norm = s => s.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/đ/g,'d'); const visible = el => !!el && el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0 && getComputedStyle(el).visibility !== 'hidden' && getComputedStyle(el).opacity !== '0'; const pips = [...(seal?.querySelectorAll('.hv2-seal__pips > i') || [])]; const count = pips.length === 5 ? pips.filter(i => i.classList.contains('is-on')).length : null; const state = seal?.getAttribute('data-state'); const label = norm(text(seal?.querySelector('.hv2-seal__label'))); const sub = text(seal?.querySelector('.hv2-seal__sub')); const advertised = norm(sub).match(/^con\\s+([0-5])\\s+luot$/); const zeroText = (advertised && Number(advertised[1]) === 0) || /\\bhet\\s+luot\\b/.test(label + ' ' + norm(sub)); const cooldown = state === 'cooldown' && label === 'hoi chieu' && /^\\d{1,2}:[0-5]\\d(?::[0-5]\\d)?$/.test(sub) && sub.split(':').some(n => Number(n)>0); const usable = visible(seal) && !visible(document.querySelector('#hv2 .hv2-loading')); b.classList.remove('jvz-hv2-ready','jvz-hv2-zero','jvz-hv2-cooldown','jvz-hv2-accepted'); if (seal) seal.classList.remove('jvz-hv2-attack-target'); delete window.__jvzHv2Before; if (!usable || count === null) return 'hv2: trạng thái chưa đầy đủ'; if (count === 0 && (zeroText || cooldown)) { b.classList.add('jvz-hv2-zero'); return '!Hoang Vực: đã hết 5 lượt hôm nay'; } if (count > 0 && cooldown) { b.classList.add('jvz-hv2-cooldown'); return '!Hoang Vực: còn ' + count + ' lượt, hồi chiêu ' + sub; } if (count > 0 && state === 'ready' && label === 'xuat chieu' && advertised && Number(advertised[1]) === count && !seal.disabled && seal.getAttribute('aria-disabled') !== 'true') { window.__jvzHv2Before = count; seal.classList.add('jvz-hv2-attack-target'); b.classList.add('jvz-hv2-ready'); return '!Hoang Vực: sẵn sàng xuất chiêu, còn ' + count + ' lượt'; } return 'hv2: không xác định được trạng thái an toàn'; }",
+              "note": "Read five pips, ready/cooldown state and remaining text."
+            },
+            {
+              "action": "stopIf",
+              "timeoutMs": 15000,
+              "text": "đã hết 5 lượt hôm nay",
               "condition": {
                 "kind": "visible",
-                "selector": "#hh3d-confirm-layer .hh3d-confirm__btn--confirm"
+                "selector": "body.jvz-hv2-zero"
               }
             },
             {
+              "action": "readCooldownSeconds",
+              "timeoutMs": 15000,
+              "selector": "#hv2 button.hv2-seal[data-act=\"seal\"][data-state=\"cooldown\"] .hv2-seal__sub",
+              "when": {
+                "kind": "visible",
+                "selector": "body.jvz-hv2-cooldown"
+              }
+            },
+            {
+              "action": "stopIf",
+              "timeoutMs": 15000,
+              "text": "đang chờ lượt kế",
+              "condition": {
+                "kind": "visible",
+                "selector": "body.jvz-hv2-cooldown"
+              }
+            },
+            {
+              "action": "waitForCondition",
+              "timeoutMs": 3000,
+              "condition": {
+                "kind": "visible",
+                "selector": "body.jvz-hv2-ready"
+              },
+              "note": "Unknown or inconsistent state is a failure, not daily completion."
+            },
+            {
               "action": "click",
-              "selector": "#hh3d-confirm-layer .hh3d-confirm__btn--confirm",
-              "timeoutMs": 6000,
+              "timeoutMs": 10000,
+              "selector": "#hv2 button.hv2-seal[data-act=\"seal\"][data-state=\"ready\"].jvz-hv2-attack-target",
+              "note": "One direct Xuất Chiêu click only; do not replay recorded tokens."
+            },
+            {
+              "action": "repeat",
+              "timeoutMs": 15000,
+              "maxIterations": 120,
+              "maxSeconds": 120,
+              "until": {
+                "kind": "visible",
+                "selector": "body.jvz-hv2-accepted"
+              },
+              "steps": [
+                {
+                  "action": "evaluateJavaScript",
+                  "timeoutMs": 4000,
+                  "script": "() => { const b = document.body; const seal = document.querySelector('#hv2 button.hv2-seal[data-act=\"seal\"]'); const text = el => (el?.textContent || '').replace(/\\s+/g, ' ').trim(); const norm = s => s.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/đ/g,'d'); const visible = el => !!el && el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0 && getComputedStyle(el).visibility !== 'hidden' && getComputedStyle(el).opacity !== '0'; const pips = [...(seal?.querySelectorAll('.hv2-seal__pips > i') || [])]; const count = pips.length === 5 ? pips.filter(i => i.classList.contains('is-on')).length : null; const state = seal?.getAttribute('data-state'); const label = norm(text(seal?.querySelector('.hv2-seal__label'))); const sub = text(seal?.querySelector('.hv2-seal__sub')); const advertised = norm(sub).match(/^con\\s+([0-5])\\s+luot$/); const zeroText = (advertised && Number(advertised[1]) === 0) || /\\bhet\\s+luot\\b/.test(label + ' ' + norm(sub)); const cooldown = state === 'cooldown' && label === 'hoi chieu' && /^\\d{1,2}:[0-5]\\d(?::[0-5]\\d)?$/.test(sub) && sub.split(':').some(n => Number(n)>0); const usable = visible(seal) && !visible(document.querySelector('#hv2 .hv2-loading')); const before = window.__jvzHv2Before; const card = document.querySelector('#hv2 .hv2-result.is-on'); const dmg = text(card?.querySelector('.hv2-result__dmg b')); const hasResult = visible(card) && /^\\d[\\d.,]*$/.test(dmg); if (!usable || !Number.isInteger(before) || before < 1 || count !== before - 1) return 'hv2: đang chờ xác nhận lượt đánh'; if (count > 0 && !cooldown) return 'hv2: chưa có hồi chiêu sau cú đánh'; if (count === 0 && !hasResult && !zeroText && !cooldown) return 'hv2: chờ xác nhận lượt cuối'; b.classList.add('jvz-hv2-accepted'); if (count === 0) b.classList.add('jvz-hv2-zero'); return '!Hoang Vực: đã ghi nhận 1 lượt, còn ' + count + ' lượt'; }"
+                },
+                {
+                  "action": "waitMilliseconds",
+                  "timeoutMs": 300
+                }
+              ],
+              "note": "Wait for exactly one fewer pip and the result/cooldown; never click again."
+            },
+            {
+              "action": "waitForCondition",
+              "timeoutMs": 3000,
+              "condition": {
+                "kind": "visible",
+                "selector": "body.jvz-hv2-accepted"
+              },
+              "note": "Require positive server-backed UI evidence. No whole-quest render retry."
+            },
+            {
+              "action": "waitForCondition",
+              "timeoutMs": 5000,
+              "condition": {
+                "kind": "visible",
+                "selector": "#hv2 .hv2-result.is-on"
+              },
               "optional": true
             },
             {
-              "action": "waitMilliseconds",
-              "timeoutMs": 1200,
-              "note": "ch\u1EDD ng\u0169 h\u00E0nh m\u1EDBi \u00E1p v\u00E0o"
+              "action": "evaluateJavaScript",
+              "timeoutMs": 4000,
+              "script": "() => { const card = document.querySelector('#hv2 .hv2-result.is-on'); if (!card) return '!Hoang Vực: đã xác nhận lượt đánh qua số lượt và hồi chiêu; bảng kết quả không còn hiển thị'; const text = el => (el?.textContent || '').replace(/\\s+/g,' ').trim(); const damage = text(card.querySelector('.hv2-result__dmg b')); const loot = text(card.querySelector('.hv2-result__loot')); return '!Hoang Vực: tổng sát thương ' + (damage || '(không đọc được)') + (loot ? ' · ' + loot : ''); }"
+            },
+            {
+              "action": "click",
+              "timeoutMs": 6000,
+              "selector": "#hv2 .hv2-result.is-on button.hv2-result__x[data-act=\"result-close\"]",
+              "when": {
+                "kind": "visible",
+                "selector": "#hv2 .hv2-result.is-on button.hv2-result__x[data-act=\"result-close\"]"
+              },
+              "optional": true
+            },
+            {
+              "action": "stopIf",
+              "timeoutMs": 15000,
+              "text": "đã hết 5 lượt hôm nay",
+              "condition": {
+                "kind": "visible",
+                "selector": "body.jvz-hv2-zero"
+              }
+            },
+            {
+              "action": "readCooldownSeconds",
+              "timeoutMs": 15000,
+              "selector": "#hv2 button.hv2-seal[data-act=\"seal\"][data-state=\"cooldown\"] .hv2-seal__sub",
+              "note": "Use actual mm:ss; per-tier fallback unchanged."
             }
           ],
-          "until": {
-            "kind": "visible",
-            "selector": "#boss-info .increase-damage"
-          },
-          "maxIterations": 5,
-          "maxSeconds": 90
+          "note": "Recorded Hoang Vuc v2 arena (26/11/2026)."
         },
         {
           "action": "repeat",
           "timeoutMs": 15000,
-          "note": "\u0111\u00E1nh l\u1EA1i \u0111\u00FAng M\u1ED8T l\u1EA7n khi phi\u00EAn t\u1EA5n c\u00F4ng h\u1EBFt h\u1EA1n; until nh\u1EADn c\u1EA3 cooldown th\u01B0\u1EDDng l\u1EABn data-count=0 c\u1EE7a \u0111\u00F2n th\u1EE9 5, n\u00EAn \u0111\u00F2n \u0111\u00E3 \u0103n th\u00EC kh\u00F4ng c\u00F3 v\u00F2ng hai",
+          "when": {
+            "kind": "hidden",
+            "selector": "#hv2"
+          },
+          "maxIterations": 1,
+          "maxSeconds": 600,
           "steps": [
             {
+              "action": "waitForSelector",
+              "selector": "#boss-info",
+              "timeoutMs": 25000,
+              "note": "chờ khối thông tin boss render"
+            },
+            {
+              "action": "evaluateJavaScript",
+              "script": "() => { const body = document.body; if (!body) return 'hv-reward: không có body'; body.classList.remove('jvz-hv-reward-go'); for (const el of document.querySelectorAll('.jvz-hv-reward')) el.classList.remove('jvz-hv-reward'); const btn = document.querySelector('#reward-button'); if (!btn || btn.disabled) return 'hv-reward: không có phần thưởng nào chờ lĩnh'; btn.classList.add('jvz-hv-reward'); body.classList.add('jvz-hv-reward-go'); return '!Boss đời trước đã bị hạ và phần thưởng còn treo — lĩnh trước, rồi mới khiêu chiến'; }",
+              "timeoutMs": 15000,
+              "note": "có phần thưởng chưa lĩnh không — hỏi TRƯỚC mọi cửa sổ chờ, vì cảnh này không có đồng hồ nào để mà chờ"
+            },
+            {
               "action": "click",
-              "selector": "#battle-button",
-              "timeoutMs": 15000
+              "selector": ".jvz-hv-reward",
+              "timeoutMs": 8000,
+              "note": "#reward-button — bấm theo DẤU chứ không theo id, để một lượt quét không thấy gì thì cả cụm dưới tự lặn",
+              "when": {
+                "kind": "visible",
+                "selector": ".jvz-hv-reward"
+              }
             },
             {
               "action": "waitForCondition",
               "timeoutMs": 15000,
-              "note": "m\u00E0n \u0111\u00E1nh boss \u0111\u00E3 m\u1EDF",
-              "condition": {
-                "kind": "visible",
-                "selector": "#boss-damage-screen .attack-button"
-              }
-            },
-            {
-              "action": "click",
-              "selector": "#boss-damage-screen .attack-button",
-              "timeoutMs": 15000
-            },
-            {
-              "action": "waitMilliseconds",
-              "timeoutMs": 2500,
-              "note": "cho trang k\u1ECBp k\u00EAu. B\u1EA3n ghi: b\u1EA5m 17:16:57.563, toast c\u00F3 m\u1EB7t \u1EDF l\u01B0\u1EE3t l\u1EA5y m\u1EABu 17:16:58.521 \u2014 d\u01B0\u1EDBi m\u1ED9t gi\u00E2y; m\u00E0 toast t\u1EF1 t\u1EAFt sau ~5s n\u00EAn c\u1EEDa s\u1ED5 h\u1ECFi r\u1EA5t h\u1EB9p"
-            },
-            {
-              "action": "waitForCondition",
-              "timeoutMs": 120000,
-              "note": "\u0111\u00F2n \u0103n th\u00EC ho\u1EB7c \u0111\u1ED3ng h\u1ED3 c\u00F3 .is-visible, ho\u1EB7c l\u01B0\u1EE3t th\u1EE9 5 k\u00E9o data-count v\u1EC1 0; 120s v\u1EABn ch\u1EEBa bi\u00EAn cho VM hai nh\u00E2n \u0111ang ch\u1EA1y song song",
+              "note": "hộp「Thành công!」kèm danh sách món — bản ghi đo 1,4 giây từ cú bấm tới hộp",
               "optional": true,
               "condition": {
                 "kind": "visible",
-                "selector": "#countdown-timer.is-visible, #boss-info .remaining-attacks[data-count=\u00220\u0022]"
+                "selector": ".reward-notification"
               },
               "when": {
-                "kind": "textNotMatches",
-                "selector": "ul.notifications",
-                "text": "phi\u00EAn t\u1EA5n c\u00F4ng \u0111\u00E3 h\u1EBFt h\u1EA1n"
+                "kind": "visible",
+                "selector": "body.jvz-hv-reward-go"
               }
             },
             {
               "action": "evaluateJavaScript",
-              "script": "() =\u003E { const box = document.querySelector(\u0027ul.notifications\u0027); const said = box ? (box.innerText || \u0027\u0027).replace(/\\s\u002B/g, \u0027 \u0027).trim() : \u0027\u0027; const tail = said.length \u003E 0 ? \u0027trang k\u00EAu: \u0027 \u002B said.slice(0, 150) : \u0027toast \u0111\u00E3 t\u1EF1 t\u1EAFt tr\u01B0\u1EDBc khi \u0111\u1ECDc \u0111\u01B0\u1EE3c\u0027; return \u0027!B\u1EA5m \u0111\u00E1nh xong m\u00E0 trang kh\u00F4ng nh\u00FAc nh\u00EDch (\u0027 \u002B tail \u002B \u0027) \u2014 t\u1EA3i l\u1EA1i r\u1ED3i \u0111\u1ECDc l\u1EA1i l\u01B0\u1EE3t \u0111\u00E1nh v\u00E0 \u0111\u1ED3ng h\u1ED3\u0027; }",
+              "script": "() => { const box = document.querySelector('.reward-notification'); if (!box) return 'hv-reward: hộp thưởng đã đóng trước khi kịp đọc'; const titleEl = box.querySelector('.title-reward'); const title = titleEl ? (titleEl.textContent || '').replace(/\\s+/g, ' ').trim() : ''; const mon = [...box.querySelectorAll('.reward-item')].map((it) => { const amtEl = it.querySelector('.amount'); const amt = amtEl ? (amtEl.textContent || '').trim() : ''; const all = (it.textContent || '').replace(/\\s+/g, ' ').trim(); return amt.length > 0 && all.indexOf(amt) >= 0 ? (amt + ' ' + all.slice(all.indexOf(amt) + amt.length).trim()).trim() : all; }).filter((t) => t.length > 0); if (box.classList.contains('error') || /that bai|khong the/i.test(title.normalize('NFD').replace(/[̀-ͯ]/g, ''))) { return '!Trang từ chối cú lĩnh thưởng: ' + (title.length > 0 ? title : '(hộp không có tiêu đề)'); } return '!Đã lĩnh thưởng Hoang Vực' + (mon.length > 0 ? ': ' + mon.join(' · ') : ' (hộp không kê món nào)'); }",
               "timeoutMs": 15000,
-              "note": "k\u1EC3 chuy\u1EC7n CH\u1EC8 khi ch\u01B0a c\u00F3 c\u1EA3 hai nh\u00E2n ch\u1EE9ng server. N\u00FAt KHI\u00CAU CHI\u1EBEN t\u1EF1 hi\u1EC7n l\u1EA1i \u1EDF 0 l\u01B0\u1EE3t n\u00EAn kh\u00F4ng c\u00F2n \u0111\u01B0\u1EE3c d\u00F9ng l\u00E0m \u0111i\u1EC1u ki\u1EC7n b\u00E1o k\u1EB9t",
-              "optional": true,
+              "note": "kể đúng những món vừa lĩnh vào nhật ký — người đọc sổ mới biết lượt ghé này đáng giá bao nhiêu",
               "when": {
-                "kind": "hidden",
-                "selector": "#countdown-timer.is-visible, #boss-info .remaining-attacks[data-count=\u00220\u0022]"
+                "kind": "visible",
+                "selector": ".reward-notification"
+              }
+            },
+            {
+              "action": "click",
+              "selector": ".reward-notification .reward-close",
+              "timeoutMs": 8000,
+              "note": "nút ✕ của hộp. Bản ghi bấm vào tấm phủ `.reward-notification-overlay`, nhưng nút đóng thật thì có sẵn trong markup và không phụ thuộc vào chuyện tấm phủ có nhận cú bấm hay không",
+              "when": {
+                "kind": "visible",
+                "selector": ".reward-notification .reward-close"
               }
             },
             {
               "action": "navigate",
               "text": "/hoang-vuc",
               "timeoutMs": 15000,
-              "note": "B\u1EA2N V\u00C1: ch\u1EC9 t\u1EA3i l\u1EA1i khi ch\u01B0a c\u00F3 countdown.is-visible l\u1EABn data-count=0 \u2014 KH\u00D4NG \u0111\u00E1nh th\u00EAm c\u00FA n\u00E0o, ch\u1EC9 \u0111\u1ECDc l\u1EA1i tr\u1EA1ng th\u00E1i server",
+              "note": "về lại trang để đọc boss MỚI: sau khi lĩnh thưởng, cả khối boss được vẽ lại với `#battle-button` và đủ 5 lượt (bản ghi: 65.46%, hệ Mộc, còn lại 5)",
               "when": {
-                "kind": "hidden",
-                "selector": "#countdown-timer.is-visible, #boss-info .remaining-attacks[data-count=\u00220\u0022]"
+                "kind": "visible",
+                "selector": "body.jvz-hv-reward-go"
               }
             },
             {
               "action": "waitForSelector",
               "selector": "#boss-info",
               "timeoutMs": 25000,
-              "note": "kh\u1ED1i boss c\u1EE7a l\u01B0\u1EE3t v\u1EBD m\u1EDBi"
+              "note": "khối boss của lượt vẽ mới (hoặc chính khối cũ, nếu lượt này không có thưởng)"
+            },
+            {
+              "action": "stopIf",
+              "text": "đã hết 5 lượt hôm nay",
+              "timeoutMs": 15000,
+              "note": "data-count do SERVER render sẵn và boss.js tự cập nhật sau mỗi đòn — hỏi nó TRƯỚC cửa sổ chờ; chữ hiển thị đã đổi thành hai span nên không dò câu nữa",
+              "condition": {
+                "kind": "visible",
+                "selector": "#boss-info .remaining-attacks[data-count=\"0\"]"
+              }
             },
             {
               "action": "waitForCondition",
               "timeoutMs": 12000,
-              "note": "\u0111\u1EC7m ch\u1EDD tr\u1EA1ng th\u00E1i sau reload: cooldown.is-visible cho l\u01B0\u1EE3t th\u01B0\u1EDDng, ho\u1EB7c data-count=0 cho l\u01B0\u1EE3t th\u1EE9 5; kh\u00F4ng c\u00F2n b\u1EAFt ng\u00E0y \u0111\u00E3 h\u1EBFt l\u01B0\u1EE3t ch\u1EDD m\u1ED9t \u0111\u1ED3ng h\u1ED3 kh\u00F4ng m\u1ECDc",
+              "note": "đệm chờ XHR trạng thái: vỏ trang luôn vẽ sẵn nút KHIÊU CHIẾN và một đồng hồ RỖNG display:none, nên trang chưa vẽ xong trông y hệt trang nói \"đánh được\". Đang cooldown thì đồng hồ hiện ngay khi sự thật về; đánh được thì chờ trọn cửa sổ rồi mới tin",
               "optional": true,
               "condition": {
                 "kind": "visible",
-                "selector": "#countdown-timer.is-visible, #boss-info .remaining-attacks[data-count=\u00220\u0022]"
+                "selector": "#countdown-timer"
               }
+            },
+            {
+              "action": "readCooldownSeconds",
+              "selector": "#countdown-timer",
+              "timeoutMs": 15000,
+              "note": "\"Hồi chiêu 7p 19s\" — component mới ghi g/p/s; đọc TRƯỚC khi dừng, để cái dừng mang theo thời gian thật thay vì im lặng"
+            },
+            {
+              "action": "stopIf",
+              "text": "đang chờ lượt kế",
+              "timeoutMs": 15000,
+              "note": "đồng hồ đang chạy = còn lượt nhưng chưa tới giờ; bước đọc phía trên đã có con số nên engine báo OnCooldown kèm thời gian còn lại",
+              "condition": {
+                "kind": "visible",
+                "selector": "#countdown-timer"
+              }
+            },
+            {
+              "action": "stopIf",
+              "text": "chưa đánh được (nút KHIÊU CHIẾN không có trên trang)",
+              "timeoutMs": 15000,
+              "note": "lưới cuối: nút biến mất vì một lý do chưa từng ghi nhận",
+              "condition": {
+                "kind": "hidden",
+                "selector": "#battle-button"
+              }
+            },
+            {
+              "action": "repeat",
+              "timeoutMs": 15000,
+              "note": "kiểm tra TRƯỚC mỗi vòng, nên đang có +15% rồi thì không đổi lần nào. Trần 5 lần vì mỗi lần đổi tốn phí và phí tăng dần.",
+              "steps": [
+                {
+                  "action": "click",
+                  "selector": "#change-element-button",
+                  "timeoutMs": 6000,
+                  "optional": true
+                },
+                {
+                  "action": "waitForCondition",
+                  "timeoutMs": 8000,
+                  "note": "hộp xác nhận của site \"Đổi\" — bản ghi 13/09/2026",
+                  "optional": true,
+                  "condition": {
+                    "kind": "visible",
+                    "selector": "#hh3d-confirm-layer .hh3d-confirm__btn--confirm"
+                  }
+                },
+                {
+                  "action": "click",
+                  "selector": "#hh3d-confirm-layer .hh3d-confirm__btn--confirm",
+                  "timeoutMs": 6000,
+                  "optional": true
+                },
+                {
+                  "action": "waitMilliseconds",
+                  "timeoutMs": 1200,
+                  "note": "chờ ngũ hành mới áp vào"
+                }
+              ],
+              "until": {
+                "kind": "visible",
+                "selector": "#boss-info .increase-damage"
+              },
+              "maxIterations": 5,
+              "maxSeconds": 90
+            },
+            {
+              "action": "repeat",
+              "timeoutMs": 15000,
+              "note": "đánh lại đúng MỘT lần khi phiên tấn công hết hạn; until nhận cả cooldown thường lẫn data-count=0 của đòn thứ 5, nên đòn đã ăn thì không có vòng hai",
+              "steps": [
+                {
+                  "action": "click",
+                  "selector": "#battle-button",
+                  "timeoutMs": 15000
+                },
+                {
+                  "action": "waitForCondition",
+                  "timeoutMs": 15000,
+                  "note": "màn đánh boss đã mở",
+                  "condition": {
+                    "kind": "visible",
+                    "selector": "#boss-damage-screen .attack-button"
+                  }
+                },
+                {
+                  "action": "click",
+                  "selector": "#boss-damage-screen .attack-button",
+                  "timeoutMs": 15000
+                },
+                {
+                  "action": "waitMilliseconds",
+                  "timeoutMs": 2500,
+                  "note": "cho trang kịp kêu. Bản ghi: bấm 17:16:57.563, toast có mặt ở lượt lấy mẫu 17:16:58.521 — dưới một giây; mà toast tự tắt sau ~5s nên cửa sổ hỏi rất hẹp"
+                },
+                {
+                  "action": "waitForCondition",
+                  "timeoutMs": 120000,
+                  "note": "đòn ăn thì hoặc đồng hồ có .is-visible, hoặc lượt thứ 5 kéo data-count về 0; 120s vẫn chừa biên cho VM hai nhân đang chạy song song",
+                  "optional": true,
+                  "condition": {
+                    "kind": "visible",
+                    "selector": "#countdown-timer.is-visible, #boss-info .remaining-attacks[data-count=\"0\"]"
+                  },
+                  "when": {
+                    "kind": "textNotMatches",
+                    "selector": "ul.notifications",
+                    "text": "phiên tấn công đã hết hạn"
+                  }
+                },
+                {
+                  "action": "evaluateJavaScript",
+                  "script": "() => { const box = document.querySelector('ul.notifications'); const said = box ? (box.innerText || '').replace(/\\s+/g, ' ').trim() : ''; const tail = said.length > 0 ? 'trang kêu: ' + said.slice(0, 150) : 'toast đã tự tắt trước khi đọc được'; return '!Bấm đánh xong mà trang không nhúc nhích (' + tail + ') — tải lại rồi đọc lại lượt đánh và đồng hồ'; }",
+                  "timeoutMs": 15000,
+                  "note": "kể chuyện CHỈ khi chưa có cả hai nhân chứng server. Nút KHIÊU CHIẾN tự hiện lại ở 0 lượt nên không còn được dùng làm điều kiện báo kẹt",
+                  "optional": true,
+                  "when": {
+                    "kind": "hidden",
+                    "selector": "#countdown-timer.is-visible, #boss-info .remaining-attacks[data-count=\"0\"]"
+                  }
+                },
+                {
+                  "action": "navigate",
+                  "text": "/hoang-vuc",
+                  "timeoutMs": 15000,
+                  "note": "BẢN VÁ: chỉ tải lại khi chưa có countdown.is-visible lẫn data-count=0 — KHÔNG đánh thêm cú nào, chỉ đọc lại trạng thái server",
+                  "when": {
+                    "kind": "hidden",
+                    "selector": "#countdown-timer.is-visible, #boss-info .remaining-attacks[data-count=\"0\"]"
+                  }
+                },
+                {
+                  "action": "waitForSelector",
+                  "selector": "#boss-info",
+                  "timeoutMs": 25000,
+                  "note": "khối boss của lượt vẽ mới"
+                },
+                {
+                  "action": "waitForCondition",
+                  "timeoutMs": 12000,
+                  "note": "đệm chờ trạng thái sau reload: cooldown.is-visible cho lượt thường, hoặc data-count=0 cho lượt thứ 5; không còn bắt ngày đã hết lượt chờ một đồng hồ không mọc",
+                  "optional": true,
+                  "condition": {
+                    "kind": "visible",
+                    "selector": "#countdown-timer.is-visible, #boss-info .remaining-attacks[data-count=\"0\"]"
+                  }
+                }
+              ],
+              "until": {
+                "kind": "visible",
+                "selector": "#countdown-timer.is-visible, #boss-info .remaining-attacks[data-count=\"0\"]"
+              },
+              "maxIterations": 2,
+              "maxSeconds": 400
+            },
+            {
+              "action": "waitForCondition",
+              "timeoutMs": 30000,
+              "note": "nhân chứng bắt buộc: countdown.is-visible = còn lượt nhưng đã tiêu lượt này; data-count=0 = đòn cuối ngày đã được ghi. Không có cả hai sau lượt tải lại thì cú bấm thật sự rơi vào hư không và phải báo lỗi.",
+              "condition": {
+                "kind": "visible",
+                "selector": "#countdown-timer.is-visible, #boss-info .remaining-attacks[data-count=\"0\"]"
+              }
+            },
+            {
+              "action": "stopIf",
+              "text": "đã hết 5 lượt hôm nay",
+              "timeoutMs": 15000,
+              "note": "đòn vừa rồi kéo data-count về 0 — ghi nhận đủ lượt ngày ngay, dù nút KHIÊU CHIẾN vẫn hiện",
+              "condition": {
+                "kind": "visible",
+                "selector": "#boss-info .remaining-attacks[data-count=\"0\"]"
+              }
+            },
+            {
+              "action": "waitForCondition",
+              "timeoutMs": 25000,
+              "note": "bảng tổng kết sát thương hiện sau khi đòn đánh chạy xong",
+              "optional": true,
+              "condition": {
+                "kind": "visible",
+                "selector": "#damage-summary-container .close-button"
+              },
+              "when": {
+                "kind": "visible",
+                "selector": "#boss-damage-screen"
+              }
+            },
+            {
+              "action": "click",
+              "selector": "#damage-summary-container .close-button",
+              "timeoutMs": 6000,
+              "note": "đóng bảng tổng kết",
+              "optional": true,
+              "when": {
+                "kind": "visible",
+                "selector": "#boss-damage-screen"
+              }
+            },
+            {
+              "action": "click",
+              "selector": "#boss-damage-screen .back-button",
+              "timeoutMs": 6000,
+              "note": "trở lại trang boss để đọc đồng hồ",
+              "optional": true,
+              "when": {
+                "kind": "visible",
+                "selector": "#boss-damage-screen"
+              }
+            },
+            {
+              "action": "readCooldownSeconds",
+              "selector": "#countdown-timer",
+              "timeoutMs": 15000,
+              "note": "đồng hồ tới lượt kế tiếp, xuất hiện ngay sau khi đánh xong"
             }
           ],
-          "until": {
-            "kind": "visible",
-            "selector": "#countdown-timer.is-visible, #boss-info .remaining-attacks[data-count=\u00220\u0022]"
-          },
-          "maxIterations": 2,
-          "maxSeconds": 400
-        },
-        {
-          "action": "waitForCondition",
-          "timeoutMs": 30000,
-          "note": "nh\u00E2n ch\u1EE9ng b\u1EAFt bu\u1ED9c: countdown.is-visible = c\u00F2n l\u01B0\u1EE3t nh\u01B0ng \u0111\u00E3 ti\u00EAu l\u01B0\u1EE3t n\u00E0y; data-count=0 = \u0111\u00F2n cu\u1ED1i ng\u00E0y \u0111\u00E3 \u0111\u01B0\u1EE3c ghi. Kh\u00F4ng c\u00F3 c\u1EA3 hai sau l\u01B0\u1EE3t t\u1EA3i l\u1EA1i th\u00EC c\u00FA b\u1EA5m th\u1EADt s\u1EF1 r\u01A1i v\u00E0o h\u01B0 kh\u00F4ng v\u00E0 ph\u1EA3i b\u00E1o l\u1ED7i.",
-          "condition": {
-            "kind": "visible",
-            "selector": "#countdown-timer.is-visible, #boss-info .remaining-attacks[data-count=\u00220\u0022]"
-          }
-        },
-        {
-          "action": "stopIf",
-          "text": "\u0111\u00E3 h\u1EBFt 5 l\u01B0\u1EE3t h\u00F4m nay",
-          "timeoutMs": 15000,
-          "note": "\u0111\u00F2n v\u1EEBa r\u1ED3i k\u00E9o data-count v\u1EC1 0 \u2014 ghi nh\u1EADn \u0111\u1EE7 l\u01B0\u1EE3t ng\u00E0y ngay, d\u00F9 n\u00FAt KHI\u00CAU CHI\u1EBEN v\u1EABn hi\u1EC7n",
-          "condition": {
-            "kind": "visible",
-            "selector": "#boss-info .remaining-attacks[data-count=\u00220\u0022]"
-          }
-        },
-        {
-          "action": "waitForCondition",
-          "timeoutMs": 25000,
-          "note": "b\u1EA3ng t\u1ED5ng k\u1EBFt s\u00E1t th\u01B0\u01A1ng hi\u1EC7n sau khi \u0111\u00F2n \u0111\u00E1nh ch\u1EA1y xong",
-          "optional": true,
-          "condition": {
-            "kind": "visible",
-            "selector": "#damage-summary-container .close-button"
-          },
-          "when": {
-            "kind": "visible",
-            "selector": "#boss-damage-screen"
-          }
-        },
-        {
-          "action": "click",
-          "selector": "#damage-summary-container .close-button",
-          "timeoutMs": 6000,
-          "note": "\u0111\u00F3ng b\u1EA3ng t\u1ED5ng k\u1EBFt",
-          "optional": true,
-          "when": {
-            "kind": "visible",
-            "selector": "#boss-damage-screen"
-          }
-        },
-        {
-          "action": "click",
-          "selector": "#boss-damage-screen .back-button",
-          "timeoutMs": 6000,
-          "note": "tr\u1EDF l\u1EA1i trang boss \u0111\u1EC3 \u0111\u1ECDc \u0111\u1ED3ng h\u1ED3",
-          "optional": true,
-          "when": {
-            "kind": "visible",
-            "selector": "#boss-damage-screen"
-          }
-        },
-        {
-          "action": "readCooldownSeconds",
-          "selector": "#countdown-timer",
-          "timeoutMs": 15000,
-          "note": "\u0111\u1ED3ng h\u1ED3 t\u1EDBi l\u01B0\u1EE3t k\u1EBF ti\u1EBFp, xu\u1EA5t hi\u1EC7n ngay sau khi \u0111\u00E1nh xong"
+          "note": "Legacy UI: preserve reward, element and attack flow."
         }
       ],
       "options": [],
       "fallbackCooldownSeconds": 450,
       "requiresVip": true,
       "order": 20,
-      "notes": "\u0110\u00E1nh boss Hoang V\u1EF1c, 5 l\u01B0\u1EE3t/ng\u00E0y."
+      "notes": "Đánh boss Hoang Vực, 5 lượt/ngày."
     },
     {
       "id": "phuc-loi-duong",
@@ -1968,11 +2156,11 @@
     },
     {
       "id": "hoang-vuc-thuong",
-      "name": "Hoang V\u1EF1c",
+      "name": "Hoang Vực",
       "enabled": false,
       "kind": "customSteps",
       "matchTexts": [
-        "hoang v\u1EF1c",
+        "hoang vực",
         "hoang vuc"
       ],
       "pagePath": "/hoang-vuc",
@@ -1984,318 +2172,506 @@
         },
         {
           "action": "waitForSelector",
-          "selector": "#boss-info",
           "timeoutMs": 25000,
-          "note": "ch\u1EDD kh\u1ED1i th\u00F4ng tin boss render"
-        },
-        {
-          "action": "evaluateJavaScript",
-          "script": "() =\u003E { const body = document.body; if (!body) return \u0027hv-reward: kh\u00F4ng c\u00F3 body\u0027; body.classList.remove(\u0027jvz-hv-reward-go\u0027); for (const el of document.querySelectorAll(\u0027.jvz-hv-reward\u0027)) el.classList.remove(\u0027jvz-hv-reward\u0027); const btn = document.querySelector(\u0027#reward-button\u0027); if (!btn || btn.disabled) return \u0027hv-reward: kh\u00F4ng c\u00F3 ph\u1EA7n th\u01B0\u1EDFng n\u00E0o ch\u1EDD l\u0129nh\u0027; btn.classList.add(\u0027jvz-hv-reward\u0027); body.classList.add(\u0027jvz-hv-reward-go\u0027); return \u0027!Boss \u0111\u1EDDi tr\u01B0\u1EDBc \u0111\u00E3 b\u1ECB h\u1EA1 v\u00E0 ph\u1EA7n th\u01B0\u1EDFng c\u00F2n treo \u2014 l\u0129nh tr\u01B0\u1EDBc, r\u1ED3i m\u1EDBi khi\u00EAu chi\u1EBFn\u0027; }",
-          "timeoutMs": 15000,
-          "note": "c\u00F3 ph\u1EA7n th\u01B0\u1EDFng ch\u01B0a l\u0129nh kh\u00F4ng \u2014 h\u1ECFi TR\u01AF\u1EDAC m\u1ECDi c\u1EEDa s\u1ED5 ch\u1EDD, v\u00EC c\u1EA3nh n\u00E0y kh\u00F4ng c\u00F3 \u0111\u1ED3ng h\u1ED3 n\u00E0o \u0111\u1EC3 m\u00E0 ch\u1EDD"
-        },
-        {
-          "action": "click",
-          "selector": ".jvz-hv-reward",
-          "timeoutMs": 8000,
-          "note": "#reward-button \u2014 b\u1EA5m theo D\u1EA4U ch\u1EE9 kh\u00F4ng theo id, \u0111\u1EC3 m\u1ED9t l\u01B0\u1EE3t qu\u00E9t kh\u00F4ng th\u1EA5y g\u00EC th\u00EC c\u1EA3 c\u1EE5m d\u01B0\u1EDBi t\u1EF1 l\u1EB7n",
-          "when": {
-            "kind": "visible",
-            "selector": ".jvz-hv-reward"
-          }
-        },
-        {
-          "action": "waitForCondition",
-          "timeoutMs": 15000,
-          "note": "h\u1ED9p\u300CTh\u00E0nh c\u00F4ng!\u300Dk\u00E8m danh s\u00E1ch m\u00F3n \u2014 b\u1EA3n ghi \u0111o 1,4 gi\u00E2y t\u1EEB c\u00FA b\u1EA5m t\u1EDBi h\u1ED9p",
-          "optional": true,
-          "condition": {
-            "kind": "visible",
-            "selector": ".reward-notification"
-          },
-          "when": {
-            "kind": "visible",
-            "selector": "body.jvz-hv-reward-go"
-          }
-        },
-        {
-          "action": "evaluateJavaScript",
-          "script": "() =\u003E { const box = document.querySelector(\u0027.reward-notification\u0027); if (!box) return \u0027hv-reward: h\u1ED9p th\u01B0\u1EDFng \u0111\u00E3 \u0111\u00F3ng tr\u01B0\u1EDBc khi k\u1ECBp \u0111\u1ECDc\u0027; const titleEl = box.querySelector(\u0027.title-reward\u0027); const title = titleEl ? (titleEl.textContent || \u0027\u0027).replace(/\\s\u002B/g, \u0027 \u0027).trim() : \u0027\u0027; const mon = [...box.querySelectorAll(\u0027.reward-item\u0027)].map((it) =\u003E { const amtEl = it.querySelector(\u0027.amount\u0027); const amt = amtEl ? (amtEl.textContent || \u0027\u0027).trim() : \u0027\u0027; const all = (it.textContent || \u0027\u0027).replace(/\\s\u002B/g, \u0027 \u0027).trim(); return amt.length \u003E 0 \u0026\u0026 all.indexOf(amt) \u003E= 0 ? (amt \u002B \u0027 \u0027 \u002B all.slice(all.indexOf(amt) \u002B amt.length).trim()).trim() : all; }).filter((t) =\u003E t.length \u003E 0); if (box.classList.contains(\u0027error\u0027) || /that bai|khong the/i.test(title.normalize(\u0027NFD\u0027).replace(/[\u0300-\u036F]/g, \u0027\u0027))) { return \u0027!Trang t\u1EEB ch\u1ED1i c\u00FA l\u0129nh th\u01B0\u1EDFng: \u0027 \u002B (title.length \u003E 0 ? title : \u0027(h\u1ED9p kh\u00F4ng c\u00F3 ti\u00EAu \u0111\u1EC1)\u0027); } return \u0027!\u0110\u00E3 l\u0129nh th\u01B0\u1EDFng Hoang V\u1EF1c\u0027 \u002B (mon.length \u003E 0 ? \u0027: \u0027 \u002B mon.join(\u0027 \u00B7 \u0027) : \u0027 (h\u1ED9p kh\u00F4ng k\u00EA m\u00F3n n\u00E0o)\u0027); }",
-          "timeoutMs": 15000,
-          "note": "k\u1EC3 \u0111\u00FAng nh\u1EEFng m\u00F3n v\u1EEBa l\u0129nh v\u00E0o nh\u1EADt k\u00FD \u2014 ng\u01B0\u1EDDi \u0111\u1ECDc s\u1ED5 m\u1EDBi bi\u1EBFt l\u01B0\u1EE3t gh\u00E9 n\u00E0y \u0111\u00E1ng gi\u00E1 bao nhi\u00EAu",
-          "when": {
-            "kind": "visible",
-            "selector": ".reward-notification"
-          }
-        },
-        {
-          "action": "click",
-          "selector": ".reward-notification .reward-close",
-          "timeoutMs": 8000,
-          "note": "n\u00FAt \u2715 c\u1EE7a h\u1ED9p. B\u1EA3n ghi b\u1EA5m v\u00E0o t\u1EA5m ph\u1EE7 \u0060.reward-notification-overlay\u0060, nh\u01B0ng n\u00FAt \u0111\u00F3ng th\u1EADt th\u00EC c\u00F3 s\u1EB5n trong markup v\u00E0 kh\u00F4ng ph\u1EE5 thu\u1ED9c v\u00E0o chuy\u1EC7n t\u1EA5m ph\u1EE7 c\u00F3 nh\u1EADn c\u00FA b\u1EA5m hay kh\u00F4ng",
-          "when": {
-            "kind": "visible",
-            "selector": ".reward-notification .reward-close"
-          }
-        },
-        {
-          "action": "navigate",
-          "text": "/hoang-vuc",
-          "timeoutMs": 15000,
-          "note": "v\u1EC1 l\u1EA1i trang \u0111\u1EC3 \u0111\u1ECDc boss M\u1EDAI: sau khi l\u0129nh th\u01B0\u1EDFng, c\u1EA3 kh\u1ED1i boss \u0111\u01B0\u1EE3c v\u1EBD l\u1EA1i v\u1EDBi \u0060#battle-button\u0060 v\u00E0 \u0111\u1EE7 5 l\u01B0\u1EE3t (b\u1EA3n ghi: 65.46%, h\u1EC7 M\u1ED9c, c\u00F2n l\u1EA1i 5)",
-          "when": {
-            "kind": "visible",
-            "selector": "body.jvz-hv-reward-go"
-          }
-        },
-        {
-          "action": "waitForSelector",
-          "selector": "#boss-info",
-          "timeoutMs": 25000,
-          "note": "kh\u1ED1i boss c\u1EE7a l\u01B0\u1EE3t v\u1EBD m\u1EDBi (ho\u1EB7c ch\u00EDnh kh\u1ED1i c\u0169, n\u1EBFu l\u01B0\u1EE3t n\u00E0y kh\u00F4ng c\u00F3 th\u01B0\u1EDFng)"
-        },
-        {
-          "action": "stopIf",
-          "text": "\u0111\u00E3 h\u1EBFt 5 l\u01B0\u1EE3t h\u00F4m nay",
-          "timeoutMs": 15000,
-          "note": "data-count do SERVER render s\u1EB5n v\u00E0 boss.js t\u1EF1 c\u1EADp nh\u1EADt sau m\u1ED7i \u0111\u00F2n \u2014 h\u1ECFi n\u00F3 TR\u01AF\u1EDAC c\u1EEDa s\u1ED5 ch\u1EDD; ch\u1EEF hi\u1EC3n th\u1ECB \u0111\u00E3 \u0111\u1ED5i th\u00E0nh hai span n\u00EAn kh\u00F4ng d\u00F2 c\u00E2u n\u1EEFa",
-          "condition": {
-            "kind": "visible",
-            "selector": "#boss-info .remaining-attacks[data-count=\u00220\u0022]"
-          }
-        },
-        {
-          "action": "waitForCondition",
-          "timeoutMs": 12000,
-          "note": "\u0111\u1EC7m ch\u1EDD XHR tr\u1EA1ng th\u00E1i: v\u1ECF trang lu\u00F4n v\u1EBD s\u1EB5n n\u00FAt KHI\u00CAU CHI\u1EBEN v\u00E0 m\u1ED9t \u0111\u1ED3ng h\u1ED3 R\u1ED6NG display:none, n\u00EAn trang ch\u01B0a v\u1EBD xong tr\u00F4ng y h\u1EC7t trang n\u00F3i \u0022\u0111\u00E1nh \u0111\u01B0\u1EE3c\u0022. \u0110ang cooldown th\u00EC \u0111\u1ED3ng h\u1ED3 hi\u1EC7n ngay khi s\u1EF1 th\u1EADt v\u1EC1; \u0111\u00E1nh \u0111\u01B0\u1EE3c th\u00EC ch\u1EDD tr\u1ECDn c\u1EEDa s\u1ED5 r\u1ED3i m\u1EDBi tin",
-          "optional": true,
-          "condition": {
-            "kind": "visible",
-            "selector": "#countdown-timer"
-          }
-        },
-        {
-          "action": "readCooldownSeconds",
-          "selector": "#countdown-timer",
-          "timeoutMs": 15000,
-          "note": "\u0022H\u1ED3i chi\u00EAu 7p 19s\u0022 \u2014 component m\u1EDBi ghi g/p/s; \u0111\u1ECDc TR\u01AF\u1EDAC khi d\u1EEBng, \u0111\u1EC3 c\u00E1i d\u1EEBng mang theo th\u1EDDi gian th\u1EADt thay v\u00EC im l\u1EB7ng"
-        },
-        {
-          "action": "stopIf",
-          "text": "\u0111ang ch\u1EDD l\u01B0\u1EE3t k\u1EBF",
-          "timeoutMs": 15000,
-          "note": "\u0111\u1ED3ng h\u1ED3 \u0111ang ch\u1EA1y = c\u00F2n l\u01B0\u1EE3t nh\u01B0ng ch\u01B0a t\u1EDBi gi\u1EDD; b\u01B0\u1EDBc \u0111\u1ECDc ph\u00EDa tr\u00EAn \u0111\u00E3 c\u00F3 con s\u1ED1 n\u00EAn engine b\u00E1o OnCooldown k\u00E8m th\u1EDDi gian c\u00F2n l\u1EA1i",
-          "condition": {
-            "kind": "visible",
-            "selector": "#countdown-timer"
-          }
-        },
-        {
-          "action": "stopIf",
-          "text": "ch\u01B0a \u0111\u00E1nh \u0111\u01B0\u1EE3c (n\u00FAt KHI\u00CAU CHI\u1EBEN kh\u00F4ng c\u00F3 tr\u00EAn trang)",
-          "timeoutMs": 15000,
-          "note": "l\u01B0\u1EDBi cu\u1ED1i: n\u00FAt bi\u1EBFn m\u1EA5t v\u00EC m\u1ED9t l\u00FD do ch\u01B0a t\u1EEBng ghi nh\u1EADn",
-          "condition": {
-            "kind": "hidden",
-            "selector": "#battle-button"
-          }
+          "selector": "#hv2, #boss-info",
+          "note": "Recognize new arena or legacy boss UI."
         },
         {
           "action": "repeat",
           "timeoutMs": 15000,
-          "note": "ki\u1EC3m tra TR\u01AF\u1EDAC m\u1ED7i v\u00F2ng, n\u00EAn \u0111ang c\u00F3 \u002B15% r\u1ED3i th\u00EC kh\u00F4ng \u0111\u1ED5i l\u1EA7n n\u00E0o. Tr\u1EA7n 5 l\u1EA7n v\u00EC m\u1ED7i l\u1EA7n \u0111\u1ED5i t\u1ED1n ph\u00ED v\u00E0 ph\u00ED t\u0103ng d\u1EA7n.",
+          "when": {
+            "kind": "visible",
+            "selector": "#hv2"
+          },
+          "maxIterations": 1,
+          "maxSeconds": 240,
           "steps": [
             {
+              "action": "waitForCondition",
+              "timeoutMs": 25000,
+              "condition": {
+                "kind": "visible",
+                "selector": "#hv2 button.hv2-seal[data-act=\"seal\"]"
+              },
+              "note": "Hoang Vuc v2: wait for the recorded seal."
+            },
+            {
+              "action": "waitForCondition",
+              "timeoutMs": 45000,
+              "condition": {
+                "kind": "hidden",
+                "selector": "#hv2 .hv2-loading"
+              },
+              "note": "Wait for the arena loading overlay to disappear."
+            },
+            {
               "action": "click",
-              "selector": "#change-element-button",
               "timeoutMs": 6000,
-              "optional": true
+              "selector": "#hv2 .hv2-result.is-on button.hv2-result__x[data-act=\"result-close\"]",
+              "optional": true,
+              "when": {
+                "kind": "visible",
+                "selector": "#hv2 .hv2-result.is-on button.hv2-result__x[data-act=\"result-close\"]"
+              },
+              "note": "Close a stale result before a new attack."
             },
             {
               "action": "waitForCondition",
               "timeoutMs": 8000,
-              "note": "h\u1ED9p x\u00E1c nh\u1EADn c\u1EE7a site \u0022\u0110\u1ED5i\u0022 \u2014 b\u1EA3n ghi 13/09/2026",
-              "optional": true,
+              "condition": {
+                "kind": "hidden",
+                "selector": "#hv2 .hv2-result.is-on"
+              },
+              "note": "A previous result must not be mistaken for the new attack."
+            },
+            {
+              "action": "evaluateJavaScript",
+              "timeoutMs": 4000,
+              "script": "() => { const b = document.body; const seal = document.querySelector('#hv2 button.hv2-seal[data-act=\"seal\"]'); const text = el => (el?.textContent || '').replace(/\\s+/g, ' ').trim(); const norm = s => s.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/đ/g,'d'); const visible = el => !!el && el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0 && getComputedStyle(el).visibility !== 'hidden' && getComputedStyle(el).opacity !== '0'; const pips = [...(seal?.querySelectorAll('.hv2-seal__pips > i') || [])]; const count = pips.length === 5 ? pips.filter(i => i.classList.contains('is-on')).length : null; const state = seal?.getAttribute('data-state'); const label = norm(text(seal?.querySelector('.hv2-seal__label'))); const sub = text(seal?.querySelector('.hv2-seal__sub')); const advertised = norm(sub).match(/^con\\s+([0-5])\\s+luot$/); const zeroText = (advertised && Number(advertised[1]) === 0) || /\\bhet\\s+luot\\b/.test(label + ' ' + norm(sub)); const cooldown = state === 'cooldown' && label === 'hoi chieu' && /^\\d{1,2}:[0-5]\\d(?::[0-5]\\d)?$/.test(sub) && sub.split(':').some(n => Number(n)>0); const usable = visible(seal) && !visible(document.querySelector('#hv2 .hv2-loading')); b.classList.remove('jvz-hv2-ready','jvz-hv2-zero','jvz-hv2-cooldown','jvz-hv2-accepted'); if (seal) seal.classList.remove('jvz-hv2-attack-target'); delete window.__jvzHv2Before; if (!usable || count === null) return 'hv2: trạng thái chưa đầy đủ'; if (count === 0 && (zeroText || cooldown)) { b.classList.add('jvz-hv2-zero'); return '!Hoang Vực: đã hết 5 lượt hôm nay'; } if (count > 0 && cooldown) { b.classList.add('jvz-hv2-cooldown'); return '!Hoang Vực: còn ' + count + ' lượt, hồi chiêu ' + sub; } if (count > 0 && state === 'ready' && label === 'xuat chieu' && advertised && Number(advertised[1]) === count && !seal.disabled && seal.getAttribute('aria-disabled') !== 'true') { window.__jvzHv2Before = count; seal.classList.add('jvz-hv2-attack-target'); b.classList.add('jvz-hv2-ready'); return '!Hoang Vực: sẵn sàng xuất chiêu, còn ' + count + ' lượt'; } return 'hv2: không xác định được trạng thái an toàn'; }",
+              "note": "Read five pips, ready/cooldown state and remaining text."
+            },
+            {
+              "action": "stopIf",
+              "timeoutMs": 15000,
+              "text": "đã hết 5 lượt hôm nay",
               "condition": {
                 "kind": "visible",
-                "selector": "#hh3d-confirm-layer .hh3d-confirm__btn--confirm"
+                "selector": "body.jvz-hv2-zero"
               }
             },
             {
+              "action": "readCooldownSeconds",
+              "timeoutMs": 15000,
+              "selector": "#hv2 button.hv2-seal[data-act=\"seal\"][data-state=\"cooldown\"] .hv2-seal__sub",
+              "when": {
+                "kind": "visible",
+                "selector": "body.jvz-hv2-cooldown"
+              }
+            },
+            {
+              "action": "stopIf",
+              "timeoutMs": 15000,
+              "text": "đang chờ lượt kế",
+              "condition": {
+                "kind": "visible",
+                "selector": "body.jvz-hv2-cooldown"
+              }
+            },
+            {
+              "action": "waitForCondition",
+              "timeoutMs": 3000,
+              "condition": {
+                "kind": "visible",
+                "selector": "body.jvz-hv2-ready"
+              },
+              "note": "Unknown or inconsistent state is a failure, not daily completion."
+            },
+            {
               "action": "click",
-              "selector": "#hh3d-confirm-layer .hh3d-confirm__btn--confirm",
-              "timeoutMs": 6000,
+              "timeoutMs": 10000,
+              "selector": "#hv2 button.hv2-seal[data-act=\"seal\"][data-state=\"ready\"].jvz-hv2-attack-target",
+              "note": "One direct Xuất Chiêu click only; do not replay recorded tokens."
+            },
+            {
+              "action": "repeat",
+              "timeoutMs": 15000,
+              "maxIterations": 120,
+              "maxSeconds": 120,
+              "until": {
+                "kind": "visible",
+                "selector": "body.jvz-hv2-accepted"
+              },
+              "steps": [
+                {
+                  "action": "evaluateJavaScript",
+                  "timeoutMs": 4000,
+                  "script": "() => { const b = document.body; const seal = document.querySelector('#hv2 button.hv2-seal[data-act=\"seal\"]'); const text = el => (el?.textContent || '').replace(/\\s+/g, ' ').trim(); const norm = s => s.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/đ/g,'d'); const visible = el => !!el && el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0 && getComputedStyle(el).visibility !== 'hidden' && getComputedStyle(el).opacity !== '0'; const pips = [...(seal?.querySelectorAll('.hv2-seal__pips > i') || [])]; const count = pips.length === 5 ? pips.filter(i => i.classList.contains('is-on')).length : null; const state = seal?.getAttribute('data-state'); const label = norm(text(seal?.querySelector('.hv2-seal__label'))); const sub = text(seal?.querySelector('.hv2-seal__sub')); const advertised = norm(sub).match(/^con\\s+([0-5])\\s+luot$/); const zeroText = (advertised && Number(advertised[1]) === 0) || /\\bhet\\s+luot\\b/.test(label + ' ' + norm(sub)); const cooldown = state === 'cooldown' && label === 'hoi chieu' && /^\\d{1,2}:[0-5]\\d(?::[0-5]\\d)?$/.test(sub) && sub.split(':').some(n => Number(n)>0); const usable = visible(seal) && !visible(document.querySelector('#hv2 .hv2-loading')); const before = window.__jvzHv2Before; const card = document.querySelector('#hv2 .hv2-result.is-on'); const dmg = text(card?.querySelector('.hv2-result__dmg b')); const hasResult = visible(card) && /^\\d[\\d.,]*$/.test(dmg); if (!usable || !Number.isInteger(before) || before < 1 || count !== before - 1) return 'hv2: đang chờ xác nhận lượt đánh'; if (count > 0 && !cooldown) return 'hv2: chưa có hồi chiêu sau cú đánh'; if (count === 0 && !hasResult && !zeroText && !cooldown) return 'hv2: chờ xác nhận lượt cuối'; b.classList.add('jvz-hv2-accepted'); if (count === 0) b.classList.add('jvz-hv2-zero'); return '!Hoang Vực: đã ghi nhận 1 lượt, còn ' + count + ' lượt'; }"
+                },
+                {
+                  "action": "waitMilliseconds",
+                  "timeoutMs": 300
+                }
+              ],
+              "note": "Wait for exactly one fewer pip and the result/cooldown; never click again."
+            },
+            {
+              "action": "waitForCondition",
+              "timeoutMs": 3000,
+              "condition": {
+                "kind": "visible",
+                "selector": "body.jvz-hv2-accepted"
+              },
+              "note": "Require positive server-backed UI evidence. No whole-quest render retry."
+            },
+            {
+              "action": "waitForCondition",
+              "timeoutMs": 5000,
+              "condition": {
+                "kind": "visible",
+                "selector": "#hv2 .hv2-result.is-on"
+              },
               "optional": true
             },
             {
-              "action": "waitMilliseconds",
-              "timeoutMs": 1200,
-              "note": "ch\u1EDD ng\u0169 h\u00E0nh m\u1EDBi \u00E1p v\u00E0o"
+              "action": "evaluateJavaScript",
+              "timeoutMs": 4000,
+              "script": "() => { const card = document.querySelector('#hv2 .hv2-result.is-on'); if (!card) return '!Hoang Vực: đã xác nhận lượt đánh qua số lượt và hồi chiêu; bảng kết quả không còn hiển thị'; const text = el => (el?.textContent || '').replace(/\\s+/g,' ').trim(); const damage = text(card.querySelector('.hv2-result__dmg b')); const loot = text(card.querySelector('.hv2-result__loot')); return '!Hoang Vực: tổng sát thương ' + (damage || '(không đọc được)') + (loot ? ' · ' + loot : ''); }"
+            },
+            {
+              "action": "click",
+              "timeoutMs": 6000,
+              "selector": "#hv2 .hv2-result.is-on button.hv2-result__x[data-act=\"result-close\"]",
+              "when": {
+                "kind": "visible",
+                "selector": "#hv2 .hv2-result.is-on button.hv2-result__x[data-act=\"result-close\"]"
+              },
+              "optional": true
+            },
+            {
+              "action": "stopIf",
+              "timeoutMs": 15000,
+              "text": "đã hết 5 lượt hôm nay",
+              "condition": {
+                "kind": "visible",
+                "selector": "body.jvz-hv2-zero"
+              }
+            },
+            {
+              "action": "readCooldownSeconds",
+              "timeoutMs": 15000,
+              "selector": "#hv2 button.hv2-seal[data-act=\"seal\"][data-state=\"cooldown\"] .hv2-seal__sub",
+              "note": "Use actual mm:ss; per-tier fallback unchanged."
             }
           ],
-          "until": {
-            "kind": "visible",
-            "selector": "#boss-info .increase-damage"
-          },
-          "maxIterations": 5,
-          "maxSeconds": 90
+          "note": "Recorded Hoang Vuc v2 arena (26/11/2026)."
         },
         {
           "action": "repeat",
           "timeoutMs": 15000,
-          "note": "\u0111\u00E1nh l\u1EA1i \u0111\u00FAng M\u1ED8T l\u1EA7n khi phi\u00EAn t\u1EA5n c\u00F4ng h\u1EBFt h\u1EA1n; until nh\u1EADn c\u1EA3 cooldown th\u01B0\u1EDDng l\u1EABn data-count=0 c\u1EE7a \u0111\u00F2n th\u1EE9 5, n\u00EAn \u0111\u00F2n \u0111\u00E3 \u0103n th\u00EC kh\u00F4ng c\u00F3 v\u00F2ng hai",
+          "when": {
+            "kind": "hidden",
+            "selector": "#hv2"
+          },
+          "maxIterations": 1,
+          "maxSeconds": 600,
           "steps": [
             {
+              "action": "waitForSelector",
+              "selector": "#boss-info",
+              "timeoutMs": 25000,
+              "note": "chờ khối thông tin boss render"
+            },
+            {
+              "action": "evaluateJavaScript",
+              "script": "() => { const body = document.body; if (!body) return 'hv-reward: không có body'; body.classList.remove('jvz-hv-reward-go'); for (const el of document.querySelectorAll('.jvz-hv-reward')) el.classList.remove('jvz-hv-reward'); const btn = document.querySelector('#reward-button'); if (!btn || btn.disabled) return 'hv-reward: không có phần thưởng nào chờ lĩnh'; btn.classList.add('jvz-hv-reward'); body.classList.add('jvz-hv-reward-go'); return '!Boss đời trước đã bị hạ và phần thưởng còn treo — lĩnh trước, rồi mới khiêu chiến'; }",
+              "timeoutMs": 15000,
+              "note": "có phần thưởng chưa lĩnh không — hỏi TRƯỚC mọi cửa sổ chờ, vì cảnh này không có đồng hồ nào để mà chờ"
+            },
+            {
               "action": "click",
-              "selector": "#battle-button",
-              "timeoutMs": 15000
+              "selector": ".jvz-hv-reward",
+              "timeoutMs": 8000,
+              "note": "#reward-button — bấm theo DẤU chứ không theo id, để một lượt quét không thấy gì thì cả cụm dưới tự lặn",
+              "when": {
+                "kind": "visible",
+                "selector": ".jvz-hv-reward"
+              }
             },
             {
               "action": "waitForCondition",
               "timeoutMs": 15000,
-              "note": "m\u00E0n \u0111\u00E1nh boss \u0111\u00E3 m\u1EDF",
-              "condition": {
-                "kind": "visible",
-                "selector": "#boss-damage-screen .attack-button"
-              }
-            },
-            {
-              "action": "click",
-              "selector": "#boss-damage-screen .attack-button",
-              "timeoutMs": 15000
-            },
-            {
-              "action": "waitMilliseconds",
-              "timeoutMs": 2500,
-              "note": "cho trang k\u1ECBp k\u00EAu. B\u1EA3n ghi: b\u1EA5m 17:16:57.563, toast c\u00F3 m\u1EB7t \u1EDF l\u01B0\u1EE3t l\u1EA5y m\u1EABu 17:16:58.521 \u2014 d\u01B0\u1EDBi m\u1ED9t gi\u00E2y; m\u00E0 toast t\u1EF1 t\u1EAFt sau ~5s n\u00EAn c\u1EEDa s\u1ED5 h\u1ECFi r\u1EA5t h\u1EB9p"
-            },
-            {
-              "action": "waitForCondition",
-              "timeoutMs": 120000,
-              "note": "\u0111\u00F2n \u0103n th\u00EC ho\u1EB7c \u0111\u1ED3ng h\u1ED3 c\u00F3 .is-visible, ho\u1EB7c l\u01B0\u1EE3t th\u1EE9 5 k\u00E9o data-count v\u1EC1 0; 120s v\u1EABn ch\u1EEBa bi\u00EAn cho VM hai nh\u00E2n \u0111ang ch\u1EA1y song song",
+              "note": "hộp「Thành công!」kèm danh sách món — bản ghi đo 1,4 giây từ cú bấm tới hộp",
               "optional": true,
               "condition": {
                 "kind": "visible",
-                "selector": "#countdown-timer.is-visible, #boss-info .remaining-attacks[data-count=\u00220\u0022]"
+                "selector": ".reward-notification"
               },
               "when": {
-                "kind": "textNotMatches",
-                "selector": "ul.notifications",
-                "text": "phi\u00EAn t\u1EA5n c\u00F4ng \u0111\u00E3 h\u1EBFt h\u1EA1n"
+                "kind": "visible",
+                "selector": "body.jvz-hv-reward-go"
               }
             },
             {
               "action": "evaluateJavaScript",
-              "script": "() =\u003E { const box = document.querySelector(\u0027ul.notifications\u0027); const said = box ? (box.innerText || \u0027\u0027).replace(/\\s\u002B/g, \u0027 \u0027).trim() : \u0027\u0027; const tail = said.length \u003E 0 ? \u0027trang k\u00EAu: \u0027 \u002B said.slice(0, 150) : \u0027toast \u0111\u00E3 t\u1EF1 t\u1EAFt tr\u01B0\u1EDBc khi \u0111\u1ECDc \u0111\u01B0\u1EE3c\u0027; return \u0027!B\u1EA5m \u0111\u00E1nh xong m\u00E0 trang kh\u00F4ng nh\u00FAc nh\u00EDch (\u0027 \u002B tail \u002B \u0027) \u2014 t\u1EA3i l\u1EA1i r\u1ED3i \u0111\u1ECDc l\u1EA1i l\u01B0\u1EE3t \u0111\u00E1nh v\u00E0 \u0111\u1ED3ng h\u1ED3\u0027; }",
+              "script": "() => { const box = document.querySelector('.reward-notification'); if (!box) return 'hv-reward: hộp thưởng đã đóng trước khi kịp đọc'; const titleEl = box.querySelector('.title-reward'); const title = titleEl ? (titleEl.textContent || '').replace(/\\s+/g, ' ').trim() : ''; const mon = [...box.querySelectorAll('.reward-item')].map((it) => { const amtEl = it.querySelector('.amount'); const amt = amtEl ? (amtEl.textContent || '').trim() : ''; const all = (it.textContent || '').replace(/\\s+/g, ' ').trim(); return amt.length > 0 && all.indexOf(amt) >= 0 ? (amt + ' ' + all.slice(all.indexOf(amt) + amt.length).trim()).trim() : all; }).filter((t) => t.length > 0); if (box.classList.contains('error') || /that bai|khong the/i.test(title.normalize('NFD').replace(/[̀-ͯ]/g, ''))) { return '!Trang từ chối cú lĩnh thưởng: ' + (title.length > 0 ? title : '(hộp không có tiêu đề)'); } return '!Đã lĩnh thưởng Hoang Vực' + (mon.length > 0 ? ': ' + mon.join(' · ') : ' (hộp không kê món nào)'); }",
               "timeoutMs": 15000,
-              "note": "k\u1EC3 chuy\u1EC7n CH\u1EC8 khi ch\u01B0a c\u00F3 c\u1EA3 hai nh\u00E2n ch\u1EE9ng server. N\u00FAt KHI\u00CAU CHI\u1EBEN t\u1EF1 hi\u1EC7n l\u1EA1i \u1EDF 0 l\u01B0\u1EE3t n\u00EAn kh\u00F4ng c\u00F2n \u0111\u01B0\u1EE3c d\u00F9ng l\u00E0m \u0111i\u1EC1u ki\u1EC7n b\u00E1o k\u1EB9t",
-              "optional": true,
+              "note": "kể đúng những món vừa lĩnh vào nhật ký — người đọc sổ mới biết lượt ghé này đáng giá bao nhiêu",
               "when": {
-                "kind": "hidden",
-                "selector": "#countdown-timer.is-visible, #boss-info .remaining-attacks[data-count=\u00220\u0022]"
+                "kind": "visible",
+                "selector": ".reward-notification"
+              }
+            },
+            {
+              "action": "click",
+              "selector": ".reward-notification .reward-close",
+              "timeoutMs": 8000,
+              "note": "nút ✕ của hộp. Bản ghi bấm vào tấm phủ `.reward-notification-overlay`, nhưng nút đóng thật thì có sẵn trong markup và không phụ thuộc vào chuyện tấm phủ có nhận cú bấm hay không",
+              "when": {
+                "kind": "visible",
+                "selector": ".reward-notification .reward-close"
               }
             },
             {
               "action": "navigate",
               "text": "/hoang-vuc",
               "timeoutMs": 15000,
-              "note": "B\u1EA2N V\u00C1: ch\u1EC9 t\u1EA3i l\u1EA1i khi ch\u01B0a c\u00F3 countdown.is-visible l\u1EABn data-count=0 \u2014 KH\u00D4NG \u0111\u00E1nh th\u00EAm c\u00FA n\u00E0o, ch\u1EC9 \u0111\u1ECDc l\u1EA1i tr\u1EA1ng th\u00E1i server",
+              "note": "về lại trang để đọc boss MỚI: sau khi lĩnh thưởng, cả khối boss được vẽ lại với `#battle-button` và đủ 5 lượt (bản ghi: 65.46%, hệ Mộc, còn lại 5)",
               "when": {
-                "kind": "hidden",
-                "selector": "#countdown-timer.is-visible, #boss-info .remaining-attacks[data-count=\u00220\u0022]"
+                "kind": "visible",
+                "selector": "body.jvz-hv-reward-go"
               }
             },
             {
               "action": "waitForSelector",
               "selector": "#boss-info",
               "timeoutMs": 25000,
-              "note": "kh\u1ED1i boss c\u1EE7a l\u01B0\u1EE3t v\u1EBD m\u1EDBi"
+              "note": "khối boss của lượt vẽ mới (hoặc chính khối cũ, nếu lượt này không có thưởng)"
+            },
+            {
+              "action": "stopIf",
+              "text": "đã hết 5 lượt hôm nay",
+              "timeoutMs": 15000,
+              "note": "data-count do SERVER render sẵn và boss.js tự cập nhật sau mỗi đòn — hỏi nó TRƯỚC cửa sổ chờ; chữ hiển thị đã đổi thành hai span nên không dò câu nữa",
+              "condition": {
+                "kind": "visible",
+                "selector": "#boss-info .remaining-attacks[data-count=\"0\"]"
+              }
             },
             {
               "action": "waitForCondition",
               "timeoutMs": 12000,
-              "note": "\u0111\u1EC7m ch\u1EDD tr\u1EA1ng th\u00E1i sau reload: cooldown.is-visible cho l\u01B0\u1EE3t th\u01B0\u1EDDng, ho\u1EB7c data-count=0 cho l\u01B0\u1EE3t th\u1EE9 5; kh\u00F4ng c\u00F2n b\u1EAFt ng\u00E0y \u0111\u00E3 h\u1EBFt l\u01B0\u1EE3t ch\u1EDD m\u1ED9t \u0111\u1ED3ng h\u1ED3 kh\u00F4ng m\u1ECDc",
+              "note": "đệm chờ XHR trạng thái: vỏ trang luôn vẽ sẵn nút KHIÊU CHIẾN và một đồng hồ RỖNG display:none, nên trang chưa vẽ xong trông y hệt trang nói \"đánh được\". Đang cooldown thì đồng hồ hiện ngay khi sự thật về; đánh được thì chờ trọn cửa sổ rồi mới tin",
               "optional": true,
               "condition": {
                 "kind": "visible",
-                "selector": "#countdown-timer.is-visible, #boss-info .remaining-attacks[data-count=\u00220\u0022]"
+                "selector": "#countdown-timer"
               }
+            },
+            {
+              "action": "readCooldownSeconds",
+              "selector": "#countdown-timer",
+              "timeoutMs": 15000,
+              "note": "\"Hồi chiêu 7p 19s\" — component mới ghi g/p/s; đọc TRƯỚC khi dừng, để cái dừng mang theo thời gian thật thay vì im lặng"
+            },
+            {
+              "action": "stopIf",
+              "text": "đang chờ lượt kế",
+              "timeoutMs": 15000,
+              "note": "đồng hồ đang chạy = còn lượt nhưng chưa tới giờ; bước đọc phía trên đã có con số nên engine báo OnCooldown kèm thời gian còn lại",
+              "condition": {
+                "kind": "visible",
+                "selector": "#countdown-timer"
+              }
+            },
+            {
+              "action": "stopIf",
+              "text": "chưa đánh được (nút KHIÊU CHIẾN không có trên trang)",
+              "timeoutMs": 15000,
+              "note": "lưới cuối: nút biến mất vì một lý do chưa từng ghi nhận",
+              "condition": {
+                "kind": "hidden",
+                "selector": "#battle-button"
+              }
+            },
+            {
+              "action": "repeat",
+              "timeoutMs": 15000,
+              "note": "kiểm tra TRƯỚC mỗi vòng, nên đang có +15% rồi thì không đổi lần nào. Trần 5 lần vì mỗi lần đổi tốn phí và phí tăng dần.",
+              "steps": [
+                {
+                  "action": "click",
+                  "selector": "#change-element-button",
+                  "timeoutMs": 6000,
+                  "optional": true
+                },
+                {
+                  "action": "waitForCondition",
+                  "timeoutMs": 8000,
+                  "note": "hộp xác nhận của site \"Đổi\" — bản ghi 13/09/2026",
+                  "optional": true,
+                  "condition": {
+                    "kind": "visible",
+                    "selector": "#hh3d-confirm-layer .hh3d-confirm__btn--confirm"
+                  }
+                },
+                {
+                  "action": "click",
+                  "selector": "#hh3d-confirm-layer .hh3d-confirm__btn--confirm",
+                  "timeoutMs": 6000,
+                  "optional": true
+                },
+                {
+                  "action": "waitMilliseconds",
+                  "timeoutMs": 1200,
+                  "note": "chờ ngũ hành mới áp vào"
+                }
+              ],
+              "until": {
+                "kind": "visible",
+                "selector": "#boss-info .increase-damage"
+              },
+              "maxIterations": 5,
+              "maxSeconds": 90
+            },
+            {
+              "action": "repeat",
+              "timeoutMs": 15000,
+              "note": "đánh lại đúng MỘT lần khi phiên tấn công hết hạn; until nhận cả cooldown thường lẫn data-count=0 của đòn thứ 5, nên đòn đã ăn thì không có vòng hai",
+              "steps": [
+                {
+                  "action": "click",
+                  "selector": "#battle-button",
+                  "timeoutMs": 15000
+                },
+                {
+                  "action": "waitForCondition",
+                  "timeoutMs": 15000,
+                  "note": "màn đánh boss đã mở",
+                  "condition": {
+                    "kind": "visible",
+                    "selector": "#boss-damage-screen .attack-button"
+                  }
+                },
+                {
+                  "action": "click",
+                  "selector": "#boss-damage-screen .attack-button",
+                  "timeoutMs": 15000
+                },
+                {
+                  "action": "waitMilliseconds",
+                  "timeoutMs": 2500,
+                  "note": "cho trang kịp kêu. Bản ghi: bấm 17:16:57.563, toast có mặt ở lượt lấy mẫu 17:16:58.521 — dưới một giây; mà toast tự tắt sau ~5s nên cửa sổ hỏi rất hẹp"
+                },
+                {
+                  "action": "waitForCondition",
+                  "timeoutMs": 120000,
+                  "note": "đòn ăn thì hoặc đồng hồ có .is-visible, hoặc lượt thứ 5 kéo data-count về 0; 120s vẫn chừa biên cho VM hai nhân đang chạy song song",
+                  "optional": true,
+                  "condition": {
+                    "kind": "visible",
+                    "selector": "#countdown-timer.is-visible, #boss-info .remaining-attacks[data-count=\"0\"]"
+                  },
+                  "when": {
+                    "kind": "textNotMatches",
+                    "selector": "ul.notifications",
+                    "text": "phiên tấn công đã hết hạn"
+                  }
+                },
+                {
+                  "action": "evaluateJavaScript",
+                  "script": "() => { const box = document.querySelector('ul.notifications'); const said = box ? (box.innerText || '').replace(/\\s+/g, ' ').trim() : ''; const tail = said.length > 0 ? 'trang kêu: ' + said.slice(0, 150) : 'toast đã tự tắt trước khi đọc được'; return '!Bấm đánh xong mà trang không nhúc nhích (' + tail + ') — tải lại rồi đọc lại lượt đánh và đồng hồ'; }",
+                  "timeoutMs": 15000,
+                  "note": "kể chuyện CHỈ khi chưa có cả hai nhân chứng server. Nút KHIÊU CHIẾN tự hiện lại ở 0 lượt nên không còn được dùng làm điều kiện báo kẹt",
+                  "optional": true,
+                  "when": {
+                    "kind": "hidden",
+                    "selector": "#countdown-timer.is-visible, #boss-info .remaining-attacks[data-count=\"0\"]"
+                  }
+                },
+                {
+                  "action": "navigate",
+                  "text": "/hoang-vuc",
+                  "timeoutMs": 15000,
+                  "note": "BẢN VÁ: chỉ tải lại khi chưa có countdown.is-visible lẫn data-count=0 — KHÔNG đánh thêm cú nào, chỉ đọc lại trạng thái server",
+                  "when": {
+                    "kind": "hidden",
+                    "selector": "#countdown-timer.is-visible, #boss-info .remaining-attacks[data-count=\"0\"]"
+                  }
+                },
+                {
+                  "action": "waitForSelector",
+                  "selector": "#boss-info",
+                  "timeoutMs": 25000,
+                  "note": "khối boss của lượt vẽ mới"
+                },
+                {
+                  "action": "waitForCondition",
+                  "timeoutMs": 12000,
+                  "note": "đệm chờ trạng thái sau reload: cooldown.is-visible cho lượt thường, hoặc data-count=0 cho lượt thứ 5; không còn bắt ngày đã hết lượt chờ một đồng hồ không mọc",
+                  "optional": true,
+                  "condition": {
+                    "kind": "visible",
+                    "selector": "#countdown-timer.is-visible, #boss-info .remaining-attacks[data-count=\"0\"]"
+                  }
+                }
+              ],
+              "until": {
+                "kind": "visible",
+                "selector": "#countdown-timer.is-visible, #boss-info .remaining-attacks[data-count=\"0\"]"
+              },
+              "maxIterations": 2,
+              "maxSeconds": 400
+            },
+            {
+              "action": "waitForCondition",
+              "timeoutMs": 30000,
+              "note": "nhân chứng bắt buộc: countdown.is-visible = còn lượt nhưng đã tiêu lượt này; data-count=0 = đòn cuối ngày đã được ghi. Không có cả hai sau lượt tải lại thì cú bấm thật sự rơi vào hư không và phải báo lỗi.",
+              "condition": {
+                "kind": "visible",
+                "selector": "#countdown-timer.is-visible, #boss-info .remaining-attacks[data-count=\"0\"]"
+              }
+            },
+            {
+              "action": "stopIf",
+              "text": "đã hết 5 lượt hôm nay",
+              "timeoutMs": 15000,
+              "note": "đòn vừa rồi kéo data-count về 0 — ghi nhận đủ lượt ngày ngay, dù nút KHIÊU CHIẾN vẫn hiện",
+              "condition": {
+                "kind": "visible",
+                "selector": "#boss-info .remaining-attacks[data-count=\"0\"]"
+              }
+            },
+            {
+              "action": "waitForCondition",
+              "timeoutMs": 25000,
+              "note": "bảng tổng kết sát thương hiện sau khi đòn đánh chạy xong",
+              "optional": true,
+              "condition": {
+                "kind": "visible",
+                "selector": "#damage-summary-container .close-button"
+              },
+              "when": {
+                "kind": "visible",
+                "selector": "#boss-damage-screen"
+              }
+            },
+            {
+              "action": "click",
+              "selector": "#damage-summary-container .close-button",
+              "timeoutMs": 6000,
+              "note": "đóng bảng tổng kết",
+              "optional": true,
+              "when": {
+                "kind": "visible",
+                "selector": "#boss-damage-screen"
+              }
+            },
+            {
+              "action": "click",
+              "selector": "#boss-damage-screen .back-button",
+              "timeoutMs": 6000,
+              "note": "trở lại trang boss để đọc đồng hồ",
+              "optional": true,
+              "when": {
+                "kind": "visible",
+                "selector": "#boss-damage-screen"
+              }
+            },
+            {
+              "action": "readCooldownSeconds",
+              "selector": "#countdown-timer",
+              "timeoutMs": 15000,
+              "note": "đồng hồ tới lượt kế tiếp, xuất hiện ngay sau khi đánh xong"
             }
           ],
-          "until": {
-            "kind": "visible",
-            "selector": "#countdown-timer.is-visible, #boss-info .remaining-attacks[data-count=\u00220\u0022]"
-          },
-          "maxIterations": 2,
-          "maxSeconds": 400
-        },
-        {
-          "action": "waitForCondition",
-          "timeoutMs": 30000,
-          "note": "nh\u00E2n ch\u1EE9ng b\u1EAFt bu\u1ED9c: countdown.is-visible = c\u00F2n l\u01B0\u1EE3t nh\u01B0ng \u0111\u00E3 ti\u00EAu l\u01B0\u1EE3t n\u00E0y; data-count=0 = \u0111\u00F2n cu\u1ED1i ng\u00E0y \u0111\u00E3 \u0111\u01B0\u1EE3c ghi. Kh\u00F4ng c\u00F3 c\u1EA3 hai sau l\u01B0\u1EE3t t\u1EA3i l\u1EA1i th\u00EC c\u00FA b\u1EA5m th\u1EADt s\u1EF1 r\u01A1i v\u00E0o h\u01B0 kh\u00F4ng v\u00E0 ph\u1EA3i b\u00E1o l\u1ED7i.",
-          "condition": {
-            "kind": "visible",
-            "selector": "#countdown-timer.is-visible, #boss-info .remaining-attacks[data-count=\u00220\u0022]"
-          }
-        },
-        {
-          "action": "stopIf",
-          "text": "\u0111\u00E3 h\u1EBFt 5 l\u01B0\u1EE3t h\u00F4m nay",
-          "timeoutMs": 15000,
-          "note": "\u0111\u00F2n v\u1EEBa r\u1ED3i k\u00E9o data-count v\u1EC1 0 \u2014 ghi nh\u1EADn \u0111\u1EE7 l\u01B0\u1EE3t ng\u00E0y ngay, d\u00F9 n\u00FAt KHI\u00CAU CHI\u1EBEN v\u1EABn hi\u1EC7n",
-          "condition": {
-            "kind": "visible",
-            "selector": "#boss-info .remaining-attacks[data-count=\u00220\u0022]"
-          }
-        },
-        {
-          "action": "waitForCondition",
-          "timeoutMs": 25000,
-          "note": "b\u1EA3ng t\u1ED5ng k\u1EBFt s\u00E1t th\u01B0\u01A1ng hi\u1EC7n sau khi \u0111\u00F2n \u0111\u00E1nh ch\u1EA1y xong",
-          "optional": true,
-          "condition": {
-            "kind": "visible",
-            "selector": "#damage-summary-container .close-button"
-          },
-          "when": {
-            "kind": "visible",
-            "selector": "#boss-damage-screen"
-          }
-        },
-        {
-          "action": "click",
-          "selector": "#damage-summary-container .close-button",
-          "timeoutMs": 6000,
-          "note": "\u0111\u00F3ng b\u1EA3ng t\u1ED5ng k\u1EBFt",
-          "optional": true,
-          "when": {
-            "kind": "visible",
-            "selector": "#boss-damage-screen"
-          }
-        },
-        {
-          "action": "click",
-          "selector": "#boss-damage-screen .back-button",
-          "timeoutMs": 6000,
-          "note": "tr\u1EDF l\u1EA1i trang boss \u0111\u1EC3 \u0111\u1ECDc \u0111\u1ED3ng h\u1ED3",
-          "optional": true,
-          "when": {
-            "kind": "visible",
-            "selector": "#boss-damage-screen"
-          }
-        },
-        {
-          "action": "readCooldownSeconds",
-          "selector": "#countdown-timer",
-          "timeoutMs": 15000,
-          "note": "\u0111\u1ED3ng h\u1ED3 t\u1EDBi l\u01B0\u1EE3t k\u1EBF ti\u1EBFp, xu\u1EA5t hi\u1EC7n ngay sau khi \u0111\u00E1nh xong"
+          "note": "Legacy UI: preserve reward, element and attack flow."
         }
       ],
       "options": [],
       "fallbackCooldownSeconds": 900,
       "requiresVip": false,
       "order": 20,
-      "notes": "\u0110\u00E1nh boss Hoang V\u1EF1c, 5 l\u01B0\u1EE3t/ng\u00E0y."
+      "notes": "Đánh boss Hoang Vực, 5 lượt/ngày."
     },
     {
       "id": "phuc-loi-duong-thuong",

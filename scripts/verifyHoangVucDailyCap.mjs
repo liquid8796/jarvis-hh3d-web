@@ -107,7 +107,7 @@ const address = server.address();
 assert(address && typeof address === "object");
 const baseUrl = `http://127.0.0.1:${address.port}`;
 
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, ...(process.env.JARVIS_SMOKE_BROWSER_PATH ? { executablePath: process.env.JARVIS_SMOKE_BROWSER_PATH } : {}) });
 try {
   const page = await browser.newPage();
   const silent = { info: () => {}, warning: () => {}, debug: () => {} };

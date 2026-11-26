@@ -66,6 +66,14 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.268",
+    date: "2026-11-26",
+    lines: [
+      "Câu Cá dùng thao tác chuột của trình duyệt khi chọn, bán và thả cá.",
+      "Kiểm tra lại giỏ và chờ kết quả trước khi thao tác tiếp, tránh gửi trùng.",
+    ],
+  },
+  {
     version: "1.3.267",
     date: "2026-11-26",
     lines: [
@@ -484,15 +492,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
       "Điều phối tự động chỉ tính các đàn đã hết chờ nghỉ, sẵn sàng nhận lượt hoặc đang chạy.",
       "Đàn còn trong thời gian nghỉ không còn làm tăng số kho GitHub cần bật, kể cả khi sắp tới lượt.",
       "Giữ nguyên giới hạn tối thiểu, tối đa và thời gian chống bật tắt liên tục.",
-    ],
-  },
-  {
-    version: "1.3.218",
-    date: "2026-10-27",
-    lines: [
-      "Điều phối Khôi Lỗi nay nhìn theo đỉnh công việc trong ba phút, không cộng cả hàng chờ của mười phút.",
-      "Các đàn dành riêng cho máy nhà không còn làm tăng nhu cầu kho GitHub.",
-      "Nhật ký điều phối ghi rõ tải được dự báo và số đàn sắp tới lượt.",
     ],
   },
 ];

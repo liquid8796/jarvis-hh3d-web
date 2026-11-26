@@ -14,7 +14,7 @@
   const body = document.body;
   // These classes authorize later trusted-input steps for ONE tick only.
   // Revoke them before any early return (especially castFailure/backoff).
-  const inputMarkers = ['jvz-fish-press', 'jvz-fish-enter', 'jvz-fish-join', 'jvz-fish-open-bag'];
+  const inputMarkers = ['jvz-fish-press', 'jvz-fish-enter', 'jvz-fish-join', 'jvz-fish-open-bag', 'jvz-fish-bag-input'];
   for (const el of document.querySelectorAll(inputMarkers.map(name => '.' + name).join(', ')))
     el.classList.remove(...inputMarkers);
 
@@ -53,6 +53,13 @@
   const get = (sel) => document.querySelector(sel);
   const label = (element) => (element?.textContent || "").replace(/\s+/g, " ").trim();
   const visible = (el) => !!el && el.getClientRects().length > 0 && !el.disabled;
+  // One marked target per tick; the following quest Click step uses Chromium
+  // browser input with normal hit testing, not a synthetic DOM click.
+  const markBagInput = (el) => {
+    if (!visible(el)) return false;
+    el.classList.add("jvz-fish-bag-input");
+    return true;
+  };
   const finish = (message, error = false) => {
     if (castLimit === 0) {
       // Temporary blockers should not become a finished quest. The operator's
@@ -215,21 +222,21 @@
   const pendingBag = [...document.querySelectorAll(".sheet .fish-bag-pend")].find(visible);
   if (pendingBag) {
     const open = [...pendingBag.querySelectorAll("button")].find(b => visible(b) && /^Mở giỏ dọn chỗ$/i.test(label(b)));
-    if (open) { open.click(); state.bagChecked = false; return "fish: mở giỏ để dọn chỗ cho cá đang chờ"; }
+    if (markBagInput(open)) { state.bagChecked = false; return "fish: mở giỏ để dọn chỗ cho cá đang chờ"; }
     return finish("Giỏ cá đầy, chưa mở được giỏ để kiểm tra. Giữ nguyên cá đang chờ.", true);
   }
   const bag = [...document.querySelectorAll(".sheet .fish-bag")].find(visible);
   if (bag) {
+    state.bagClosePending = null;
     if (state.bagRefreshRequired) {
-      bag.closest(".sheet")?.querySelector('.sheet-head button[aria-label="Đóng"]')?.click();
-      state.bagRefreshRequired = false;
-      return "fish: đọc lại giỏ sau khi kết nối thay đổi";
+      markBagInput(bag.closest(".sheet")?.querySelector('.sheet-head button[aria-label="Đóng"]'));
+      return "fish: chờ đóng giỏ để đọc lại trạng thái";
     }
     state.bagOpeningAt = 0;
     if (!bag.querySelector(".fish-bag-head, .fish-bag-item, .fish-bag-empty")) {
       state.bagLoadingAt ||= Date.now();
       if (Date.now() - state.bagLoadingAt > 12_000) {
-        bag.closest(".sheet")?.querySelector('.sheet-head button[aria-label="Đóng"]')?.click();
+        markBagInput(bag.closest(".sheet")?.querySelector('.sheet-head button[aria-label="Đóng"]'));
         state.bagChecked = false; state.bagLoadingAt = 0;
         return finish("Chưa đọc được giỏ cá.", true);
       }
@@ -240,9 +247,8 @@
     // configured interval and our ngư lực threshold. Batch sales own this flow.
     const auto = bag.querySelector(".fish-bag-auto button.notif-toggle");
     if (visible(auto) && (auto.getAttribute("aria-checked") === "true" || auto.classList.contains("on"))) {
-      auto.click();
-      return sellBelow === 0 && releaseBelow === 0 ? "!Đã tắt tự bán cá. Giữ lại toàn bộ cá."
-        : "!Đã tắt tự bán tức thời của game; sẽ bán/thả cá theo ngưỡng và số lượt đã chọn.";
+      markBagInput(auto);
+      return "fish: chờ click trình duyệt để tắt tự bán tức thời của game";
     }
     state.bagWork ??= { sale: saleDue, release: releaseDue };
     if (bag.querySelector(".fish-bag-capnote")) state.saleAllowance = 0;
@@ -265,8 +271,8 @@
       } else if (inventorySignature() === request.inventory) {
         if (Date.now() - request.at < 12_000)
           return "fish: chờ trò chơi cập nhật giỏ sau yêu cầu " + (request.kind === "sell" ? "bán" : "thả");
-        bag.closest(".sheet")?.querySelector('.sheet-head button[aria-label="Đóng"]')?.click();
-        state.bagRequest = null; state.bagWork = null; state.bagChecked = false;
+        markBagInput(bag.closest(".sheet")?.querySelector('.sheet-head button[aria-label="Đóng"]'));
+        state.bagRequest = null; state.bagWork = null; state.bagChecked = false; state.bagRefreshRequired = true;
         state.retryAfter = Date.now() + 30_000;
         return "!Chưa xác nhận được kết quả " + (request.kind === "sell" ? "bán" : "thả") + " cá. Sẽ đọc lại giỏ sau 30 giây.";
       } else {
@@ -296,7 +302,7 @@
     const eligible = kind === "sell" ? saleEligible : releaseEligible;
     const eligibleSet = new Set(eligible);
     if (!kind && bagCount >= bagCap) {
-      bag.closest(".sheet")?.querySelector('.sheet-head button[aria-label="Đóng"]')?.click();
+      markBagInput(bag.closest(".sheet")?.querySelector('.sheet-head button[aria-label="Đóng"]'));
       state.bagChecked = false;
       state.bagWork = null;
       if (Number.isSafeInteger(state.saleAllowance) && saleCandidates.length)
@@ -307,38 +313,42 @@
     }
     const unsafeSelected = cards.filter(card => card.classList.contains("on") && !eligibleSet.has(card));
     if (unsafeSelected.length) {
-      unsafeSelected.forEach(card => card.click());
+      markBagInput(unsafeSelected[0]);
       return "fish: bỏ chọn cá vượt ngưỡng hoặc không xác định được ngư lực";
     }
     if (kind) {
       const notSelected = eligible.filter(card => !card.classList.contains("on"));
       if (notSelected.length) {
-        notSelected.forEach(card => card.click());
-        return `fish: chọn ${notSelected.length} cá để ${kind === "sell" ? "bán" : "thả"} theo ngưỡng ngư lực`;
+        markBagInput(notSelected[0]);
+        return "fish: chọn từng cá để " + (kind === "sell" ? "bán" : "thả") + " theo ngư lực";
       }
       const action = [...bag.querySelectorAll(".fish-bag-bar button")].find(button =>
         visible(button) && (kind === "sell" ? /^Bán \d+ con/i : /^Thả về hồ$/i).test(label(button)));
       if (!action) return finish("Chưa tìm thấy nút " + (kind === "sell" ? "bán" : "thả") + " cá phù hợp.", true);
       const confirming = !!bag.querySelector(".fish-bag-ask");
       const inventory = inventorySignature();
-      action.click();
-      if (!confirming && bag.querySelector(".fish-bag-ask"))
-        return "fish: kiểm tra lại cá đã chọn trước khi xác nhận " + (kind === "sell" ? "bán" : "thả") + " cá hiếm";
+      // Record intent before dispatch, so an uncertain click cannot cause
+      // a duplicate submission. A delayed rare prompt is read next tick.
+      if (!markBagInput(action)) return finish("Nút bán/thả cá không còn khả dụng.", true);
       state.bagRequest = { kind, at: Date.now(), inventory, confirmationSent: confirming };
-      return "fish: đã gửi yêu cầu " + (kind === "sell" ? "bán" : "thả") + " cá, chờ trò chơi xác nhận";
+      return "fish: chờ click trình duyệt và xác nhận " + (kind === "sell" ? "bán" : "thả") + " cá";
     }
     const close = bag.closest(".sheet")?.querySelector('.sheet-head button[aria-label="Đóng"]');
-    if (close) {
-      close.click();
-      if (state.bagWork.sale) state.lastSaleCast = state.casts;
-      if (state.bagWork.release) state.lastReleaseCast = state.casts;
-      state.bagWork = null; state.bagChecked = true; state.lastBagCast = state.casts;
-    }
+    if (markBagInput(close)) state.bagClosePending = { sale: state.bagWork.sale, release: state.bagWork.release, casts: state.casts };
+    else return finish("Chưa đóng được giỏ cá.", true);
     return "fish: xong kiểm giỏ";
   }
 
+  const completedBagClose = !!state.bagClosePending;
+  const completedBagCloseCast = state.bagClosePending?.casts;
+  if (state.bagClosePending) {
+    if (state.bagClosePending.sale) state.lastSaleCast = state.bagClosePending.casts;
+    if (state.bagClosePending.release) state.lastReleaseCast = state.bagClosePending.casts;
+    state.bagClosePending = null;
+    state.bagWork = null; state.bagChecked = true; state.lastBagCast = completedBagCloseCast;
+  }
   state.bagRefreshRequired = false;
-  const bagDue = saleDue || releaseDue;
+  const bagDue = completedBagClose ? state.casts - state.lastSaleCast >= sellEveryCasts || (releaseBelow > 0 && state.casts - state.lastReleaseCast >= releaseEveryCasts) || (state.casts > state.lastBagCast && bagCount >= bagCap - 1) : saleDue || releaseDue;
   // Count only accepted casts, then wait for their result before opening a
   // basket. A safety sale starts a fresh interval rather than a global modulo.
   if (idle && bagDue) {

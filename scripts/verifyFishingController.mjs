@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "playwright-core";
+import { tickWithBagInput } from "./fishingBagInputFixture.mjs";
 
 const source = readFileSync(new URL("../src/lib/quest-engine/fishingTick.js", import.meta.url), "utf8")
   .replace("{{sellBelow}}", "4").replace("{{castLimit}}", "1");
@@ -63,7 +64,7 @@ try {
     });
     byId("leave").addEventListener("click", () => (window.clicks.left++));
   });
-  const tick = () => page.evaluate("(" + source + ")()");
+  const tick = () => tickWithBagInput(page, source);
   // The real game builds the hub behind a Tiên Giới preload gate. This used
   // to let JS open the room without Vào Ngay, leaving trusted reel input
   // intercepted for 150 seconds. Explicitly exercise the obstructed state.
@@ -151,7 +152,7 @@ try {
       button.setAttribute("aria-checked", button.classList.contains("on") ? "true" : "false");
     });
   });
-  await page.evaluate("(" + disabledSource + ")()");
+  await tickWithBagInput(page, disabledSource);
   assert.equal(await page.locator(".notif-toggle[aria-checked=false]").count(), 1,
     "sellBelow=0 must disable built-in automatic fish sales");
   // The launcher sheet remains mounted behind the list of fishing rooms.

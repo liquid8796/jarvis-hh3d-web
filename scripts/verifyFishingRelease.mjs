@@ -2,7 +2,11 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {chromium} from "playwright-core";
-const raw=readFileSync(new URL("../src/lib/quest-engine/fishingTick.js",import.meta.url),"utf8");
+import {tickWithBagInput} from "./fishingBagInputFixture.mjs";
+// Optional desktop controller path exercises the shared bag behavior without
+// requiring the Web-only receipt bridge or configurable interval settings.
+const desktopController=process.argv[2];
+const raw=readFileSync(desktopController || new URL("../src/lib/quest-engine/fishingTick.js",import.meta.url),"utf8");
 const source=(options={})=>Object.entries({sellBelow:4,sellEveryCasts:5,releaseBelow:0,releaseEveryCasts:5,castLimit:0,spot:"giua",...options}).reduce((s,[k,v])=>s.replaceAll("{{"+k+"}}",String(v)),raw);
 let browser;
 try{browser=await chromium.launch({headless:true,channel:"chromium"})}
@@ -12,7 +16,7 @@ try{
  const page=await browser.newPage();
  const errors=[];page.on("pageerror",e=>errors.push(String(e)));
  const tick=async(options)=>{
-  const result=await page.evaluate("("+source(options)+")()");
+  const result=await tickWithBagInput(page, source(options));
   const open=page.locator(".fish-quick-bag.jvz-fish-open-bag");
   if(await open.count())await open.click();
   return result;
@@ -51,7 +55,7 @@ try{
   },{rare,selectedHigh});
  };
  const check=async(name,fn)=>{try{await fn();console.log("PASS "+name)}catch(e){failures.push(name+": "+e.message);console.error("FAIL "+name+": "+e.message)}};
- await check("daily cap receipt resolves unchanged non-full inventory without timeout/retry",async()=>{
+ if(!desktopController) await check("daily cap receipt resolves unchanged non-full inventory without timeout/retry",async()=>{
   await setup();await tick();await tick();assert.equal(await page.evaluate(()=>window.effects.sell),1);
   await page.evaluate(()=>window.__jvzFishReceipts.push({action:"sell",ok:true,soldCount:0,stop:"cap",remainingAllowance:1,at:Date.now()}));
   const output=await tick();
@@ -74,7 +78,7 @@ try{
   await page.evaluate(()=>window.complete());await tick(o);
   assert.equal(await page.locator(".sheet").count(),0);
  });
- await check("sale precedes overlapping release and cap permits safe release",async()=>{
+ if(!desktopController) await check("sale precedes overlapping release and cap permits safe release",async()=>{
   await setup();const o={releaseBelow:4};await tick(o);await tick(o);
   await page.evaluate(()=>window.__jvzFishReceipts.push({action:"sell",ok:true,soldCount:0,stop:"cap",remainingAllowance:1,at:Date.now()}));
   for(let n=0;n<4;n++)await tick(o);
@@ -87,7 +91,7 @@ try{
   await page.evaluate(()=>window.complete());await tick(o);
   assert.equal(await page.locator(".sheet").count(),0);
  });
- await check("release interval opens at accepted cast N independent from sale cadence",async()=>{
+ if(!desktopController) await check("release interval opens at accepted cast N independent from sale cadence",async()=>{
   await setup();const o={sellBelow:0,releaseBelow:4,releaseEveryCasts:2,sellEveryCasts:5};
   await tick(o);await tick(o);await page.evaluate(()=>window.complete());await tick(o);
   await page.evaluate(()=>{window.__jvzFish.casts=1;window.__jvzFish.lastCast=0;window.items.unshift({id:3,price:4})});
@@ -97,7 +101,7 @@ try{
   await tick(o);await tick(o);
   assert.equal(await page.evaluate(()=>window.effects.release),2);
  });
- await check("known remaining allowance prevents oversized sale and resets from fresh bag receipt",async()=>{
+ if(!desktopController) await check("known remaining allowance prevents oversized sale and resets from fresh bag receipt",async()=>{
   await setup();await page.evaluate(()=>window.__jvzFishReceipts.push({action:"bag",ok:true,remainingAllowance:1,at:Date.now()}));
   for(let n=0;n<3;n++)await tick();
   assert.equal(await page.evaluate(()=>window.effects.sell),0);
@@ -105,7 +109,7 @@ try{
   await tick();await tick();
   assert.equal(await page.evaluate(()=>window.effects.sell),1);
  });
- await check("full cap backoff reopens basket and learns renewed allowance",async()=>{
+ if(!desktopController) await check("full cap backoff reopens basket and learns renewed allowance",async()=>{
   await setup({full:true});
   await page.evaluate(()=>window.__jvzFishReceipts.push({action:"bag",ok:true,remainingAllowance:1,at:Date.now()}));
   await tick();
@@ -116,6 +120,27 @@ try{
   await page.evaluate(()=>window.__jvzFishReceipts.push({action:"bag",ok:true,remainingAllowance:1000,at:Date.now()}));
   await tick();await tick();
   assert.equal(await page.evaluate(()=>window.effects.sell),1);
+ });
+ await check("overlapping sale and release choose sale only",async()=>{
+  await setup();const o={releaseBelow:4};await tick(o);await tick(o);
+  assert.deepEqual(await page.evaluate(()=>window.effects.actions),[{kind:"sell",ids:[1]}]);
+  await page.evaluate(()=>window.complete());await tick(o);await tick(o);
+  assert.equal(await page.evaluate(()=>window.effects.release),0);
+ });
+ await check("one trusted input per tick even with multiple eligible fish",async()=>{
+  await setup({selectedHigh:true});
+  await page.evaluate(()=>{window.items.unshift({id:3,price:2},{id:4,price:3});window.renderBag()});
+  const o={sellBelow:0,releaseBelow:4};
+  await tick(o);
+  assert.equal(await page.locator(".fish-card.on").count(),0);
+  await tick(o);
+  assert.equal(await page.locator(".fish-card.on").count(),1);
+  await tick(o);
+  assert.equal(await page.locator(".fish-card.on").count(),2);
+  await tick(o);
+  assert.equal(await page.locator(".fish-card.on").count(),3);
+  await tick(o);
+  assert.deepEqual(await page.evaluate(()=>window.effects.actions),[{kind:"release",ids:[3,4,1]}]);
  });
  await check("unknown strength stays protected from release",async()=>{
   await setup();await page.evaluate(()=>{const c=document.querySelector('[data-id="1"]');c.textContent="Cá chưa rõ";c.classList.add("on")});

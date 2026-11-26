@@ -9,6 +9,12 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.268 — Fishing basket via trusted Chromium input (26/11/2026)
+
+- Authorize one basket control per tick and execute it using the existing guarded Chromium mouse click step. No synthetic DOM clicks for card selection, sale/release, rare-fish confirmation, auto-sale switch or basket controls.
+- Record pending sale/release intent before dispatch; wait for the site's acknowledgement or inventory update before attempting further transactions. Confirm the basket has closed before advancing its check interval.
+- Verify sale precedence, thresholds, rare confirmations, multi-selection, quota and interval behavior on Chromium with fixtures rejecting untrusted bag clicks.
+
 ## 1.3.267 — Hoang Vuc arena v2 for both tiers (26/11/2026)
 
 - Follow the recorded hv2 seal: wait for arena loading, validate ready state and five remaining-attack pips, then click Xuất Chiêu once.

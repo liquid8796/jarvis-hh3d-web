@@ -23,16 +23,16 @@ const badge=()=>document.querySelector(".fish-badge").textContent=fish.length+"/
 function renderBag(){
  let sheet=document.querySelector(".sheet");if(!sheet){sheet=document.createElement("div");sheet.className="sheet";document.body.append(sheet)}
  sheet.innerHTML='<div class="sheet-head"><button aria-label="Đóng">Đóng</button></div><div class="fish-bag"><div class="fish-bag-head">Giỏ</div><div class="fish-bag-auto"><button class="notif-toggle '+(window.gameAuto?'on':'')+'" aria-checked="'+window.gameAuto+'">Tự bán</button></div><div class="fish-bag-grid"></div><div class="fish-bag-bar"></div></div>';
- sheet.querySelector(".sheet-head button").onclick=()=>{mark("close");sheet.remove()};
- const auto=sheet.querySelector(".notif-toggle");auto.onclick=()=>{window.gameAuto=!window.gameAuto;auto.classList.toggle("on",window.gameAuto);auto.setAttribute("aria-checked",String(window.gameAuto));mark("auto",{on:window.gameAuto})};
+ sheet.querySelector(".sheet-head button").onclick=e=>{if(!e.isTrusted){mark("synthetic-bag");return}mark("close");sheet.remove()};
+ const auto=sheet.querySelector(".notif-toggle");auto.onclick=e=>{if(!e.isTrusted){mark("synthetic-bag");return}window.gameAuto=!window.gameAuto;auto.classList.toggle("on",window.gameAuto);auto.setAttribute("aria-checked",String(window.gameAuto));mark("auto",{on:window.gameAuto})};
  const grid=sheet.querySelector(".fish-bag-grid"),bar=sheet.querySelector(".fish-bag-bar");
  const barRender=()=>{
   bar.replaceChildren();const selected=[...grid.querySelectorAll(".on")];if(!selected.length)return;
   const sell=document.createElement("button");sell.textContent="Bán "+selected.length+" con · +"+selected.length*4;
-  sell.onclick=()=>{const ids=new Set(selected.map(c=>+c.dataset.id));mark("sale",{count:ids.size});setTimeout(()=>{fish=fish.filter(f=>!ids.has(f.id));badge();renderBag()},80)};
+  sell.onclick=e=>{if(!e.isTrusted){mark("synthetic-bag");return}const ids=new Set(selected.map(c=>+c.dataset.id));mark("sale",{count:ids.size});setTimeout(()=>{fish=fish.filter(f=>!ids.has(f.id));badge();renderBag()},80)};
   bar.append(sell);
  };
- for(const item of fish){const card=document.createElement("button");card.className="fish-bag-item fish-card";card.dataset.id=item.id;card.textContent="Cá "+item.id+" +4";card.onclick=()=>{card.classList.toggle("on");barRender()};grid.append(card)}
+ for(const item of fish){const card=document.createElement("button");card.className="fish-bag-item fish-card";card.dataset.id=item.id;card.textContent="Cá "+item.id+" +4";card.onclick=e=>{if(!e.isTrusted){mark("synthetic-bag");return}card.classList.toggle("on");barRender()};grid.append(card)}
 }
 document.querySelector(".fish-quick-bag").onclick=e=>{if(e.isTrusted){mark("open");renderBag()}};
 main.onpointerdown=e=>{if(e.isTrusted&&main.classList.contains("st-idle"))pressed=true};
@@ -73,6 +73,7 @@ try {
   assert.deepEqual(trace.filter(e=>e.type==="sale").map(e=>e.casts),test.expected,test.name+" sells before first cast then every n accepted casts");
   assert.equal(trace.filter(e=>e.type==="cast").length,test.limit);
   assert.equal(trace.some(e=>e.type==="unsafe-cast"),false);
+  assert.equal(trace.some(e=>e.type==="synthetic-bag"),false,"all basket actions require trusted input");
   assert.equal(trace.some(e=>e.type==="open"&&!e.phase.includes("st-idle")),false,"never open basket mid-fight");
   assert.equal(await page.evaluate(()=>window.gameAuto),false,"disable native immediate sales so they cannot bypass n");
   console.log("PASS interval full pipeline "+test.name+" -> sales at "+test.expected.join(","));

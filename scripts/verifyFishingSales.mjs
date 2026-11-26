@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "playwright-core";
+import { tickWithBagInput } from "./fishingBagInputFixture.mjs";
 
 const source = readFileSync(new URL("../src/lib/quest-engine/fishingTick.js", import.meta.url), "utf8")
   .replaceAll("{{sellBelow}}", "4").replaceAll("{{castLimit}}", "0").replaceAll("{{spot}}", "giua");
@@ -13,7 +14,7 @@ catch (error) {
 }
 try {
   const page = await browser.newPage();
-  const tick = () => page.evaluate("(" + source + ")()");
+  const tick = () => tickWithBagInput(page, source);
   // The game's co()/z(): a rare species can have low ngư lực. First click only asks.
   await page.setContent(`<div class="view fish-room">
     <button class="fish-main st-idle">Ném câu</button>

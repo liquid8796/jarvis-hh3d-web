@@ -8571,40 +8571,121 @@
     }
     ,
     {
-      "id": "cau-ca", "name": "Câu Cá", "group": "Tiên Giới",
-      "enabled": false, "kind": "customSteps", "matchTexts": ["câu cá", "cau ca"],
+      "id": "cau-ca",
+      "name": "Câu Cá",
+      "group": "Tiên Giới",
+      "enabled": false,
+      "kind": "customSteps",
+      "matchTexts": [
+        "câu cá",
+        "cau ca"
+      ],
       "pagePath": "/game/",
       "steps": [
-        { "action": "navigate", "text": "/game/", "timeoutMs": 20000 },
-        { "action": "waitForSelector", "selector": "#app", "timeoutMs": 25000 },
         {
-          "action": "repeat", "maxIterations": 200, "maxSeconds": 480, "optional": true,
-          "until": { "kind": "visible", "selector": "body.jvz-fish-finished, body.jvz-fish-error" },
+          "action": "navigate",
+          "text": "/game/",
+          "timeoutMs": 20000
+        },
+        {
+          "action": "waitForSelector",
+          "selector": "#app",
+          "timeoutMs": 25000
+        },
+        {
+          "action": "repeat",
+          "maxIterations": 200,
+          "maxSeconds": 480,
+          "optional": true,
+          "until": {
+            "kind": "visible",
+            "selector": "body.jvz-fish-finished, body.jvz-fish-error"
+          },
           "steps": [
-            { "action": "evaluateJavaScript", "script": "@@FISH_TICK@@", "timeoutMs": 5000 },
-            { "action": "click", "selector": ".pl-go.jvz-fish-enter",
-              "pressMs": 80, "timeoutMs": 4500, "optional": true,
-              "when": { "kind": "visible", "selector": ".pl-go.jvz-fish-enter" },
+            {
+              "action": "evaluateJavaScript",
+              "script": "@@FISH_TICK@@",
+              "timeoutMs": 5000
+            },
+            {
+              "action": "click",
+              "selector": ".pl-go.jvz-fish-enter",
+              "pressMs": 80,
+              "timeoutMs": 4500,
+              "optional": true,
+              "when": {
+                "kind": "visible",
+                "selector": ".pl-go.jvz-fish-enter"
+              },
               "journalOnSuccess": "Đã bấm Vào Ngay để vào Tiên Giới trước khi câu cá.",
-              "note": "Bắt buộc đi qua cổng tải; #app/hub có thể đã dựng nhưng vẫn bị splash chặn chuột thật" },
-            { "action": "click", "selector": ".room-item button.jvz-fish-join, .gs-acts button.jvz-fish-join",
-              "timeoutMs": 2000, "optional": true,
-              "when": { "kind": "visible", "selector": ".room-item button.jvz-fish-join, .gs-acts button.jvz-fish-join" },
-              "journalOnSuccess": "Đã bấm nút vào phòng câu cá; đang chờ hồ mở." },
-            { "action": "click", "selector": ".fish-room button.fish-quick-bag.jvz-fish-open-bag",
-              "timeoutMs": 2000, "optional": true,
-              "when": { "kind": "visible", "selector": ".fish-room button.fish-quick-bag.jvz-fish-open-bag" } },
-            { "action": "click", "selector": ".fish-room .fish-main.st-idle.jvz-fish-press",
-              "pressMs": 280, "timeoutMs": 2500, "optional": true,
-              "when": { "kind": "visible", "selector": ".fish-room .fish-main.st-idle.jvz-fish-press" },
-              "note": "Ném câu: thao tác chuột thật giữ 280ms, không dùng synthetic DOM click" },
-            { "action": "click", "selector": ".fish-room .fish-main.st-bite.jvz-fish-press",
-              "pressMs": 90, "timeoutMs": 2500, "optional": true,
-              "when": { "kind": "visible", "selector": ".fish-room .fish-main.st-bite.jvz-fish-press" },
-              "note": "Giật! thành công trong record: nhấn/thả 88–115ms, chuyển ngay sang reel" },
-            { "action": "fishingReel", "timeoutMs": 120000, "optional": true,
-              "note": "Bám vị trí cá f trong z±zone/2 tới p=1; WebSocket chỉ nghe" },
-            { "action": "waitMilliseconds", "timeoutMs": 250 }
+              "note": "Bắt buộc đi qua cổng tải; #app/hub có thể đã dựng nhưng vẫn bị splash chặn chuột thật"
+            },
+            {
+              "action": "click",
+              "selector": ".room-item button.jvz-fish-join, .gs-acts button.jvz-fish-join",
+              "timeoutMs": 2000,
+              "optional": true,
+              "when": {
+                "kind": "visible",
+                "selector": ".room-item button.jvz-fish-join, .gs-acts button.jvz-fish-join"
+              },
+              "journalOnSuccess": "Đã bấm nút vào phòng câu cá; đang chờ hồ mở."
+            },
+            {
+              "action": "click",
+              "selector": ".fish-room button.fish-quick-bag.jvz-fish-open-bag",
+              "timeoutMs": 2000,
+              "optional": true,
+              "when": {
+                "kind": "visible",
+                "selector": ".fish-room button.fish-quick-bag.jvz-fish-open-bag"
+              }
+            },
+            {
+              "action": "click",
+              "selector": ".jvz-fish-bag-input",
+              "timeoutMs": 2000,
+              "optional": true,
+              "when": {
+                "kind": "visible",
+                "selector": ".jvz-fish-bag-input"
+              },
+              "note": "Basket: one marked target via Chromium browser mouse input (CDP); never DOM click."
+            },
+            {
+              "action": "click",
+              "selector": ".fish-room .fish-main.st-idle.jvz-fish-press",
+              "pressMs": 280,
+              "timeoutMs": 2500,
+              "optional": true,
+              "when": {
+                "kind": "visible",
+                "selector": ".fish-room .fish-main.st-idle.jvz-fish-press"
+              },
+              "note": "Ném câu: thao tác chuột thật giữ 280ms, không dùng synthetic DOM click"
+            },
+            {
+              "action": "click",
+              "selector": ".fish-room .fish-main.st-bite.jvz-fish-press",
+              "pressMs": 90,
+              "timeoutMs": 2500,
+              "optional": true,
+              "when": {
+                "kind": "visible",
+                "selector": ".fish-room .fish-main.st-bite.jvz-fish-press"
+              },
+              "note": "Giật! thành công trong record: nhấn/thả 88–115ms, chuyển ngay sang reel"
+            },
+            {
+              "action": "fishingReel",
+              "timeoutMs": 120000,
+              "optional": true,
+              "note": "Bám vị trí cá f trong z±zone/2 tới p=1; WebSocket chỉ nghe"
+            },
+            {
+              "action": "waitMilliseconds",
+              "timeoutMs": 250
+            }
           ]
         }
       ],
@@ -8632,50 +8713,238 @@
             }
           ]
         },
-        { "key": "sellBelow", "label": "Tự bán cá ngư lực ≤ +N (0: không bán)", "allowCustom": true, "customMinimum": 0, "customMaximum": 30, "selectedValue": "4", "choices": [{ "value": "0", "label": "Không bán" }, { "value": "4", "label": "≤ +4" }, { "value": "8", "label": "≤ +8" }] },
-        { "key": "sellEveryCasts", "label": "Kiểm tra và bán cá sau tối đa N lần ném", "allowCustom": true, "customMinimum": 1, "customMaximum": 10000, "selectedValue": "5", "choices": [{ "value": "1", "label": "1 lần" }, { "value": "5", "label": "5 lần" }, { "value": "10", "label": "10 lần" }] },
-        { "key": "releaseBelow", "label": "Tự thả cá ngư lực ≤ +N (0: không thả)", "allowCustom": true, "customMinimum": 0, "customMaximum": 30, "selectedValue": "0", "choices": [{ "value": "0", "label": "Không thả" }, { "value": "4", "label": "≤ +4" }, { "value": "8", "label": "≤ +8" }] },
-        { "key": "releaseEveryCasts", "label": "Kiểm tra và thả cá sau tối đa N lần ném", "allowCustom": true, "customMinimum": 1, "customMaximum": 10000, "selectedValue": "5", "choices": [{ "value": "1", "label": "1 lần" }, { "value": "5", "label": "5 lần" }, { "value": "10", "label": "10 lần" }] },
-        { "key": "castLimit", "label": "Giới hạn số lần ném câu (0: không giới hạn)", "allowCustom": true, "customMinimum": 0, "customMaximum": 10000, "selectedValue": "0", "choices": [{ "value": "0", "label": "Không giới hạn" }, { "value": "10", "label": "10 lần" }, { "value": "50", "label": "50 lần" }] }
+        {
+          "key": "sellBelow",
+          "label": "Tự bán cá ngư lực ≤ +N (0: không bán)",
+          "allowCustom": true,
+          "customMinimum": 0,
+          "customMaximum": 30,
+          "selectedValue": "4",
+          "choices": [
+            {
+              "value": "0",
+              "label": "Không bán"
+            },
+            {
+              "value": "4",
+              "label": "≤ +4"
+            },
+            {
+              "value": "8",
+              "label": "≤ +8"
+            }
+          ]
+        },
+        {
+          "key": "sellEveryCasts",
+          "label": "Kiểm tra và bán cá sau tối đa N lần ném",
+          "allowCustom": true,
+          "customMinimum": 1,
+          "customMaximum": 10000,
+          "selectedValue": "5",
+          "choices": [
+            {
+              "value": "1",
+              "label": "1 lần"
+            },
+            {
+              "value": "5",
+              "label": "5 lần"
+            },
+            {
+              "value": "10",
+              "label": "10 lần"
+            }
+          ]
+        },
+        {
+          "key": "releaseBelow",
+          "label": "Tự thả cá ngư lực ≤ +N (0: không thả)",
+          "allowCustom": true,
+          "customMinimum": 0,
+          "customMaximum": 30,
+          "selectedValue": "0",
+          "choices": [
+            {
+              "value": "0",
+              "label": "Không thả"
+            },
+            {
+              "value": "4",
+              "label": "≤ +4"
+            },
+            {
+              "value": "8",
+              "label": "≤ +8"
+            }
+          ]
+        },
+        {
+          "key": "releaseEveryCasts",
+          "label": "Kiểm tra và thả cá sau tối đa N lần ném",
+          "allowCustom": true,
+          "customMinimum": 1,
+          "customMaximum": 10000,
+          "selectedValue": "5",
+          "choices": [
+            {
+              "value": "1",
+              "label": "1 lần"
+            },
+            {
+              "value": "5",
+              "label": "5 lần"
+            },
+            {
+              "value": "10",
+              "label": "10 lần"
+            }
+          ]
+        },
+        {
+          "key": "castLimit",
+          "label": "Giới hạn số lần ném câu (0: không giới hạn)",
+          "allowCustom": true,
+          "customMinimum": 0,
+          "customMaximum": 10000,
+          "selectedValue": "0",
+          "choices": [
+            {
+              "value": "0",
+              "label": "Không giới hạn"
+            },
+            {
+              "value": "10",
+              "label": "10 lần"
+            },
+            {
+              "value": "50",
+              "label": "50 lần"
+            }
+          ]
+        }
       ],
-      "fallbackCooldownSeconds": 0, "requiresVip": true, "order": 300,
+      "fallbackCooldownSeconds": 0,
+      "requiresVip": true,
+      "order": 300,
       "notes": "Tiên Giới · vào phòng còn chỗ, câu, bán cá theo ngư lực; chỉ admin Web / PC."
     },
     {
-      "id": "cau-ca-thuong", "name": "Câu Cá", "group": "Tiên Giới",
-      "enabled": false, "kind": "customSteps", "matchTexts": ["câu cá", "cau ca"],
+      "id": "cau-ca-thuong",
+      "name": "Câu Cá",
+      "group": "Tiên Giới",
+      "enabled": false,
+      "kind": "customSteps",
+      "matchTexts": [
+        "câu cá",
+        "cau ca"
+      ],
       "pagePath": "/game/",
       "steps": [
-        { "action": "navigate", "text": "/game/", "timeoutMs": 20000 },
-        { "action": "waitForSelector", "selector": "#app", "timeoutMs": 25000 },
         {
-          "action": "repeat", "maxIterations": 200, "maxSeconds": 480, "optional": true,
-          "until": { "kind": "visible", "selector": "body.jvz-fish-finished, body.jvz-fish-error" },
+          "action": "navigate",
+          "text": "/game/",
+          "timeoutMs": 20000
+        },
+        {
+          "action": "waitForSelector",
+          "selector": "#app",
+          "timeoutMs": 25000
+        },
+        {
+          "action": "repeat",
+          "maxIterations": 200,
+          "maxSeconds": 480,
+          "optional": true,
+          "until": {
+            "kind": "visible",
+            "selector": "body.jvz-fish-finished, body.jvz-fish-error"
+          },
           "steps": [
-            { "action": "evaluateJavaScript", "script": "@@FISH_TICK@@", "timeoutMs": 5000 },
-            { "action": "click", "selector": ".pl-go.jvz-fish-enter",
-              "pressMs": 80, "timeoutMs": 4500, "optional": true,
-              "when": { "kind": "visible", "selector": ".pl-go.jvz-fish-enter" },
+            {
+              "action": "evaluateJavaScript",
+              "script": "@@FISH_TICK@@",
+              "timeoutMs": 5000
+            },
+            {
+              "action": "click",
+              "selector": ".pl-go.jvz-fish-enter",
+              "pressMs": 80,
+              "timeoutMs": 4500,
+              "optional": true,
+              "when": {
+                "kind": "visible",
+                "selector": ".pl-go.jvz-fish-enter"
+              },
               "journalOnSuccess": "Đã bấm Vào Ngay để vào Tiên Giới trước khi câu cá.",
-              "note": "Bắt buộc đi qua cổng tải; #app/hub có thể đã dựng nhưng vẫn bị splash chặn chuột thật" },
-            { "action": "click", "selector": ".room-item button.jvz-fish-join, .gs-acts button.jvz-fish-join",
-              "timeoutMs": 2000, "optional": true,
-              "when": { "kind": "visible", "selector": ".room-item button.jvz-fish-join, .gs-acts button.jvz-fish-join" },
-              "journalOnSuccess": "Đã bấm nút vào phòng câu cá; đang chờ hồ mở." },
-            { "action": "click", "selector": ".fish-room button.fish-quick-bag.jvz-fish-open-bag",
-              "timeoutMs": 2000, "optional": true,
-              "when": { "kind": "visible", "selector": ".fish-room button.fish-quick-bag.jvz-fish-open-bag" } },
-            { "action": "click", "selector": ".fish-room .fish-main.st-idle.jvz-fish-press",
-              "pressMs": 280, "timeoutMs": 2500, "optional": true,
-              "when": { "kind": "visible", "selector": ".fish-room .fish-main.st-idle.jvz-fish-press" },
-              "note": "Ném câu: thao tác chuột thật giữ 280ms, không dùng synthetic DOM click" },
-            { "action": "click", "selector": ".fish-room .fish-main.st-bite.jvz-fish-press",
-              "pressMs": 90, "timeoutMs": 2500, "optional": true,
-              "when": { "kind": "visible", "selector": ".fish-room .fish-main.st-bite.jvz-fish-press" },
-              "note": "Giật! thành công trong record: nhấn/thả 88–115ms, chuyển ngay sang reel" },
-            { "action": "fishingReel", "timeoutMs": 120000, "optional": true,
-              "note": "Bám vị trí cá f trong z±zone/2 tới p=1; WebSocket chỉ nghe" },
-            { "action": "waitMilliseconds", "timeoutMs": 250 }
+              "note": "Bắt buộc đi qua cổng tải; #app/hub có thể đã dựng nhưng vẫn bị splash chặn chuột thật"
+            },
+            {
+              "action": "click",
+              "selector": ".room-item button.jvz-fish-join, .gs-acts button.jvz-fish-join",
+              "timeoutMs": 2000,
+              "optional": true,
+              "when": {
+                "kind": "visible",
+                "selector": ".room-item button.jvz-fish-join, .gs-acts button.jvz-fish-join"
+              },
+              "journalOnSuccess": "Đã bấm nút vào phòng câu cá; đang chờ hồ mở."
+            },
+            {
+              "action": "click",
+              "selector": ".fish-room button.fish-quick-bag.jvz-fish-open-bag",
+              "timeoutMs": 2000,
+              "optional": true,
+              "when": {
+                "kind": "visible",
+                "selector": ".fish-room button.fish-quick-bag.jvz-fish-open-bag"
+              }
+            },
+            {
+              "action": "click",
+              "selector": ".jvz-fish-bag-input",
+              "timeoutMs": 2000,
+              "optional": true,
+              "when": {
+                "kind": "visible",
+                "selector": ".jvz-fish-bag-input"
+              },
+              "note": "Basket: one marked target via Chromium browser mouse input (CDP); never DOM click."
+            },
+            {
+              "action": "click",
+              "selector": ".fish-room .fish-main.st-idle.jvz-fish-press",
+              "pressMs": 280,
+              "timeoutMs": 2500,
+              "optional": true,
+              "when": {
+                "kind": "visible",
+                "selector": ".fish-room .fish-main.st-idle.jvz-fish-press"
+              },
+              "note": "Ném câu: thao tác chuột thật giữ 280ms, không dùng synthetic DOM click"
+            },
+            {
+              "action": "click",
+              "selector": ".fish-room .fish-main.st-bite.jvz-fish-press",
+              "pressMs": 90,
+              "timeoutMs": 2500,
+              "optional": true,
+              "when": {
+                "kind": "visible",
+                "selector": ".fish-room .fish-main.st-bite.jvz-fish-press"
+              },
+              "note": "Giật! thành công trong record: nhấn/thả 88–115ms, chuyển ngay sang reel"
+            },
+            {
+              "action": "fishingReel",
+              "timeoutMs": 120000,
+              "optional": true,
+              "note": "Bám vị trí cá f trong z±zone/2 tới p=1; WebSocket chỉ nghe"
+            },
+            {
+              "action": "waitMilliseconds",
+              "timeoutMs": 250
+            }
           ]
         }
       ],
@@ -8703,13 +8972,120 @@
             }
           ]
         },
-        { "key": "sellBelow", "label": "Tự bán cá ngư lực ≤ +N (0: không bán)", "allowCustom": true, "customMinimum": 0, "customMaximum": 30, "selectedValue": "4", "choices": [{ "value": "0", "label": "Không bán" }, { "value": "4", "label": "≤ +4" }, { "value": "8", "label": "≤ +8" }] },
-        { "key": "sellEveryCasts", "label": "Kiểm tra và bán cá sau tối đa N lần ném", "allowCustom": true, "customMinimum": 1, "customMaximum": 10000, "selectedValue": "5", "choices": [{ "value": "1", "label": "1 lần" }, { "value": "5", "label": "5 lần" }, { "value": "10", "label": "10 lần" }] },
-        { "key": "releaseBelow", "label": "Tự thả cá ngư lực ≤ +N (0: không thả)", "allowCustom": true, "customMinimum": 0, "customMaximum": 30, "selectedValue": "0", "choices": [{ "value": "0", "label": "Không thả" }, { "value": "4", "label": "≤ +4" }, { "value": "8", "label": "≤ +8" }] },
-        { "key": "releaseEveryCasts", "label": "Kiểm tra và thả cá sau tối đa N lần ném", "allowCustom": true, "customMinimum": 1, "customMaximum": 10000, "selectedValue": "5", "choices": [{ "value": "1", "label": "1 lần" }, { "value": "5", "label": "5 lần" }, { "value": "10", "label": "10 lần" }] },
-        { "key": "castLimit", "label": "Giới hạn số lần ném câu (0: không giới hạn)", "allowCustom": true, "customMinimum": 0, "customMaximum": 10000, "selectedValue": "0", "choices": [{ "value": "0", "label": "Không giới hạn" }, { "value": "10", "label": "10 lần" }, { "value": "50", "label": "50 lần" }] }
+        {
+          "key": "sellBelow",
+          "label": "Tự bán cá ngư lực ≤ +N (0: không bán)",
+          "allowCustom": true,
+          "customMinimum": 0,
+          "customMaximum": 30,
+          "selectedValue": "4",
+          "choices": [
+            {
+              "value": "0",
+              "label": "Không bán"
+            },
+            {
+              "value": "4",
+              "label": "≤ +4"
+            },
+            {
+              "value": "8",
+              "label": "≤ +8"
+            }
+          ]
+        },
+        {
+          "key": "sellEveryCasts",
+          "label": "Kiểm tra và bán cá sau tối đa N lần ném",
+          "allowCustom": true,
+          "customMinimum": 1,
+          "customMaximum": 10000,
+          "selectedValue": "5",
+          "choices": [
+            {
+              "value": "1",
+              "label": "1 lần"
+            },
+            {
+              "value": "5",
+              "label": "5 lần"
+            },
+            {
+              "value": "10",
+              "label": "10 lần"
+            }
+          ]
+        },
+        {
+          "key": "releaseBelow",
+          "label": "Tự thả cá ngư lực ≤ +N (0: không thả)",
+          "allowCustom": true,
+          "customMinimum": 0,
+          "customMaximum": 30,
+          "selectedValue": "0",
+          "choices": [
+            {
+              "value": "0",
+              "label": "Không thả"
+            },
+            {
+              "value": "4",
+              "label": "≤ +4"
+            },
+            {
+              "value": "8",
+              "label": "≤ +8"
+            }
+          ]
+        },
+        {
+          "key": "releaseEveryCasts",
+          "label": "Kiểm tra và thả cá sau tối đa N lần ném",
+          "allowCustom": true,
+          "customMinimum": 1,
+          "customMaximum": 10000,
+          "selectedValue": "5",
+          "choices": [
+            {
+              "value": "1",
+              "label": "1 lần"
+            },
+            {
+              "value": "5",
+              "label": "5 lần"
+            },
+            {
+              "value": "10",
+              "label": "10 lần"
+            }
+          ]
+        },
+        {
+          "key": "castLimit",
+          "label": "Giới hạn số lần ném câu (0: không giới hạn)",
+          "allowCustom": true,
+          "customMinimum": 0,
+          "customMaximum": 10000,
+          "selectedValue": "0",
+          "choices": [
+            {
+              "value": "0",
+              "label": "Không giới hạn"
+            },
+            {
+              "value": "10",
+              "label": "10 lần"
+            },
+            {
+              "value": "50",
+              "label": "50 lần"
+            }
+          ]
+        }
       ],
-      "fallbackCooldownSeconds": 0, "requiresVip": false, "order": 300,
+      "fallbackCooldownSeconds": 0,
+      "requiresVip": false,
+      "order": 300,
       "notes": "Tiên Giới · câu cá chung flow VIP/thường; chỉ admin Web / PC."
     }
   ]

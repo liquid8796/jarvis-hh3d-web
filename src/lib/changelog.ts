@@ -66,6 +66,15 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.269",
+    date: "2026-11-28",
+    lines: [
+      "Tab Quest đổi tên thành Scheduler, tập trung các lịch vận hành của tông môn.",
+      "Thêm lịch chuyển Public / Private cho các kho chạy tự động trên GitHub theo giờ Việt Nam.",
+      "Hỗ trợ nhiều khung giờ, lịch qua đêm và kết quả áp dụng từng kho ngay trong Scheduler.",
+    ],
+  },
+  {
     version: "1.3.268",
     date: "2026-11-26",
     lines: [
@@ -483,15 +492,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
       "Khôi Lỗi được chọn giảm tải sẽ thôi nhận việc mới, chờ hết ca dang dở rồi tự rút lui.",
       "Lệnh rút lui áp dụng cả cho những kho GitHub đã tắt nhưng tiến trình cũ vẫn còn trực.",
       "Tăng tải trở lại sẽ hủy lệnh rút lui cho những Khôi Lỗi được giữ lại.",
-    ],
-  },
-  {
-    version: "1.3.219",
-    date: "2026-10-27",
-    lines: [
-      "Điều phối tự động chỉ tính các đàn đã hết chờ nghỉ, sẵn sàng nhận lượt hoặc đang chạy.",
-      "Đàn còn trong thời gian nghỉ không còn làm tăng số kho GitHub cần bật, kể cả khi sắp tới lượt.",
-      "Giữ nguyên giới hạn tối thiểu, tối đa và thời gian chống bật tắt liên tục.",
     ],
   },
 ];

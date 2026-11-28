@@ -30,6 +30,7 @@ import { UserTable } from "./UserTable";
 import { BroadcastPanel } from "./BroadcastPanel";
 import { CreateUserPanel } from "./CreateUserPanel";
 import { QuestScheduleForm } from "./QuestScheduleForm";
+import { GithubVisibilityScheduleForm } from "./GithubVisibilityScheduleForm";
 
 export const metadata = { title: "Tông Môn" };
 export const maxDuration = 300;
@@ -181,9 +182,19 @@ export default async function AdminPage({
               ),
             },
             {
-              key: "quest",
-              label: "Quest",
-              pane: <QuestScheduleForm initialRules={settings.questSchedules} />,
+              key: "scheduler",
+              label: "Scheduler",
+              pane: (
+                <div className="flex flex-col gap-6">
+                  <QuestScheduleForm initialRules={settings.questSchedules} />
+                  {hasPermission(viewer, "github_station.manage") && (
+                    <GithubVisibilityScheduleForm
+                      initialSchedule={settings.githubVisibilitySchedule}
+                      initialStatus={settings.githubVisibilityStatus}
+                    />
+                  )}
+                </div>
+              ),
             },
             {
               key: "banTin",

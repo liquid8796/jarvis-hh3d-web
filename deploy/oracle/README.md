@@ -181,6 +181,43 @@ sudo journalctl -u jarvis-autoscale.service -n 20 --no-pager
 
 Service trả HTTP 200 cùng `desired`, `active`, `enabled`, `disabled` nếu đã điều phối; HTTP 401/503 hoặc `skipped` cần điều tra. Nếu Auto Scaling chưa bật, API chỉ báo đã bỏ qua và không thay đổi workflow.
 
+### Lịch repository visibility
+
+Tab **Scheduler** có lịch **Repository Visibility** dùng quyền `github_station.manage`. Lịch mới mặc định tắt.
+Các khung giờ lặp hằng ngày theo giờ Việt Nam (UTC+7), định dạng 24 giờ; đầu khung có hiệu lực, cuối khung
+chuyển sang trạng thái đối nghịch. Hỗ trợ khung qua nửa đêm. Trong khung dùng `public` hoặc `private`
+đã chọn; ngoài mọi khung dùng trạng thái còn lại. Tắt lịch giữ nguyên visibility đang có trên GitHub.
+
+Phạm vi là toàn bộ repo workflow đã đăng ký trong `githubStations`, cả worker và adViewer, kể cả mục
+tạm tắt nuôi kho. Repo có `primaryDeferred` và các `companionRepos` không thuộc lịch này. Mỗi lượt đọc
+visibility thật, kiểm tra định danh repo và workflow, chỉ PATCH repo lệch trạng thái, rồi GET để xác minh.
+PAT cần truy cập được repo private và quyền Administration: write; lỗi quyền, 404, chính sách tổ chức
+hoặc giới hạn API được ghi riêng cho từng repo, các repo còn lại vẫn được xử lý.
+
+`jarvis-github-visibility.timer` gọi `/api/cron/github-visibility` mỗi phút, độc lập GitHub Actions.
+Đây chỉ là API điều khiển, không chạy worker trên OCI. Endpoint yêu cầu `CRON_SECRET` và chỉ backend
+đang hoạt động theo control document được thực thi. Advisory lease chống chạy trùng, đồng bộ với lúc lưu
+cấu hình và khóa provisioning/promotion/xóa kho. Lượt đang bận có thể khiến thao tác lưu báo thử lại;
+khi lưu tắt thành công thì lượt chạy cũ đã kết thúc và không còn PATCH dở phía backend.
+
+Sau khi deploy backend, cài từ **release đang phục vụ**, không dùng source của slot cũ:
+
+```bash
+visibility_port=$(grep -oE '127[.]0[.]0[.]1:[0-9]+' /etc/caddy/upstream.conf | head -n1 | cut -d: -f2)
+case "$visibility_port" in 3000|3001) ;; *) exit 1 ;; esac
+visibility_release=$(readlink -f "/opt/jarvis/slot-$visibility_port")
+sudo bash "$visibility_release/deploy/oracle/install-github-visibility-timer.sh"
+sudo systemctl start jarvis-github-visibility.service
+systemctl list-timers --all jarvis-github-visibility.timer --no-pager
+sudo journalctl -u jarvis-github-visibility.service -n 10 --no-pager
+```
+
+Một tick có ngân sách 50 giây; repo đang bị quản lý ở thao tác khác hoặc chưa tới lượt sẽ được thử lại.
+Đây là lịch kiểm tra mỗi phút, không cam kết thay đổi đúng từng giây khi GitHub hoặc mạng chậm.
+Kết quả gần nhất nằm ở `githubVisibilityStatus` và hiển thị ngay trong form. HTTP 401/503 cần kiểm tra;
+trạng thái `disabled: true` là bình thường nếu admin chưa bật lịch. Không bật lịch với giờ tự chọn khi deploy.
+
+
 ### Đặt tên kho GitHub chính
 
 Từ 1.3.77, để trống tên trong form admin hoặc `new-github-khoiloi.bat` sẽ nhờ Ollama đặt tên

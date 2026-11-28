@@ -116,3 +116,8 @@ export async function withCompanionLease<T>(slug: string, work: () => Promise<T>
 export async function acquireGithubAutoscaleLease(deadlineAt = Date.now() + 105000) {
   return acquireGithubSessionLease(['github-worker-autoscale'], deadlineAt, 'Auto scaling lease unavailable');
 }
+
+/** Shared with schedule saves; retained across network calls without a row transaction. */
+export async function acquireGithubVisibilityLease(deadlineAt = Date.now() + 50_000) {
+  return acquireGithubSessionLease(["github-repository-visibility"], deadlineAt, "Visibility lease unavailable");
+}

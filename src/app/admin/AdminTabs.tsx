@@ -18,8 +18,12 @@ export function AdminTabs({
   initialKey?: string;
 }) {
   const firstKey = tabs[0]?.key ?? "";
+  // Keep saved links to the former Quest tab useful after its rename.
+  const requestedKey = initialKey === "quest" && tabs.some((tab) => tab.key === "scheduler")
+    ? "scheduler"
+    : initialKey;
   const [active, setActive] = useState(() =>
-    tabs.some((tab) => tab.key === initialKey) ? (initialKey ?? firstKey) : firstKey,
+    tabs.some((tab) => tab.key === requestedKey) ? (requestedKey ?? firstKey) : firstKey,
   );
   const activeKey = tabs.some((tab) => tab.key === active) ? active : firstKey;
 

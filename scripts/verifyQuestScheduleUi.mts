@@ -91,7 +91,7 @@ const bundle = await build({
           { key:"damDao", label:"Đàm Đạo", pane:null },
           { key:"giaoDien", label:"Giao Diện", pane:null },
           { key:"baoTri", label:"Bảo Trì", pane:null },
-          { key:"quest", label:"Quest", pane:<QuestScheduleForm initialRules={[
+          { key:"scheduler", label:"Scheduler", pane:<QuestScheduleForm initialRules={[
             {questKey:"meCung", enabled:true, windows:[{start:"23:00",end:"02:00"}]},
           ]} /> },
           { key:"banTin", label:"Bản Tin", pane:null },
@@ -212,8 +212,8 @@ try {
   await page.getByRole("button", { name: "Môn Đồ" }).click();
   assert.equal(new URL(page.url()).searchParams.has("tab"), false);
   await waitForVisibleSelectedTab();
-  await page.getByRole("button", { name: "Quest", exact: true }).click();
-  assert.equal(new URL(page.url()).searchParams.get("tab"), "quest");
+  await page.getByRole("button", { name: "Scheduler", exact: true }).click();
+  assert.equal(new URL(page.url()).searchParams.get("tab"), "scheduler");
   await waitForVisibleSelectedTab();
   assert.equal(await readClock(clock(fishing, "Bắt đầu 1")), "08:15", "draft survives leaving and returning to the tab");
 
@@ -289,7 +289,7 @@ try {
     [[{ questKey: "meCung", hour: 19, minute: 4, second: 37 }]]);
   assert.equal(await readClock(userClock), "19:04");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
-  console.log("PASS: 24-hour Admin Quest, Auto Scaling and Auto timers edit and save in en-US Chromium");
+  console.log("PASS: 24-hour Admin Scheduler (legacy Quest link), Auto Scaling and Auto timers edit and save in en-US Chromium");
 } finally {
   await browser.close();
 }

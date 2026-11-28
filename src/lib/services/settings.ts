@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { questSchedulesSchema, storedQuestSchedulesSchema, type QuestScheduleRule } from "@/lib/validation/questSchedules";
 import { workerAutoscaleSchema } from "@/lib/validation/workerAutoscale";
+import { DEFAULT_GITHUB_VISIBILITY_SCHEDULE, GITHUB_VISIBILITY_LEASE_KEY, GithubVisibilityScheduleBusyError, githubVisibilityScheduleSchema, storedGithubVisibilityScheduleSchema, githubVisibilityStatusSchema, type GithubVisibilitySchedule } from "@/lib/validation/githubVisibilitySchedule";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
@@ -100,6 +101,8 @@ const githubPrimarySourceSchema = githubNurtureTraceSchema.extend({
 
 export const appSettingsSchema = z.object({
   questSchedules: storedQuestSchedulesSchema,
+  githubVisibilitySchedule: storedGithubVisibilityScheduleSchema,
+  githubVisibilityStatus: githubVisibilityStatusSchema,
   chat: z
     .object({
       /**
@@ -671,10 +674,12 @@ export async function saveAppSettings(value: AppSettings): Promise<void> {
   const clean = appSettingsSchema.parse(value);
   const baseline = githubReadBaselines.get(value);
   await db().transaction(async (tx) => {
-    await tx.insert(schema.appSettings).values({ id: GLOBAL_ID, value: { ...clean, questSchedules: [] }, updatedAt: new Date() }).onConflictDoNothing();
+    await tx.insert(schema.appSettings).values({ id: GLOBAL_ID, value: { ...clean, questSchedules: [], githubVisibilitySchedule: DEFAULT_GITHUB_VISIBILITY_SCHEDULE, githubVisibilityStatus: githubVisibilityStatusSchema.parse({}) }, updatedAt: new Date() }).onConflictDoNothing();
     const [row] = await tx.select().from(schema.appSettings).where(eq(schema.appSettings.id, GLOBAL_ID)).for("update");
     // Only the guarded branch writer may change scheduling, even for callers without a read baseline.
     clean.questSchedules = storedQuestSchedulesSchema.parse((row.value as Record<string, unknown>).questSchedules);
+    clean.githubVisibilitySchedule = storedGithubVisibilityScheduleSchema.parse((row.value as Record<string, unknown>).githubVisibilitySchedule);
+    clean.githubVisibilityStatus = githubVisibilityStatusSchema.parse((row.value as Record<string, unknown>).githubVisibilityStatus);
     if (baseline) {
       const current = appSettingsSchema.parse(row.value);
       clean.githubStations = mergeGithubBranch(baseline.githubStations, clean.githubStations, current.githubStations) as AppSettings["githubStations"];
@@ -702,5 +707,23 @@ export async function saveQuestSchedules(rules: QuestScheduleRule[]): Promise<vo
       set: { value: sql`jsonb_set(${schema.appSettings.value}, '{questSchedules}', ${JSON.stringify(clean)}::jsonb, true)`, updatedAt: sql`now()` },
     });
     if (changed) await wakeQuestScheduleJobs(tx);
+  });
+}
+
+/** A shared advisory lock makes a successful disable final before any later GitHub mutation. */
+export async function saveGithubVisibilitySchedule(value: GithubVisibilitySchedule): Promise<void> {
+  const clean = githubVisibilityScheduleSchema.parse(value);
+  await db().transaction(async (tx) => {
+    const lease = await tx.execute(sql`select pg_try_advisory_xact_lock(hashtext(${GITHUB_VISIBILITY_LEASE_KEY})) as locked`);
+    if (lease.rows[0]?.locked !== true) throw new GithubVisibilityScheduleBusyError();
+    await tx.insert(schema.appSettings).values({
+      id: GLOBAL_ID, value: appSettingsSchema.parse({ githubVisibilitySchedule: clean }), updatedAt: new Date(),
+    }).onConflictDoUpdate({
+      target: schema.appSettings.id,
+      set: {
+        value: sql`jsonb_set(${schema.appSettings.value}, '{githubVisibilitySchedule}', ${JSON.stringify(clean)}::jsonb, true)`,
+        updatedAt: sql`now()`,
+      },
+    });
   });
 }

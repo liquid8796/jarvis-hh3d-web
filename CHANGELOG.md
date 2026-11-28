@@ -9,6 +9,14 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.269 — Admin Scheduler and workflow repository visibility (28/11/2026)
+
+- Rename the Admin Quest tab to Scheduler, preserving old tab=quest links and existing quest schedules.
+- Add an independent daily UTC+7 visibility schedule for registered workflow repositories across all GitHub stores. Multiple windows, overnight ranges and an inverse state outside the windows are validated; the schedule starts disabled.
+- Require github_station.manage for schedule changes, preserve concurrent settings edits, and reconcile on the active backend every minute through a dedicated authenticated OCI timer.
+- Check registered repository identity and workflow before a visibility-only GitHub update, verify the final state, isolate failures per repository and show the latest results in Scheduler.
+- Cover timing boundaries, repository scope, permissions, safe persistence, retries and real-browser form interactions on desktop and mobile.
+
 ## 1.3.268 — Fishing basket via trusted Chromium input (26/11/2026)
 
 - Authorize one basket control per tick and execute it using the existing guarded Chromium mouse click step. No synthetic DOM clicks for card selection, sale/release, rare-fish confirmation, auto-sale switch or basket controls.

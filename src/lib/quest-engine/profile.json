@@ -76,6 +76,92 @@
             {
               "action": "evaluateJavaScript",
               "timeoutMs": 4000,
+              "script": "() => { const b = document.body; const seal = document.querySelector('#hv2 button.hv2-seal[data-act=\"seal\"]'); const modal = document.querySelector('.hv2-layer .hv2-modal--claim.is-on'); const text = el => (el?.textContent || '').replace(/\\s+/g,' ').trim(); const norm = s => s.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/đ/g,'d'); const visible = el => !!el && el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0 && getComputedStyle(el).visibility !== 'hidden' && Number(getComputedStyle(el).opacity) > 0; b.classList.remove('jvz-hv2-claim-flow','jvz-hv2-claim-confirmed'); document.querySelectorAll('.jvz-hv2-claim-target').forEach(el => el.classList.remove('jvz-hv2-claim-target')); if (visible(modal)) { b.classList.add('jvz-hv2-claim-flow'); return 'hv2: previous reward dialog already open; do not claim again'; } if (visible(seal) && seal.dataset.state === 'claim' && norm(text(seal.querySelector('.hv2-seal__label'))) === 'nhan thuong' && norm(text(seal.querySelector('.hv2-seal__sub'))) === 'ky truoc' && !seal.disabled && seal.getAttribute('aria-disabled') !== 'true' && !visible(document.querySelector('#hv2 .hv2-loading'))) { seal.classList.add('jvz-hv2-claim-target'); b.classList.add('jvz-hv2-claim-flow'); return '!Hoang Vực: có phần thưởng kỳ trước chờ nhận'; } return 'hv2: no confirmed claim offer'; }",
+              "note": "Hoang Vuc v2 reward 29/11: identify previous-round claim or already-open claim dialog."
+            },
+            {
+              "action": "repeat",
+              "timeoutMs": 15000,
+              "when": {
+                "kind": "visible",
+                "selector": "body.jvz-hv2-claim-flow"
+              },
+              "maxIterations": 1,
+              "maxSeconds": 120,
+              "note": "Hoang Vuc v2 reward 29/11: one claim, confirm, close, wait for next boss.",
+              "steps": [
+                {
+                  "action": "click",
+                  "timeoutMs": 10000,
+                  "selector": "#hv2 button.hv2-seal[data-act=\"seal\"][data-state=\"claim\"].jvz-hv2-claim-target",
+                  "when": {
+                    "kind": "visible",
+                    "selector": "#hv2 button.hv2-seal[data-act=\"seal\"][data-state=\"claim\"].jvz-hv2-claim-target"
+                  },
+                  "note": "Click the recorded claim seal once; never replay a request."
+                },
+                {
+                  "action": "waitForCondition",
+                  "timeoutMs": 15000,
+                  "condition": {
+                    "kind": "visible",
+                    "selector": ".hv2-layer .hv2-modal--claim.is-on"
+                  },
+                  "note": "Require the previous-round reward dialog; do not retry the claim."
+                },
+                {
+                  "action": "evaluateJavaScript",
+                  "timeoutMs": 4000,
+                  "script": "() => { const modal = document.querySelector('.hv2-layer .hv2-modal--claim.is-on'); const text = el => (el?.textContent || '').replace(/\\s+/g,' ').trim(); const norm = s => s.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/đ/g,'d'); document.body.classList.remove('jvz-hv2-claim-confirmed'); if (!modal || norm(text(modal.querySelector('.hv2-modal__sub'))) !== 'da cong vao tai khoan') return 'hv2: reward not confirmed'; const rewards = [...modal.querySelectorAll('.hv2-tiles .hv2-tile')].map(t => ({quantity:text(t.querySelector('b')),name:text(t.querySelector(':scope > span'))})).filter(r => r.name && /^x?\\d[\\d.,]*$/i.test(r.quantity)); if (!rewards.length) return 'hv2: reward details missing'; document.body.classList.add('jvz-hv2-claim-confirmed'); return '!Hoang Vực: đã nhận phần thưởng kỳ trước · ' + rewards.map(r => r.quantity + ' ' + r.name).join(' · '); }",
+                  "note": "Read credited rewards from the confirmed dialog."
+                },
+                {
+                  "action": "waitForCondition",
+                  "timeoutMs": 3000,
+                  "condition": {
+                    "kind": "visible",
+                    "selector": "body.jvz-hv2-claim-confirmed"
+                  },
+                  "note": "Require actual credited reward evidence before closing."
+                },
+                {
+                  "action": "click",
+                  "timeoutMs": 10000,
+                  "selector": ".hv2-layer .hv2-modal--claim.is-on button.hv2-modal__x[data-act=\"close\"]",
+                  "note": "Use the recorded close button, which reloads the arena."
+                },
+                {
+                  "action": "waitForCondition",
+                  "timeoutMs": 20000,
+                  "condition": {
+                    "kind": "hidden",
+                    "selector": ".hv2-layer .hv2-modal--claim.is-on"
+                  },
+                  "note": "Wait for the reward dialog to disappear."
+                },
+                {
+                  "action": "waitForCondition",
+                  "timeoutMs": 25000,
+                  "condition": {
+                    "kind": "visible",
+                    "selector": "#hv2 button.hv2-seal[data-act=\"seal\"]:is([data-state=\"ready\"],[data-state=\"cooldown\"],[data-state=\"empty\"])"
+                  },
+                  "note": "Wait for the new boss, never re-click the claim."
+                },
+                {
+                  "action": "waitForCondition",
+                  "timeoutMs": 45000,
+                  "condition": {
+                    "kind": "hidden",
+                    "selector": "#hv2 .hv2-loading"
+                  },
+                  "note": "Wait for the next arena loading overlay to disappear."
+                }
+              ]
+            },
+            {
+              "action": "evaluateJavaScript",
+              "timeoutMs": 4000,
               "script": "() => { const b = document.body; const seal = document.querySelector('#hv2 button.hv2-seal[data-act=\"seal\"]'); const text = el => (el?.textContent || '').replace(/\\s+/g, ' ').trim(); const norm = s => s.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/đ/g,'d'); const visible = el => !!el && el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0 && getComputedStyle(el).visibility !== 'hidden' && getComputedStyle(el).opacity !== '0'; const pips = [...(seal?.querySelectorAll('.hv2-seal__pips > i') || [])]; const count = pips.length === 5 ? pips.filter(i => i.classList.contains('is-on')).length : null; const state = seal?.getAttribute('data-state'); const label = norm(text(seal?.querySelector('.hv2-seal__label'))); const sub = text(seal?.querySelector('.hv2-seal__sub')); const advertised = norm(sub).match(/^con\\s+([0-5])\\s+luot$/); const zeroText = (advertised && Number(advertised[1]) === 0) || /\\bhet\\s+luot\\b/.test(label + ' ' + norm(sub)); const cooldown = state === 'cooldown' && label === 'hoi chieu' && /^\\d{1,2}:[0-5]\\d(?::[0-5]\\d)?$/.test(sub) && sub.split(':').some(n => Number(n)>0); const usable = visible(seal) && !visible(document.querySelector('#hv2 .hv2-loading')); b.classList.remove('jvz-hv2-ready','jvz-hv2-zero','jvz-hv2-cooldown','jvz-hv2-accepted'); if (seal) seal.classList.remove('jvz-hv2-attack-target'); delete window.__jvzHv2Before; if (!usable || count === null) return 'hv2: trạng thái chưa đầy đủ'; if (count === 0 && (zeroText || cooldown)) { b.classList.add('jvz-hv2-zero'); return '!Hoang Vực: đã hết 5 lượt hôm nay'; } if (count > 0 && cooldown) { b.classList.add('jvz-hv2-cooldown'); return '!Hoang Vực: còn ' + count + ' lượt, hồi chiêu ' + sub; } if (count > 0 && state === 'ready' && label === 'xuat chieu' && advertised && Number(advertised[1]) === count && !seal.disabled && seal.getAttribute('aria-disabled') !== 'true') { window.__jvzHv2Before = count; seal.classList.add('jvz-hv2-attack-target'); b.classList.add('jvz-hv2-ready'); return '!Hoang Vực: sẵn sàng xuất chiêu, còn ' + count + ' lượt'; } return 'hv2: không xác định được trạng thái an toàn'; }",
               "note": "Read five pips, ready/cooldown state and remaining text."
             },
@@ -2223,6 +2309,92 @@
                 "selector": "#hv2 .hv2-result.is-on"
               },
               "note": "A previous result must not be mistaken for the new attack."
+            },
+            {
+              "action": "evaluateJavaScript",
+              "timeoutMs": 4000,
+              "script": "() => { const b = document.body; const seal = document.querySelector('#hv2 button.hv2-seal[data-act=\"seal\"]'); const modal = document.querySelector('.hv2-layer .hv2-modal--claim.is-on'); const text = el => (el?.textContent || '').replace(/\\s+/g,' ').trim(); const norm = s => s.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/đ/g,'d'); const visible = el => !!el && el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0 && getComputedStyle(el).visibility !== 'hidden' && Number(getComputedStyle(el).opacity) > 0; b.classList.remove('jvz-hv2-claim-flow','jvz-hv2-claim-confirmed'); document.querySelectorAll('.jvz-hv2-claim-target').forEach(el => el.classList.remove('jvz-hv2-claim-target')); if (visible(modal)) { b.classList.add('jvz-hv2-claim-flow'); return 'hv2: previous reward dialog already open; do not claim again'; } if (visible(seal) && seal.dataset.state === 'claim' && norm(text(seal.querySelector('.hv2-seal__label'))) === 'nhan thuong' && norm(text(seal.querySelector('.hv2-seal__sub'))) === 'ky truoc' && !seal.disabled && seal.getAttribute('aria-disabled') !== 'true' && !visible(document.querySelector('#hv2 .hv2-loading'))) { seal.classList.add('jvz-hv2-claim-target'); b.classList.add('jvz-hv2-claim-flow'); return '!Hoang Vực: có phần thưởng kỳ trước chờ nhận'; } return 'hv2: no confirmed claim offer'; }",
+              "note": "Hoang Vuc v2 reward 29/11: identify previous-round claim or already-open claim dialog."
+            },
+            {
+              "action": "repeat",
+              "timeoutMs": 15000,
+              "when": {
+                "kind": "visible",
+                "selector": "body.jvz-hv2-claim-flow"
+              },
+              "maxIterations": 1,
+              "maxSeconds": 120,
+              "note": "Hoang Vuc v2 reward 29/11: one claim, confirm, close, wait for next boss.",
+              "steps": [
+                {
+                  "action": "click",
+                  "timeoutMs": 10000,
+                  "selector": "#hv2 button.hv2-seal[data-act=\"seal\"][data-state=\"claim\"].jvz-hv2-claim-target",
+                  "when": {
+                    "kind": "visible",
+                    "selector": "#hv2 button.hv2-seal[data-act=\"seal\"][data-state=\"claim\"].jvz-hv2-claim-target"
+                  },
+                  "note": "Click the recorded claim seal once; never replay a request."
+                },
+                {
+                  "action": "waitForCondition",
+                  "timeoutMs": 15000,
+                  "condition": {
+                    "kind": "visible",
+                    "selector": ".hv2-layer .hv2-modal--claim.is-on"
+                  },
+                  "note": "Require the previous-round reward dialog; do not retry the claim."
+                },
+                {
+                  "action": "evaluateJavaScript",
+                  "timeoutMs": 4000,
+                  "script": "() => { const modal = document.querySelector('.hv2-layer .hv2-modal--claim.is-on'); const text = el => (el?.textContent || '').replace(/\\s+/g,' ').trim(); const norm = s => s.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/đ/g,'d'); document.body.classList.remove('jvz-hv2-claim-confirmed'); if (!modal || norm(text(modal.querySelector('.hv2-modal__sub'))) !== 'da cong vao tai khoan') return 'hv2: reward not confirmed'; const rewards = [...modal.querySelectorAll('.hv2-tiles .hv2-tile')].map(t => ({quantity:text(t.querySelector('b')),name:text(t.querySelector(':scope > span'))})).filter(r => r.name && /^x?\\d[\\d.,]*$/i.test(r.quantity)); if (!rewards.length) return 'hv2: reward details missing'; document.body.classList.add('jvz-hv2-claim-confirmed'); return '!Hoang Vực: đã nhận phần thưởng kỳ trước · ' + rewards.map(r => r.quantity + ' ' + r.name).join(' · '); }",
+                  "note": "Read credited rewards from the confirmed dialog."
+                },
+                {
+                  "action": "waitForCondition",
+                  "timeoutMs": 3000,
+                  "condition": {
+                    "kind": "visible",
+                    "selector": "body.jvz-hv2-claim-confirmed"
+                  },
+                  "note": "Require actual credited reward evidence before closing."
+                },
+                {
+                  "action": "click",
+                  "timeoutMs": 10000,
+                  "selector": ".hv2-layer .hv2-modal--claim.is-on button.hv2-modal__x[data-act=\"close\"]",
+                  "note": "Use the recorded close button, which reloads the arena."
+                },
+                {
+                  "action": "waitForCondition",
+                  "timeoutMs": 20000,
+                  "condition": {
+                    "kind": "hidden",
+                    "selector": ".hv2-layer .hv2-modal--claim.is-on"
+                  },
+                  "note": "Wait for the reward dialog to disappear."
+                },
+                {
+                  "action": "waitForCondition",
+                  "timeoutMs": 25000,
+                  "condition": {
+                    "kind": "visible",
+                    "selector": "#hv2 button.hv2-seal[data-act=\"seal\"]:is([data-state=\"ready\"],[data-state=\"cooldown\"],[data-state=\"empty\"])"
+                  },
+                  "note": "Wait for the new boss, never re-click the claim."
+                },
+                {
+                  "action": "waitForCondition",
+                  "timeoutMs": 45000,
+                  "condition": {
+                    "kind": "hidden",
+                    "selector": "#hv2 .hv2-loading"
+                  },
+                  "note": "Wait for the next arena loading overlay to disappear."
+                }
+              ]
             },
             {
               "action": "evaluateJavaScript",

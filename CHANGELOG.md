@@ -9,6 +9,12 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.271 — Hoang Vuc previous-round reward (29/11/2026)
+
+- Recognize the recorded v2 claim seal and separate reward modal for VIP and ordinary accounts.
+- Confirm credited reward tiles, close the dialog once, and wait for the next boss before reading attack/cooldown state. Never replay a request or claim twice in the same visit.
+- Extend local browser regression coverage to 24 scenarios; preserve the legacy quest flow.
+
 ## 1.3.270 — Randomized GitHub profile locations (28/11/2026)
 
 - Replace the generic Remote location on newly enriched GitHub profiles with a randomly selected city from a worldwide list spanning Asia, Africa, Europe, North and South America, and Oceania.

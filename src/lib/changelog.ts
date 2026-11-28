@@ -66,6 +66,14 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.271",
+    date: "2026-11-29",
+    lines: [
+      "Hoang Vực nhận được phần thưởng Thần Thú kỳ trước trên giao diện mới cho cả VIP và thường.",
+      "Ghi rõ phần thưởng, chờ Thần Thú mới xuất hiện rồi mới xuất chiêu hoặc đọc hồi chiêu.",
+    ],
+  },
+  {
     version: "1.3.270",
     date: "2026-11-28",
     lines: [
@@ -484,15 +492,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
       "Bảo vệ công việc đang thực hiện và hạn chế làm mới mỗi kho một lần trong một giờ.",
     ],
   },
-  {
-    version: "1.3.221",
-    date: "2026-10-27",
-    lines: [
-      "Khắc phục lỗi không tạo được kho GitHub mới do bộ dựng gói chưa theo kịp bản phát hành.",
-      "Bộ chuẩn bị kho mới tương thích cả mẫu GitHub cũ và mới, kể cả tên tệp tùy chỉnh.",
-      "Thêm kiểm thử dựng thử gói kho GitHub trước khi phát hành, không chạm tới kho người dùng.",
-    ],
-  }
 ];
 
 

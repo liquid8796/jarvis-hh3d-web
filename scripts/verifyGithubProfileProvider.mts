@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { encryptSecret } from "../src/lib/crypto/secretBox";
-import { enrichNewGithubProfile } from "../src/lib/services/githubProfileEnrichment";
+import { enrichNewGithubProfile, GITHUB_PROFILE_LOCATIONS } from "../src/lib/services/githubProfileEnrichment";
 import type { AppSettings } from "../src/lib/services/settings";
 
 process.env.ENCRYPTION_KEY = "4".repeat(64);
@@ -19,14 +19,20 @@ function settings(provider: "reflection" | "ollama", reflectionKeys = true): Set
     },
   };
 }
-const bio = { name: "Example Builder", bio: "Developing small utilities for everyday software tasks.",
-  company: "Independent", location: "Remote", blog: "" };
+const bio = {
+  name: "Example Builder",
+  bio: "Developing small utilities for everyday software tasks.",
+  company: "Independent",
+  location: "",
+  blog: "",
+};
 const success = () => new Response(JSON.stringify({
   choices: [{ message: { content: JSON.stringify(bio) }, finish_reason: "stop" }],
 }), { status: 200 });
 const opt = { pat: "dummy", login: "fixture-user", deadlineAt: Date.now() + 90_000 };
 let calls: string[] = [];
 let modelBody: Record<string, unknown> = {};
+let patchedProfile: Record<string, unknown> = {};
 const fakeFetch: typeof fetch = async (url, init) => {
   calls.push(String(url));
   if (String(url).includes("reflection.ai")) {
@@ -34,19 +40,25 @@ const fakeFetch: typeof fetch = async (url, init) => {
     return success();
   }
   if (String(url) === "https://api.github.com/user") {
-    assert.deepEqual(JSON.parse(String(init?.body)), bio);
+    patchedProfile = JSON.parse(String(init?.body));
     return new Response("{}", { status: 200 });
   }
   throw new Error("Unexpected provider endpoint");
 };
 const warnings = await enrichNewGithubProfile(opt, {
-  readSettings: async () => settings("reflection"), fetch: fakeFetch,
+  readSettings: async () => settings("reflection"), fetch: fakeFetch, random: () => 0.5,
 });
 assert.deepEqual(calls, [
   "https://api.reflection.ai/openai/v1/chat/completions", "https://api.github.com/user",
 ]);
 assert.equal(modelBody.model, "Beam-1.0-501B-A23B");
 assert.deepEqual(modelBody.response_format, { type: "json_object" });
+assert.deepEqual(patchedProfile, {
+  ...bio,
+  location: GITHUB_PROFILE_LOCATIONS[Math.floor(0.5 * GITHUB_PROFILE_LOCATIONS.length)],
+});
+assert.ok(GITHUB_PROFILE_LOCATIONS.length >= 50);
+assert.ok(GITHUB_PROFILE_LOCATIONS.every((city) => city.includes(", ")));
 assert.equal(warnings.length, 1);
 assert.match(warnings[0], /Avatar GitHub/);
 
@@ -58,4 +70,4 @@ const unavailable = await enrichNewGithubProfile(opt, {
 assert.deepEqual(calls, [], "No silent fallback to configured Ollama keys");
 assert.match(unavailable[0], /Reflection/);
 assert.doesNotMatch(unavailable[0], /Ollama/);
-console.log("PASS: profile enrichment selects Reflection, sends JSON, and never falls back to Ollama.");
+console.log("PASS: profile enrichment selects Reflection, assigns a randomized worldwide city, and never falls back to Ollama.");

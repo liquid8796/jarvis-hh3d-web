@@ -66,6 +66,14 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.270",
+    date: "2026-11-28",
+    lines: [
+      "Hồ sơ GitHub mới có địa điểm là một thành phố được chọn ngẫu nhiên từ nhiều nơi trên thế giới.",
+      "Địa điểm được chọn độc lập, không lấy vị trí thật của chủ tài khoản.",
+    ],
+  },
+  {
     version: "1.3.269",
     date: "2026-11-28",
     lines: [
@@ -484,16 +492,7 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
       "Bộ chuẩn bị kho mới tương thích cả mẫu GitHub cũ và mới, kể cả tên tệp tùy chỉnh.",
       "Thêm kiểm thử dựng thử gói kho GitHub trước khi phát hành, không chạm tới kho người dùng.",
     ],
-  },
-  {
-    version: "1.3.220",
-    date: "2026-10-27",
-    lines: [
-      "Khôi Lỗi được chọn giảm tải sẽ thôi nhận việc mới, chờ hết ca dang dở rồi tự rút lui.",
-      "Lệnh rút lui áp dụng cả cho những kho GitHub đã tắt nhưng tiến trình cũ vẫn còn trực.",
-      "Tăng tải trở lại sẽ hủy lệnh rút lui cho những Khôi Lỗi được giữ lại.",
-    ],
-  },
+  }
 ];
 
 

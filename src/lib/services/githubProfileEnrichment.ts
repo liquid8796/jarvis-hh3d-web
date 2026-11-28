@@ -3,13 +3,40 @@ import { createOllamaChatClient } from "./ollamaChat";
 import { createReflectionChatClient } from "./reflectionChat";
 import { getAppSettings, type AppSettings } from "./settings";
 
-const profileSchema = z.object({
+/** Curated cities across every inhabited continent; the profile never publishes the account owner's real location. */
+export const GITHUB_PROFILE_LOCATIONS = [
+  "Tokyo, Japan", "Osaka, Japan", "Seoul, South Korea", "Taipei, Taiwan", "Singapore, Singapore",
+  "Bangkok, Thailand", "Kuala Lumpur, Malaysia", "Jakarta, Indonesia", "Manila, Philippines", "Hanoi, Vietnam",
+  "Mumbai, India", "Bengaluru, India", "Kathmandu, Nepal", "Dubai, UAE", "Istanbul, Türkiye",
+  "Riyadh, Saudi Arabia", "Tbilisi, Georgia", "Almaty, Kazakhstan", "Tel Aviv, Israel", "Cairo, Egypt",
+  "Nairobi, Kenya", "Cape Town, South Africa", "Lagos, Nigeria", "Accra, Ghana", "Casablanca, Morocco",
+  "London, UK", "Dublin, Ireland", "Amsterdam, Netherlands", "Brussels, Belgium", "Paris, France",
+  "Berlin, Germany", "Munich, Germany", "Zurich, Switzerland", "Vienna, Austria", "Prague, Czechia",
+  "Warsaw, Poland", "Stockholm, Sweden", "Copenhagen, Denmark", "Helsinki, Finland", "Oslo, Norway",
+  "Lisbon, Portugal", "Madrid, Spain", "Barcelona, Spain", "Rome, Italy", "Athens, Greece",
+  "New York, USA", "Seattle, USA", "San Francisco, USA", "Austin, USA", "Toronto, Canada",
+  "Vancouver, Canada", "Montreal, Canada", "Mexico City, Mexico", "Guadalajara, Mexico", "San José, Costa Rica",
+  "Bogotá, Colombia", "Lima, Peru", "Santiago, Chile", "Buenos Aires, Argentina", "São Paulo, Brazil",
+  "Rio de Janeiro, Brazil", "Melbourne, Australia", "Sydney, Australia", "Auckland, New Zealand",
+] as const;
+
+const profileDraftSchema = z.object({
   name: z.string().trim().min(1).max(80),
   bio: z.string().trim().min(1).max(160),
   company: z.enum(["", "Independent"]),
-  location: z.enum(["", "Remote"]),
+  location: z.literal(""),
   blog: z.literal(""),
 });
+
+const profileSchema = profileDraftSchema.extend({
+  location: z.enum(GITHUB_PROFILE_LOCATIONS),
+});
+
+function randomProfileLocation(random: () => number): (typeof GITHUB_PROFILE_LOCATIONS)[number] {
+  const sample = random();
+  const normalized = Number.isFinite(sample) ? Math.min(0.999999999, Math.max(0, sample)) : 0;
+  return GITHUB_PROFILE_LOCATIONS[Math.floor(normalized * GITHUB_PROFILE_LOCATIONS.length)];
+}
 
 function oneJsonObject(raw: string): unknown {
   const text = raw.trim().replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/i, "");
@@ -49,14 +76,15 @@ async function githubPatchProfile(
 /**
  * Làm profile GitHub mới bớt trống bằng một bộ mô tả NHẤT QUÁN do model viết.
  *
- * Không bịa công ty/địa điểm thật: company chỉ "Independent", location chỉ "Remote", website để
- * trống. Mục tiêu là một profile dev gọn gàng chứ không mạo danh một con người hay tổ chức có thật.
+ * Company chỉ "Independent"; location được chọn ngẫu nhiên từ danh sách thành phố toàn cầu,
+ * không dùng vị trí thật của chủ tài khoản. Website để trống; profile không mạo danh người hay tổ chức có thật.
  *
  * GitHub REST/PAT không có API upload avatar. Vì vậy avatar là warning cố định, không giả thành công.
  */
 export type GithubProfileEnrichmentDependencies = {
   readSettings?: (deadlineAt: number) => Promise<Pick<AppSettings, "githubNurture" | "githubStations">>;
   fetch?: typeof globalThis.fetch;
+  random?: () => number;
 };
 
 export async function enrichNewGithubProfile(options: {
@@ -66,6 +94,7 @@ export async function enrichNewGithubProfile(options: {
 }, deps: GithubProfileEnrichmentDependencies = {}): Promise<string[]> {
   const warnings: string[] = [];
   const fetcher = deps.fetch ?? globalThis.fetch;
+  const random = deps.random ?? Math.random;
   let providerLabel = "AI đã cấu hình";
   let patchStarted = false;
   try {
@@ -100,7 +129,7 @@ export async function enrichNewGithubProfile(options: {
           "Create one concise public GitHub profile for a pseudonymous independent software developer. " +
           "Do not impersonate any real person, employer, company, school, or location. " +
           "Return exactly one JSON object with keys name,bio,company,location,blog. " +
-          "company must be either Independent or empty; location must be Remote or empty; blog must be empty. " +
+          "company must be either Independent or empty; location and blog must be empty strings. " +
           "Make the bio natural and specific to software building, 50-140 characters, no emojis, no unverifiable awards/history.",
       },
       {
@@ -113,7 +142,8 @@ export async function enrichNewGithubProfile(options: {
       },
     ], { temperature: 0.9, format: providerLabel === "Reflection" ? "json" : undefined });
 
-    const profile = profileSchema.parse(oneJsonObject(reply.content));
+    const draft = profileDraftSchema.parse(oneJsonObject(reply.content));
+    const profile = profileSchema.parse({ ...draft, location: randomProfileLocation(random) });
     patchStarted = true;
     await githubPatchProfile(options.pat, profile, options.deadlineAt, fetcher);
   } catch {

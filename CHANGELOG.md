@@ -9,6 +9,11 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.270 — Randomized GitHub profile locations (28/11/2026)
+
+- Replace the generic Remote location on newly enriched GitHub profiles with a randomly selected city from a worldwide list spanning Asia, Africa, Europe, North and South America, and Oceania.
+- Keep location selection server-side and independent from AI output; do not use or disclose the account owner's real location. Existing GitHub profiles remain untouched.
+- Verify the chosen city is always from the curated list and the profile update still uses the configured AI provider without fallback.
 ## 1.3.269 — Admin Scheduler and workflow repository visibility (28/11/2026)
 
 - Rename the Admin Quest tab to Scheduler, preserving old tab=quest links and existing quest schedules.

@@ -1,53 +1,56 @@
-# Cào bảng Usage của từng trạm rồi đẩy lên tab Gương Trạm.
+# Scrape each station's Usage dashboard and publish the results to the Station Mirror tab.
 #
-# CÁI GÌ ĐƯỢC LẤY: đúng tám cột — `WANTED_TITLES` trong `scripts/usageMeters.mts`,
-# sửa danh sách thì sửa ở đó, không sửa ở đây. Trước 13/08/2026 lượt cào đẩy trọn ~54 meter của
-# trang, phần lớn là số 0 của Queue/Sandbox/AI Gateway.
+# WHAT IS COLLECTED: exactly eight columns — `WANTED_TITLES` in `scripts/usageMeters.mts`.
+# Change the list there, not here. Before 2026-08-13, the scraper pushed all ~54 meters from the
+# dashboard, most of which were zero-valued Queue/Sandbox/AI Gateway metrics.
 #
-# VÌ SAO Ở ĐÂY chứ không phải một dịch vụ cron thường: mấy cột ấy — gồm Fluid Active CPU và
-# Fluid Provisioned Memory, hai meter siết nhất một tài khoản Hobby — chỉ đọc được bằng cách
-# DỰNG trang Usage trong một trình duyệt thật rồi cuộn cho nó render. Đo ngày 11/08/2026:
-# `fetch` thuần chỉ đúng 1/8 lượt, và thiếu đúng mấy cột ấy. Cron dạng「gọi URL」(cron-job.org,
-# EasyCron…) không mở nổi trình duyệt; function trên Vercel cũng không. GitHub Actions thì có
-# sẵn Chromium, có chỗ cất bí mật tử tế, và miễn phí.
+# WHY THIS RUNS HERE INSTEAD OF A REGULAR CRON SERVICE: those columns — including Fluid Active CPU
+# and Fluid Provisioned Memory, the two tightest meters on a Hobby account — can only be read by
+# rendering the Usage page in a real browser and scrolling until the metrics appear. Measured on
+# 2026-08-11: plain `fetch` returned only 1 of 8 values and missed exactly those columns. URL-only
+# cron services (cron-job.org, EasyCron, etc.) cannot launch a browser, and neither can a Vercel
+# function. GitHub Actions already provides Chromium, secure secret storage, and a free runner.
 #
-# COOKIE Ở ĐÂU: trong Secrets của repo, KHÔNG trong database của tông môn. Đó là cả lý do
-# thiết kế này đảo chiều — thứ đi trên dây về web chỉ là tên meter và hai con số đã format,
-# không một credential nào. Cookie phiên Vercel mở được `ENCRYPTION_KEY` của trạm, tức mở được
-# phong bì cookie game của mọi đạo hữu; nó không được phép nằm cạnh chính thứ nó mở.
+# WHERE COOKIES LIVE: in repository Secrets, NOT in the sect database. That is why this design
+# sends data in the opposite direction — only meter names and two formatted values travel back
+# to the web service; no credentials are transmitted. A Vercel session cookie can access a
+# station's `ENCRYPTION_KEY`, which can decrypt every member's game-cookie envelope. It must not
+# be stored alongside the secrets it can unlock.
 #
-# NGÂN SÁCH: repo này CÔNG KHAI — đo 12/08/2026 qua API GitHub, `"visibility": "public"` — nên
-# Actions trên runner tiêu chuẩn miễn phí KHÔNG GIỚI HẠN phút. Đó là điều duy nhất khiến nhịp
-# nửa giờ khả thi. Mỗi lượt ~4–6 phút cho bốn trạm (cài deps + Chromium + cào), tức nhịp này
-# ngốn ~7.200 phút/tháng.
+# BUDGET: this repository is PUBLIC — verified through the GitHub API on 2026-08-12
+# (`"visibility": "public"`) — so standard GitHub Actions runners have UNLIMITED free minutes.
+# That is the only reason a 30-minute schedule is viable. Each run takes ~4–6 minutes for four
+# stations (dependency installation + Chromium + scraping), or about 7,200 minutes per month.
 #
-# NẾU CÓ NGÀY ĐỔI REPO VỀ RIÊNG TƯ thì phải hạ nhịp trong cùng lượt sửa ấy: gói Free chỉ cho
-# 2.000 phút/tháng, nhịp nửa giờ đốt sạch trong hơn tám ngày — và vượt trần thì lịch LẶNG LẼ
-# thôi chạy, không ai được báo. Mức vừa vặn cho repo riêng tư là sáu giờ một lần (≈700 phút).
+# IF THE REPOSITORY EVER BECOMES PRIVATE, reduce the schedule in the same change: the Free plan
+# allows only 2,000 minutes per month, and a 30-minute schedule would exhaust that budget in just
+# over eight days. Once the limit is exceeded, scheduled runs silently stop. A six-hour interval
+# is a better fit for a private repository (~700 minutes per month).
 #
-# CÀI ĐẶT — ba việc, làm một lần:
-#   1. Settings → Secrets and variables → Actions, thêm:
-#        CRON_SECRET             (đúng giá trị đang đặt trên Vercel)
-#        VERCEL_COOKIE_MAIN      (nội dung tệp cookie JSON của tài khoản giữ trạm `main`)
-#        VERCEL_COOKIE_<TRẠM>    (mỗi trạm một cái, tên viết HOA, gạch nối thành gạch dưới)
-#   2. Sửa `stations` bên dưới cho khớp sổ gương trạm.
-#   3. Actions → Vercel usage → Run workflow, để chạy thử ngay thay vì đợi tới giờ.
+# SETUP — three one-time steps:
+#   1. Settings → Secrets and variables → Actions, add:
+#        CRON_SECRET             (the exact value configured in Vercel)
+#        VERCEL_COOKIE_MAIN      (the JSON cookie file contents for the account owning station `main`)
+#        VERCEL_COOKIE_<STATION> (one per station; uppercase name, with hyphens replaced by underscores)
+#   2. Update the `stations` list below to match the Station Mirror directory.
+#   3. Open Actions → Vercel usage → Run workflow to test immediately instead of waiting for the schedule.
 #
-# COOKIE HẾT HẠN thì workflow ĐỎ chứ không im lặng — script từ chối in bảng thiếu. Lúc ấy xuất
-# lại tệp cookie từ trình duyệt và cập nhật secret.
+# EXPIRED COOKIES make the workflow RED rather than silently publishing incomplete data — the
+# script refuses to print a partial report. Export a fresh cookie file from the browser and update
+# the corresponding secret.
 
 name: Vercel usage
 
 on:
   schedule:
-    # Nửa giờ một lần, đúng phút :00 và :30. Giờ UTC; lịch của GitHub có thể trễ vài phút khi
-    # hệ thống bận, và một lượt bị trễ chờm sang lượt sau thì `concurrency` bên dưới cho nó xếp
-    # hàng chứ không chen — số liệu này là cửa sổ 30 ngày, trễ một nhịp không mất gì.
+    # Every 30 minutes, at :00 and :30 UTC. GitHub schedules can be delayed by a few minutes under
+    # load; if a delayed run overlaps the next scheduled time, `concurrency` queues it rather than
+    # running both at once. These metrics cover a 30-day window, so a delayed sample loses nothing.
     - cron: "*/30 * * * *"
   workflow_dispatch:
 
-# Một lượt cào đang chạy dở thì lượt mới chờ, không chen: hai lượt cùng ghi vào một dòng sổ là
-# lượt sau đè lượt trước với dữ liệu cũ hơn.
+# If a scrape is still running, the next run waits instead of overlapping: two runs writing the
+# same ledger row could let the later run overwrite newer data with an older snapshot.
 concurrency:
   group: vercel-usage
   cancel-in-progress: false
@@ -66,16 +69,17 @@ jobs:
 
       - run: npm ci
 
-      # Chỉ Chromium, không tải cả ba engine — Playwright mặc định kéo cả Firefox lẫn WebKit,
-      # tức thêm vài phút mỗi lượt cho hai thứ không ai dùng.
+      # Install Chromium only, not all three browser engines — Playwright otherwise downloads
+      # Firefox and WebKit too, adding several minutes per run for browsers this workflow never uses.
       - run: npx playwright install --with-deps chromium
 
-      - name: Cào và đẩy từng trạm
+      - name: Scrape and push station usage
         env:
-          # ĐỊA CHỈ NÀY ĐƯỢC PHÉP CŨ. Trạm nghỉ vẫn 307 sang trạm đang hoạt động, và script đẩy
-          # đi theo chuyển hướng ấy có gắn lại chìa (scripts/usagePush.mts). Trước 12/08/2026
-          # thì không: `fetch` đi theo nhưng vứt header `Authorization` vì đổi origin, nên cả
-          # hai trạm cùng báo `401 unauthorized` trong khi bí mật hoàn toàn đúng.
+          # THIS URL IS ALLOWED TO BE STALE. A retired station still responds with HTTP 307 to the
+          # active station, and the push script follows that redirect while safely reattaching the
+          # credential (`scripts/usagePush.mts`). Before 2026-08-12 it did not: `fetch` followed the
+          # redirect but dropped the `Authorization` header on the origin change, so both stations
+          # returned `401 unauthorized` even though the secret was correct.
           WEB_URL: ${{ vars.WEB_URL || 'https://auto-hh3d.online' }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           VERCEL_COOKIE_MAIN: ${{ secrets.VERCEL_COOKIE_MAIN }}
@@ -85,18 +89,20 @@ jobs:
           VERCEL_COOKIE_AUTO_HH3D_4: ${{ secrets.VERCEL_COOKIE_AUTO_HH3D_4 }}
         run: |
           set -u
-          # site|team slug|tên biến chứa cookie. Trạm nào chưa có secret thì BỎ QUA, không gãy:
-          # thêm một trạm vào sổ mà chưa kịp dán cookie là chuyện thường.
+          # site|team slug|cookie environment-variable name. A station without its secret is SKIPPED,
+          # not treated as a failure: it is normal to add a station to the directory before its
+          # cookie has been configured.
           #
-          # SLUG ĐỘI KHÁC TÊN TÀI KHOẢN — đây là chỗ đã đoán sai ba trên bốn lần. Tài khoản
-          # `liquid8796` có slug `freecoursecademy`, `fatrat080796-5139` có slug `smart-service`,
-          # và `nampro8796-9036` có slug `kakak328r2y3h8` (14/08/2026, trạm `auto-hh3d-4`).
-          # Lấy đúng bằng cách hỏi API bằng token của chính trạm ấy:
+          # TEAM SLUGS DIFFER FROM ACCOUNT NAMES — this was guessed incorrectly in three out of
+          # four cases. Account `liquid8796` uses slug `freecoursecademy`, `fatrat080796-5139` uses
+          # `smart-service`, and `nampro8796-9036` uses `kakak328r2y3h8` (2026-08-14, station
+          # `auto-hh3d-4`). Resolve the correct slug through the API using that station's own token:
           #   GET /v2/user → defaultTeamId → GET /v2/teams/<id> → .slug
-          # (cũng chính là nhãn đầu trong URL dashboard: vercel.com/<slug>)
-          # Cột đầu là MÃ TRẠM trong sổ gương — `/api/usage-report` tra đúng chuỗi ấy và trả 404
-          # nếu không có. Trạm gốc đổi mã `main` → `auto-hh3d` ngày 13/08/2026, lúc nó được dựng
-          # lại từ đầu để gột sạch mấy biến env dạng sensitive; tên secret cookie giữ nguyên.
+          # (the same label shown first in the dashboard URL: vercel.com/<slug>)
+          # The first column is the STATION ID in the Station Mirror directory — `/api/usage-report`
+          # looks up that exact string and returns 404 if it does not exist. The primary station
+          # changed its ID from `main` to `auto-hh3d` on 2026-08-13 when it was rebuilt to remove
+          # sensitive environment variables; the cookie secret name stayed the same.
           stations="auto-hh3d|jarvis8796|VERCEL_COOKIE_MAIN
           auto-hh3d-1|zhangyu4|VERCEL_COOKIE_AUTO_HH3D_1
           auto-hh3d-2|freecoursecademy|VERCEL_COOKIE_AUTO_HH3D_2
@@ -104,17 +110,18 @@ jobs:
           auto-hh3d-4|kakak328r2y3h8|VERCEL_COOKIE_AUTO_HH3D_4"
 
           failed=0
-          # HERESTRING, KHÔNG PIPE. `echo … | while` chạy vòng lặp trong một SUBSHELL, nên
-          # `failed=1` chết theo subshell ấy và `exit $failed` luôn thấy 0: lượt 12/08/2026 đẩy
-          # hỏng cả hai trạm mà bước này vẫn hiện dấu ✅ xanh. Một phép thử nói dối còn tệ hơn
-          # không có phép thử — nó dạy người ta thôi đọc log.
+          # HERE-STRING, NOT A PIPE. `echo … | while` runs the loop in a SUBSHELL, so `failed=1`
+          # disappears with that subshell and `exit $failed` always sees 0. On 2026-08-12 both
+          # station pushes failed while this step still showed a green check. A test that lies is
+          # worse than no test — it teaches people to stop reading the logs.
           while IFS='|' read -r site team envname; do
             site=$(echo "$site" | xargs)
             [ -z "$site" ] && continue
-            # Tra gián tiếp thay cho `eval` — và `-` để một trạm mới thêm vào sổ mà quên khai
-            # trong `env:` bên trên chỉ bị BỎ QUA, không cho `set -u` giết cả bước.
+            # Use indirect expansion instead of `eval`; the `-` default ensures that a newly added
+            # station whose secret was omitted from the `env:` block is SKIPPED rather than causing
+            # `set -u` to terminate the entire step.
             if [ -z "${!envname-}" ]; then
-              echo "— bỏ qua $site: chưa có secret $envname"
+              echo "— skipping $site: missing secret $envname"
               continue
             fi
             echo "── $site ($team)"

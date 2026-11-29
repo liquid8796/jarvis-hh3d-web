@@ -30,6 +30,7 @@ import { fileURLToPath } from "node:url";
 import { mkdir } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { runCycle } from "../src/lib/quest-engine/runCycle.mjs";
+import { translateJobLogText } from "../src/lib/quest-engine/jobLogText.mjs";
 import { createFishingAccessGate } from "../src/lib/quest-engine/fishingAccess.mjs";
 import { createQuestScheduleGate } from "../src/lib/quest-engine/questSchedules.mjs";
 import { profileDirForJob, sweepStaleProfiles } from "../src/lib/quest-engine/browserProfile.mjs";
@@ -115,7 +116,7 @@ const PROFILE_MAX_AGE_MS =
 const PROFILE_SWEEP_EVERY_MS = 6 * 60 * 60 * 1000;
 
 if (!TOKEN || TOKEN === "change-me") {
-  console.error("WORKER_TOKEN chưa đặt — dùng linh phù phát ở mục Khôi Lỗi, hoặc token tông môn.");
+  console.error(translateJobLogText("WORKER_TOKEN chưa đặt — dùng linh phù phát ở mục Khôi Lỗi, hoặc token tông môn."));
   process.exit(1);
 }
 
@@ -138,7 +139,11 @@ const say = (jobId, message, level = "info") =>
   // Engine nói "warn", giao thức nói "warning" — dịch ở đây, một chỗ duy nhất. Không dịch
   // thì mọi dòng cảnh báo bị API trả 400 và catch bên dưới nuốt mất, người dùng vĩnh viễn
   // không thấy cảnh báo nào trong nhật ký.
-  call("event", { jobId, level: level === "warn" ? "warning" : level, message }).catch(() => {
+  call("event", {
+    jobId,
+    level: level === "warn" ? "warning" : level,
+    message: translateJobLogText(message),
+  }).catch(() => {
     /* mất một dòng nhật ký không đáng để đánh sập cả lượt chạy */
   });
 
@@ -215,7 +220,7 @@ function isQuestSchedulePolicy(policy) {
 
 /** Một lượt trọn vẹn: nhịp tim chạy nền, engine chạy trước, kết thúc thì báo cáo. */
 async function handle(job, claimPolicy, claimUncertaintyMs) {
-  console.log(`→ nhận job ${job.id}`);
+  console.log(translateJobLogText(`→ nhận job ${job.id}`));
 
   let stopping = false;
   const fishingGate = createFishingAccessGate(job.fishingAccess);
@@ -264,7 +269,7 @@ async function handle(job, claimPolicy, claimUncertaintyMs) {
         stopping = true;
       }
     } catch (err) {
-      console.error("  nhịp tim lỗi:", err.message);
+      console.error(translateJobLogText("  nhịp tim lỗi:"), err.message);
       // 404 = job không còn tồn tại (tài khoản bị xoá kéo job theo); 403 = không còn thuộc
       // quyền mình. Cả hai đều nghĩa là không còn ai chờ kết quả — dừng ở điểm an toàn kế,
       // đừng ôm browser chạy nốt một vòng không ai nhận.
@@ -285,11 +290,11 @@ async function handle(job, claimPolicy, claimUncertaintyMs) {
       say: (message, level) => say(job.id, message, level),
       reportAccountTier: (tier) =>
         call("accountTier", { jobId: job.id, tier }).catch((err) => {
-          console.error("  không lưu được hạng tài khoản:", err.message);
+          console.error(translateJobLogText("  không lưu được hạng tài khoản:"), err.message);
         }),
       reportPillBagCaps: (caps) =>
         call("pillBagCaps", { jobId: job.id, caps }).catch((err) => {
-          console.error("  không lưu được sức chứa túi đan:", err.message);
+          console.error(translateJobLogText("  không lưu được sức chứa túi đan:"), err.message);
         }),
       reportProgress: (next) => {
         progress = next;
@@ -322,8 +327,10 @@ async function handle(job, claimPolicy, claimUncertaintyMs) {
 }
 
 console.log(
-  `Khôi lỗi「${WORKER_ID}」đang canh ${currentUrl()} (tối đa ${MAX_JOBS} đàn cùng lúc). ` +
-    "Trạm nghỉ trả 409 kèm địa chỉ trạm mới thì tự đi theo.",
+  translateJobLogText(
+    `Khôi lỗi「${WORKER_ID}」đang canh ${currentUrl()} (tối đa ${MAX_JOBS} đàn cùng lúc). ` +
+      "Trạm nghỉ trả 409 kèm địa chỉ trạm mới thì tự đi theo.",
+  ),
 );
 
 // Nhiều job cùng lúc, mỗi job một Chromium — để một đạo hữu nuôi nhiều tài khoản thấy cả
@@ -367,7 +374,7 @@ function beginDrain(why) {
   draining = true;
   drainStartedAt = Date.now();
   console.log(
-    `Thu đàn: ${why}. Thôi nhận việc mới, chờ ${running.size} đàn đang chạy đi nốt vòng.`,
+    translateJobLogText(`Thu đàn: ${why}. Thôi nhận việc mới, chờ ${running.size} đàn đang chạy đi nốt vòng.`),
   );
 }
 
@@ -383,11 +390,11 @@ for (;;) {
 
   if (draining) {
     if (running.size === 0) {
-      console.log("Đã thu xong — không còn đàn nào đang chạy, thoát sạch.");
+      console.log(translateJobLogText("Đã thu xong — không còn đàn nào đang chạy, thoát sạch."));
       if (drainingForUpdate) {
         // Vòng nuôi đọc mã này rồi tự đi lấy gói mới. Nói ra thành lời vì nhật ký máy nhà là
         // chỗ DUY NHẤT người ta soi được khi một lượt thay gói không xảy ra như mong đợi.
-        console.log(`Xin vòng nuôi thay gói (mã thoát ${UPDATE_EXIT_CODE}).`);
+        console.log(translateJobLogText(`Xin vòng nuôi thay gói (mã thoát ${UPDATE_EXIT_CODE}).`));
         process.exitCode = UPDATE_EXIT_CODE;
       }
       break;
@@ -396,8 +403,10 @@ for (;;) {
       // Thoát với mã khác 0: còn đàn dở nghĩa là nhịp tim sắp tắt và reaper sẽ kết liễu chúng
       // sau 3 phút. Có người sắp mất một vòng — chuyện ấy phải hiện ĐỎ.
       console.error(
-        `Hết hạn chờ thu đàn (${Math.round(DRAIN_TIMEOUT_MS / 60_000)} phút) mà còn ` +
-          `${running.size} đàn chưa xong — thoát, chúng sẽ bị phép dọn kết liễu.`,
+        translateJobLogText(
+          `Hết hạn chờ thu đàn (${Math.round(DRAIN_TIMEOUT_MS / 60_000)} phút) mà còn ` +
+            `${running.size} đàn chưa xong — thoát, chúng sẽ bị phép dọn kết liễu.`,
+        ),
       );
       process.exitCode = 1;
       break;
@@ -445,7 +454,7 @@ for (;;) {
         }
       }
     } catch (err) {
-      console.error("claim lỗi:", err.message);
+      console.error(translateJobLogText("claim lỗi:"), err.message);
     }
   }
 
@@ -464,13 +473,15 @@ for (;;) {
         // Chỉ kể khi có chuyện: một dòng "đã xoá 0" mỗi sáu giờ chỉ làm loãng nhật ký.
         if (swept.removed > 0 || swept.failed > 0) {
           console.log(
-            `Dọn hồ sơ trình duyệt: xoá ${swept.removed}, giữ ${swept.kept}` +
-              (swept.failed > 0 ? `, hụt ${swept.failed}` : "") + ".",
+            translateJobLogText(
+              `Dọn hồ sơ trình duyệt: xoá ${swept.removed}, giữ ${swept.kept}` +
+                (swept.failed > 0 ? `, hụt ${swept.failed}` : "") + ".",
+            ),
           );
         }
       } catch (err) {
         // Dọn nhà hỏng thì kể lại rồi đi tiếp — nó không có quyền chặn khôi lỗi nhận việc.
-        console.error("Dọn hồ sơ trình duyệt lỗi:", err.message);
+        console.error(translateJobLogText("Dọn hồ sơ trình duyệt lỗi:"), err.message);
       }
     }
 

@@ -8,6 +8,7 @@
  */
 
 import { pillBagCapacityProbe, readinessProbe, vipProbe } from "./boardScripts.mjs";
+import { translateJobLogText } from "./jobLogText.mjs";
 import { closeBrowserWithin } from "./browserShutdown.mjs";
 import { computeNextDelaySeconds } from "./cooldown.mjs";
 import { DEFAULT_GAME_BASE_URL, gameBaseUrlFromCookieExport, parseCookieString } from "./cookies.mjs";
@@ -723,7 +724,10 @@ export async function runCycle(deps) {
   const log = {
     info: (scope, message) => { void say(`${scope}: ${message}`); },
     warning: (scope, message) => { void say(`${scope}: ${message}`, "warn"); },
-    debug: (scope, message) => { console.log(`  [debug] ${scope}: ${message}`); },
+    debug: (scope, message) => {
+      const entry = message === undefined ? String(scope) : `${scope}: ${message}`;
+      console.log(`  [debug] ${translateJobLogText(entry)}`);
+    },
   };
 
   const translationNotes = [];

@@ -59,12 +59,12 @@ const MAC_DINH_DA_BANG: Record<string, string> = { WORKER_MAX_JOBS: "2" };
 // regex đọc .env cũ, nên lưới sẽ tưởng đã khai trong khi thật ra chưa.
 
 function bienCuaTongMon(src: string): string[] {
-  // Workflow có khối env tải runtime đứng trước. Phải neo vào TÊN bước Trực ca;
+  // The runtime-download step has its own env block. Anchor on the worker step name;
   // quét env đầu tiên sẽ chỉ thấy cổng tải gói và báo thiếu token/id giả.
-  const step = src.indexOf("\n      - name: Trực ca");
-  if (step < 0) throw new Error(`${YML}: không thấy bước Trực ca`);
+  const step = src.indexOf("\n      - name: Run worker");
+  if (step < 0) throw new Error(`${YML}: worker step "Run worker" was not found`);
   const start = src.indexOf("\n        env:", step);
-  if (start < 0) throw new Error(`${YML}: không thấy khối env: của bước Trực ca`);
+  if (start < 0) throw new Error(`${YML}: environment block was not found for the Run worker step`);
   const rest = src.slice(start + 1);
   const end = rest.search(/\n\s{8}run:/);
   const block = end < 0 ? rest : rest.slice(0, end);
@@ -107,7 +107,7 @@ check(
 );
 check(
   "setup Oracle giữ proxy ở vai trò fallback",
-  /FALLBACK_WORKER_URL="https:\/\/auto-hh3d\.vercel\.app"/.test(oracleSrc),
+  /FALLBACK_WORKER_URL="https:\/\/auto-hh3d\.online"/.test(oracleSrc),
 );
 check(
   "setup Oracle từ chối WEB_URL trùng fallback",

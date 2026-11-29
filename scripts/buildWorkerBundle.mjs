@@ -44,6 +44,10 @@ try {
       'import { runCycle } from "./quest-engine/runCycle.mjs";',
     ],
     [
+      'import { translateJobLogText } from "../src/lib/quest-engine/jobLogText.mjs";',
+      'import { translateJobLogText } from "./quest-engine/jobLogText.mjs";',
+    ],
+    [
       'import { createFishingAccessGate } from "../src/lib/quest-engine/fishingAccess.mjs";',
       'import { createFishingAccessGate } from "./quest-engine/fishingAccess.mjs";',
     ],

@@ -1,4 +1,4 @@
-name: Tự động cân bằng Khôi Lỗi
+name: Auto-scale registered sect workers
 on:
   schedule:
     - cron: "*/10 * * * *"

@@ -9,6 +9,12 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.272 — English worker and workflow logs (29/11/2026)
+
+- Translate worker debug output, quest status events, profile-script messages, and quest names at the logging boundary; preserve selectors, IDs, game-facing strings, and quest behavior.
+- Translate GitHub Actions workflow comments, step labels, and shell messages without changing schedules, secrets, or deployment behavior.
+- Add source-level regression coverage for profile-script outputs and include the translator in the packaged worker runtime.
+
 ## 1.3.271 — Hoang Vuc previous-round reward (29/11/2026)
 
 - Recognize the recorded v2 claim seal and separate reward modal for VIP and ordinary accounts.

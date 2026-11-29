@@ -66,6 +66,14 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.273",
+    date: "2026-11-29",
+    lines: [
+      "Nhật ký tu luyện trên Tế đàn trở lại tiếng Việt như trước.",
+      "Nhật ký GitHub Actions vẫn dùng tiếng Anh; không thay đổi cách thực hiện nhiệm vụ.",
+    ],
+  },
+  {
     version: "1.3.272",
     date: "2026-11-29",
     lines: [
@@ -481,15 +489,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
       "Trang Admin báo rõ kho GitHub bị kẹt hàng chờ dù kho vẫn đang bật.",
       "Thông báo lỗi được giữ trong thời gian chờ thử lại, giúp phân biệt máy thực sự trực và kho đã kích hoạt.",
       "Không hủy các ca đang chạy và không thay đổi giới hạn Khôi Lỗi đã cấu hình.",
-    ],
-  },
-  {
-    version: "1.3.223",
-    date: "2026-10-28",
-    lines: [
-      "Bổ sung phương án làm mới lượt GitHub bị kẹt khi thao tác hủy thông thường thất bại.",
-      "Chỉ áp dụng cho lượt chưa có job, khi không có Khôi Lỗi đang trực và không có ca GitHub đang chạy.",
-      "Giữ nguyên giới hạn thử lại mỗi giờ và báo lỗi nếu GitHub chưa thể giải phóng hàng chờ.",
     ],
   },
 ];

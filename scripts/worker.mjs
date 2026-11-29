@@ -142,7 +142,9 @@ const say = (jobId, message, level = "info") =>
   call("event", {
     jobId,
     level: level === "warn" ? "warning" : level,
-    message: translateJobLogText(message),
+    // User-facing web journal retains the original Vietnamese. English translation
+    // belongs only to console diagnostics, not to the event API or stored messages.
+    message,
   }).catch(() => {
     /* mất một dòng nhật ký không đáng để đánh sập cả lượt chạy */
   });

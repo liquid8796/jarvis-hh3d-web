@@ -9,6 +9,11 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.273 — Restore Vietnamese web journal (29/11/2026)
+
+- Preserve original Vietnamese messages when reporting worker events to the web journal. Keep GitHub Actions console diagnostics and workflow files in English.
+- Verify both logging destinations independently; do not rewrite existing journal history.
+
 ## 1.3.272 — English worker and workflow logs (29/11/2026)
 
 - Translate worker debug output, quest status events, profile-script messages, and quest names at the logging boundary; preserve selectors, IDs, game-facing strings, and quest behavior.

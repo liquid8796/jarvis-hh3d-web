@@ -64,4 +64,23 @@ function inspectProfile(value) {
 inspectProfile(profile);
 assert.deepEqual([...untranslated], [], `Untranslated quest-profile log phrases:\n${[...untranslated].join("\n")}`);
 
-console.log("OK: worker job logs are translated while quest selectors and identifiers stay unchanged.");
+// Exercise the worker's actual event-reporting function without starting a worker or
+// contacting the API. The dashboard receives the original text, not console English.
+const workerSource = readFileSync(new URL("./worker.mjs", import.meta.url), "utf8");
+const reporter = /const say = ([\s\S]*?);\r?\n\r?\nconst sleep =/.exec(workerSource);
+assert.ok(reporter, "worker event reporter must remain independently testable");
+const events = [];
+const say = new Function("call", "translateJobLogText", `return (${reporter[1]});`)(
+  async (op, body) => { events.push({ op, ...body }); },
+  translateJobLogText,
+);
+const vietnamese = "Sẽ hành sự: Phúc Lợi Đường · Hỷ Sự Đường.";
+await say("test-job", vietnamese);
+await say("test-job", "Luyện Đan Đường: đã giữ đủ số đan của phẩm đang chọn — thôi khai lô mới", "warn");
+assert.deepEqual(events, [
+  { op: "event", jobId: "test-job", level: "info", message: vietnamese },
+  { op: "event", jobId: "test-job", level: "warning", message: "Luyện Đan Đường: đã giữ đủ số đan của phẩm đang chọn — thôi khai lô mới" },
+]);
+const cycleSource = readFileSync(new URL("../src/lib/quest-engine/runCycle.mjs", import.meta.url), "utf8");
+assert.ok(cycleSource.includes('console.log(`  [debug] ${translateJobLogText(entry)}`)'));
+console.log("OK: English console logs and original Vietnamese web journal are isolated; selectors stay unchanged.");

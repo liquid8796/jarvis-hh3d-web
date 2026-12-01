@@ -36,6 +36,7 @@ function fixture(options: {
     station("Other", "foreign", 201, "pat-other", ["foreign-companion"]),
   ] });
   const calls: RouteCall[] = [];
+  const leases: Array<{slug: string; workerId: string}[]> = [];
   let mutations = 0;
   const deleted = new Set<string>();
   const repos = new Map<string, { id: number; full_name: string; private: boolean }>();
@@ -57,7 +58,7 @@ function fixture(options: {
       change(next);
       state = appSettingsSchema.parse(next);
     },
-    acquireLease: async () => options.busy ? null : ({ assertHeld: async () => {}, release: async () => {} }),
+    acquireLease: async (_owner, targets) => { leases.push([...targets]); return options.busy ? null : ({ assertHeld: async () => {}, release: async () => {} }); },
     openPat: (value) => value,
     request: async (url, init) => {
       const parsed = new URL(url);
@@ -91,7 +92,7 @@ function fixture(options: {
       return new Response(status === 204 ? null : JSON.stringify({ message: "provider detail" }), { status });
     },
   };
-  return { dependencies, calls, deleted, state: () => structuredClone(state), repos };
+  return { dependencies, calls, leases, deleted, state: () => structuredClone(state), repos };
 }
 
 const remove = (f: ReturnType<typeof fixture>, selectedSlug = "Owner/main-one", expectedGroup?: string) => {
@@ -133,10 +134,50 @@ await check("deferred primary rows are removed from the register without ever re
   const result = await remove(f, "Owner/future-main");
   assert.equal(result.ok, true);
   assert.equal(result.matched, 1, "only the materialized primary is a remote deletion target");
+  assert.deepEqual(f.leases[0].map(row=>row.slug.toLowerCase()).sort(), ["owner/future-main","owner/main-live"]);
   assert.deepEqual([...f.deleted], ["owner/main-live"]);
   assert.ok(!f.calls.some((call) => call.path.toLowerCase().includes("future-main")));
   assert.equal(f.state().githubStations.length, 0, "both station rows leave the local register");
   assert.match(result.message, /2 repo phụ không nhận yêu cầu xóa/);
+});
+
+await check("deferred-only registration can be removed without GitHub or a usable PAT", async () => {
+  const deferred = station("Owner", "future-main", 102, "pat-revoked", ["companion-b"]);
+  deferred.primaryDeferred = true;
+  delete deferred.githubId;
+  const foreign = station("Other", "foreign", 201, "pat-other");
+  const f = fixture({ stations: [deferred, foreign], requestError: () => true });
+  const fingerprint = githubPrimaryOwnerGroupFingerprint(f.state().githubStations, "Owner");
+  assert.ok(fingerprint, "explicit confirmation for a deferred-only group must not be empty");
+  const result = await remove(f, "Owner/future-main");
+  assert.equal(result.ok, true);
+  assert.equal(result.localOnly, true);
+  assert.equal(result.matched, 0);
+  assert.equal(result.deleted, 0);
+  assert.equal(f.calls.length, 0);
+  assert.deepEqual(f.leases[0], [{slug: "Owner/future-main", workerId: "future-main"}]);
+  assert.deepEqual(f.state().githubStations.map(row => row.owner), ["Other"]);
+});
+
+await check("deferred removal retains explicit confirmation, busy-lock and fresh-group checks", async () => {
+  const deferred = station("Owner", "future-main", 102, "pat-a");
+  deferred.primaryDeferred = true;
+  delete deferred.githubId;
+  const missing = fixture({stations:[deferred]});
+  assert.equal((await remove(missing, "Owner/future-main", "")).ok, false);
+  assert.equal(missing.leases.length, 0);
+  const busy = fixture({stations:[deferred], busy:true});
+  assert.equal((await remove(busy,"Owner/future-main")).ok, false);
+  assert.equal(busy.state().githubStations.length, 1);
+  const changed = fixture({stations:[deferred], beforeMutate: (state) => {
+    state.githubStations[0].primaryDeferred = false;
+    state.githubStations[0].githubId = 999;
+  }});
+  const result = await remove(changed,"Owner/future-main");
+  assert.equal(result.ok,false);
+  assert.equal(result.stage,"register");
+  assert.equal(changed.calls.length,0);
+  assert.equal(changed.state().githubStations.length,1);
 });
 
 await check("missing, duplicate and primary-companion collision registers stop before GitHub", async () => {

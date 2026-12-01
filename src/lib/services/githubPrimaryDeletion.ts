@@ -46,6 +46,7 @@ type Resolution = {
   owner: string;
   selectedSlug: string;
   targets: PrimaryTarget[];
+  registryTargets: Array<{ slug: string; workerId: string }>;
   storedPats: string[];
   companionCount: number;
   fingerprint: string;
@@ -59,13 +60,6 @@ class SafeDeletionError extends Error {
 
 const same = (left: string, right: string) => left.toLowerCase() === right.toLowerCase();
 const repoPath = (owner: string, repo: string) => `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
-
-function targetFingerprint(targets: readonly PrimaryTarget[]): string {
-  return targets
-    .map((target) => `${target.owner.toLowerCase()}/${target.repo.toLowerCase()}#${target.githubId ?? "?"}`)
-    .sort()
-    .join("\n");
-}
 
 /**
  * Resolve only primary rows from the authoritative register. Companion and pending names are
@@ -94,6 +88,10 @@ function resolveGroup(settings: AppSettings, selectedSlug: string): Resolution {
       workerId: station.workerId,
       verifiedDeletedGithubId: station.primaryDeleteVerifiedGithubId,
     }));
+  const registryNames = new Set(ownerStations.map((station) => station.repo.toLowerCase()));
+  if (registryNames.size !== ownerStations.length) {
+    throw new SafeDeletionError("preflight", "Sổ tài khoản có tên kho đăng ký bị trùng; chưa xóa gì.");
+  }
   const primaryNames = new Set(targets.map((target) => target.repo.toLowerCase()));
   if (primaryNames.size !== targets.length) {
     throw new SafeDeletionError("preflight", `Sổ tài khoản「${owner}」có tên repo chính bị trùng; chưa xóa gì.`);
@@ -114,9 +112,10 @@ function resolveGroup(settings: AppSettings, selectedSlug: string): Resolution {
     owner,
     selectedSlug: `${selected[0].owner}/${selected[0].repo}`,
     targets,
+    registryTargets: ownerStations.map((station) => ({ slug: `${station.owner}/${station.repo}`, workerId: station.workerId })),
     storedPats: ownerStations.map((station) => station.pat),
     companionCount: ownerStations.reduce((count, station) => count + station.companionRepos.length, 0),
-    fingerprint: targetFingerprint(targets),
+    fingerprint: githubPrimaryOwnerGroupFingerprint(ownerStations, owner),
   };
 }
 
@@ -240,18 +239,35 @@ export async function deletePrimaryGithubAccountGroup(
   try {
     if (!selectedSlug.trim()) throw new SafeDeletionError("preflight", "Thiếu định danh kho GitHub cần xóa.");
     resolution = resolveGroup(await deps.read(deadlineAt), selectedSlug.trim());
-    if (!expectedGroup || githubPrimaryOwnerGroupFingerprint(resolution.targets, resolution.owner) !== expectedGroup) {
+    if (!expectedGroup || resolution.fingerprint !== expectedGroup) {
       throw new SafeDeletionError("preflight", "Danh sách repo chính của tài khoản đã thay đổi. Tải lại trang và xác nhận lại; chưa xóa gì.");
     }
     lease = await deps.acquireLease(
       resolution.owner,
-      resolution.targets.map((target) => ({ slug: target.slug, workerId: target.workerId })),
+      resolution.registryTargets,
       deadlineAt,
     );
     if (!lease) throw new SafeDeletionError("preflight", `Tài khoản「${resolution.owner}」đang được một lượt khác xử lý; thử lại sau.`);
     await lease.assertHeld({ deadlineAt });
     const locked = unchangedGroup(await deps.read(deadlineAt), resolution);
     resolution = locked;
+
+    // A deferred-only account has reservations, not materialized primary repositories.
+    // Remove its registry rows under the same owner/runner locks. No PAT or GitHub
+    // request is needed; a reserved name must never become a remote deletion target.
+    if (locked.targets.length === 0) {
+      stage = "register";
+      await lease.assertHeld({ deadlineAt });
+      await deps.mutate((settings) => {
+        const fresh = unchangedGroup(settings, locked);
+        settings.githubStations = settings.githubStations.filter((station) => !same(station.owner, fresh.owner));
+      }, deadlineAt);
+      return {
+        ok: true, stage: "complete", owner: locked.owner, selectedSlug: locked.selectedSlug,
+        matched: 0, deleted: 0, alreadyAbsent: 0, localOnly: true,
+        message: `Đã gỡ ${locked.registryTargets.length} kho đang hoãn của「${locked.owner}」khỏi sổ. Không xóa repository nào trên GitHub.`,
+      };
+    }
 
     const credentials: string[] = [];
     const seenCredentials = new Set<string>();
@@ -448,8 +464,8 @@ export async function deletePrimaryGithubAccountGroup(
       alreadyAbsent,
       localOnly,
       message: localOnly
-        ? `Tài khoản GitHub「${locked.owner}」không còn truy cập được; đã gỡ ${locked.targets.length} kho chính cùng owner khỏi sổ. ${companionNote}`
-        : `Đã xóa ${deleted} repo chính của「${locked.owner}」và gỡ ${locked.targets.length} kho cùng owner khỏi sổ${alreadyAbsent ? `; ${alreadyAbsent} repo đã không còn hoặc bị GitHub chặn` : ""}. ${companionNote}`,
+        ? `Tài khoản GitHub「${locked.owner}」không còn truy cập được; đã gỡ ${locked.registryTargets.length} kho cùng owner khỏi sổ. ${companionNote}`
+        : `Đã xóa ${deleted} repo chính của「${locked.owner}」và gỡ ${locked.registryTargets.length} kho cùng owner khỏi sổ${alreadyAbsent ? `; ${alreadyAbsent} repo đã không còn hoặc bị GitHub chặn` : ""}. ${companionNote}`,
     };
   } catch (error) {
     const safe = error instanceof SafeDeletionError ? error : new SafeDeletionError(

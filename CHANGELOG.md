@@ -9,6 +9,12 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.276 — Remove deferred GitHub registrations safely (02/12/2026)
+
+- Include deferred registrations in the confirmation fingerprint and lock every registered row for the selected account.
+- Remove deferred-only registrations locally without contacting GitHub or requiring a valid PAT; never delete a repository by its reserved name.
+- Retain explicit confirmation, concurrent-change checks and existing remote repository identity protections. Report the actual number of removed registrations.
+
 ## 1.3.275 — Khoang Mach tier-selection recovery (01/12/2026)
 
 - Recording khoang-mach-20261201-220818 confirms the semantic gold/silver/copper tier attributes and the selected-tab state; the old positional selector still matches after a successful manual selection, so the exact live cause of the ignored transition remains unproven.

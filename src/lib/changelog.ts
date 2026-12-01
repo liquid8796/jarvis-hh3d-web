@@ -66,6 +66,14 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.276",
+    date: "2026-12-02",
+    lines: [
+      "Sửa lỗi không xóa được đăng ký kho GitHub khi repo chính đang hoãn.",
+      "Gỡ đăng ký kho chính đang hoãn mà không xóa kho mã nguồn trên GitHub.",
+    ],
+  },
+  {
     version: "1.3.275",
     date: "2026-12-01",
     lines: [
@@ -480,15 +488,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
       "Sửa nút Chạy GitHub bị khóa khi kho đang tạm tắt theo lịch điều phối.",
       "Nút Bật và chạy tự khởi động kho, gửi lệnh và giữ công suất tạm thời.",
       "Phân biệt trạng thái kho tắt trên GitHub với lệnh tạm dừng của Admin.",
-    ],
-  },
-  {
-    version: "1.3.226",
-    date: "2026-10-28",
-    lines: [
-      "Bổ sung nút Tắt và Bật lại ca GitHub cho từng kho trên trang Admin.",
-      "Lệnh tắt thủ công được giữ nguyên qua các lượt Auto Scaling để tránh tự bật lại.",
-      "Khôi Lỗi đang xử lý hoàn tất công việc trước khi rút lui; không hủy lượt GitHub đang chạy.",
     ],
   },
 ];

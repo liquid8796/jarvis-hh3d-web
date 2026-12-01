@@ -66,6 +66,15 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.275",
+    date: "2026-12-01",
+    lines: [
+      "Sửa lỗi chọn loại Khoáng Mạch Thượng, Trung và Hạ cho cả tài khoản VIP lẫn thường.",
+      "Kiểm tra danh sách mỏ đúng loại trước khi vào mỏ; tự thử lại nếu lần bấm đầu chưa được ghi nhận.",
+      "Giữ nguyên thiết lập đào, đoạt mỏ và hạn mức mua Linh Quang Phù.",
+    ],
+  },
+  {
     version: "1.3.274",
     date: "2026-12-01",
     lines: [
@@ -480,15 +489,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
       "Bổ sung nút Tắt và Bật lại ca GitHub cho từng kho trên trang Admin.",
       "Lệnh tắt thủ công được giữ nguyên qua các lượt Auto Scaling để tránh tự bật lại.",
       "Khôi Lỗi đang xử lý hoàn tất công việc trước khi rút lui; không hủy lượt GitHub đang chạy.",
-    ],
-  },
-  {
-    version: "1.3.225",
-    date: "2026-10-28",
-    lines: [
-      "Thêm nút Chạy GitHub trên từng kho để chủ động gọi lượt chạy mới.",
-      "Cho phép bỏ qua lượt chờ cũ bị kẹt nhưng không chạy trùng khi đã có ca đang thực hiện.",
-      "Hiện kết quả GitHub và đường dẫn lượt chạy mà không đưa PAT về trình duyệt.",
     ],
   },
 ];

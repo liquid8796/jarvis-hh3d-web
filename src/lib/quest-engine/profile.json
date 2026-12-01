@@ -4322,30 +4322,61 @@
           }
         },
         {
-          "action": "click",
-          "selector": "div.mine-buttons \u003E button.mine-type-button:nth-of-type({{mineType}})",
-          "timeoutMs": 15000,
-          "note": "ch\u1ECDn lo\u1EA1i kho\u00E1ng theo c\u1EA5u h\u00ECnh; n\u00FAt \u0111ang ch\u1ECDn s\u1EB5n th\u00EC b\u1EA5m l\u1EA1i v\u00F4 h\u1EA1i"
-        },
-        {
-          "action": "waitForCondition",
-          "timeoutMs": 10000,
-          "note": "n\u00FAt nh\u1EADn .active = tab \u0111\u00E3 \u0111\u1ED5i (stateBase b\u1EA3n ghi x\u00E1c nh\u1EADn class n\u00E0y)",
-          "condition": {
-            "kind": "visible",
-            "selector": "div.mine-buttons \u003E button.mine-type-button.active:nth-of-type({{mineType}})"
-          }
-        },
-        {
           "action": "waitForSelector",
           "selector": "#mine-list .mine",
-          "timeoutMs": 20000,
-          "note": "danh s\u00E1ch m\u1ECF c\u1EE7a lo\u1EA1i v\u1EEBa ch\u1ECDn \u0111\u00E3 render"
+          "timeoutMs": 8000,
+          "optional": true
         },
         {
-          "action": "waitMilliseconds",
-          "timeoutMs": 800,
-          "note": "AJAX thay tr\u1ECDn danh s\u00E1ch \u2014 ch\u1EDD n\u1ED1t ph\u1EA7n \u0111u\u00F4i k\u1EBBo pick tr\u00FAng th\u1EBB c\u1EE7a lo\u1EA1i c\u0169"
+          "action": "evaluateJavaScript",
+          "script": "() =\u003E { const body = document.body; if (!body) return \u0027km-tier: no body\u0027; body.classList.remove(\u0027jvz-km-tier-ready\u0027); delete body.dataset.jvzKmTier; delete body.dataset.jvzKmTierUi; for (const b of document.querySelectorAll(\u0027.jvz-km-tier-target\u0027)) b.classList.remove(\u0027jvz-km-tier-target\u0027); const n = Number(\u0027{{mineType}}\u0027); const key = [\u0027gold\u0027, \u0027silver\u0027, \u0027copper\u0027][n - 1]; const cardClass = [\u0027class-khoang-vang\u0027, \u0027class-khoang-bac\u0027, \u0027class-khoang-dong\u0027][n - 1]; if (!Number.isInteger(n) || !key) return \u0027km-tier: invalid configuration\u0027; const visible = e =\u003E { if (!e) return false; const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width \u003E 0 \u0026\u0026 r.height \u003E 0 \u0026\u0026 s.visibility !== \u0027hidden\u0027 \u0026\u0026 s.display !== \u0027none\u0027 \u0026\u0026 s.opacity !== \u00270\u0027; }; const root = document.querySelector(\u0027#kmn\u0027); const v2 = !!root; const scope = root || document; const bars = [...scope.querySelectorAll(\u0027div.mine-buttons\u0027)].filter(visible); body.dataset.jvzKmTier = key; body.dataset.jvzKmTierUi = v2 ? \u0027v2\u0027 : \u0027legacy\u0027; const candidates = v2 ? [...scope.querySelectorAll(\u0027div.mine-buttons \u003E button.mine-type-button[data-mine-type]\u0027)].filter(b =\u003E visible(b) \u0026\u0026 b.dataset.mineType === key) : (bars.length === 1 ? [...bars[0].children].filter(b =\u003E b.matches(\u0027button.mine-type-button\u0027)).slice(n - 1, n).filter(visible) : []); if (candidates.length !== 1) return \u0027km-tier: expected one visible tier control, got \u0027 \u002B candidates.length \u002B \u0027 for \u0027 \u002B key; const b = candidates[0]; const pressed = b.getAttribute(\u0027aria-pressed\u0027); const active = v2 \u0026\u0026 pressed !== null ? pressed === \u0027true\u0027 : b.classList.contains(\u0027active\u0027); const grid = scope.querySelector(\u0027#mine-list\u0027); const cards = grid ? [...grid.querySelectorAll(\u0027.mine\u0027)].filter(visible) : []; const matching = v2 ? cards.length \u003E 0 \u0026\u0026 cards.every(c =\u003E c.classList.contains(cardClass)) : cards.length \u003E 0; const shop = scope.querySelector(\u0027#shop-container\u0027); const ready = active \u0026\u0026 matching \u0026\u0026 !visible(shop) \u0026\u0026 grid?.getAttribute(\u0027aria-busy\u0027) !== \u0027true\u0027; if (ready) { body.classList.add(\u0027jvz-km-tier-ready\u0027); return \u0027km-tier: confirmed \u0027 \u002B key \u002B \u0027, cards=\u0027 \u002B cards.length; } if (!b.disabled \u0026\u0026 b.getAttribute(\u0027aria-disabled\u0027) !== \u0027true\u0027) b.classList.add(\u0027jvz-km-tier-target\u0027); return \u0027km-tier: pending \u0027 \u002B key \u002B \u0027, active=\u0027 \u002B active \u002B \u0027, matchingGrid=\u0027 \u002B matching \u002B \u0027, cards=\u0027 \u002B cards.length \u002B \u0027, shop=\u0027 \u002B visible(shop); }",
+          "timeoutMs": 15000
+        },
+        {
+          "action": "repeat",
+          "timeoutMs": 15000,
+          "maxIterations": 3,
+          "maxSeconds": 35,
+          "until": {
+            "kind": "visible",
+            "selector": "body.jvz-km-tier-ready"
+          },
+          "steps": [
+            {
+              "action": "click",
+              "selector": ".jvz-km-tier-target",
+              "timeoutMs": 3500,
+              "optional": true,
+              "when": {
+                "kind": "enabled",
+                "selector": ".jvz-km-tier-target"
+              }
+            },
+            {
+              "action": "waitForCondition",
+              "condition": {
+                "kind": "visible",
+                "selector": "body[data-jvz-km-tier=\u0027gold\u0027][data-jvz-km-tier-ui=\u0027v2\u0027] #kmn:has(.mine-buttons \u003E button.mine-type-button[data-mine-type=\u0027gold\u0027]:is([aria-pressed=\u0027true\u0027],.active:not([aria-pressed]))) #mine-list:not([aria-busy=\u0027true\u0027]):not(:has(.mine:not(.class-khoang-vang))) .mine.class-khoang-vang, body[data-jvz-km-tier=\u0027silver\u0027][data-jvz-km-tier-ui=\u0027v2\u0027] #kmn:has(.mine-buttons \u003E button.mine-type-button[data-mine-type=\u0027silver\u0027]:is([aria-pressed=\u0027true\u0027],.active:not([aria-pressed]))) #mine-list:not([aria-busy=\u0027true\u0027]):not(:has(.mine:not(.class-khoang-bac))) .mine.class-khoang-bac, body[data-jvz-km-tier=\u0027copper\u0027][data-jvz-km-tier-ui=\u0027v2\u0027] #kmn:has(.mine-buttons \u003E button.mine-type-button[data-mine-type=\u0027copper\u0027]:is([aria-pressed=\u0027true\u0027],.active:not([aria-pressed]))) #mine-list:not([aria-busy=\u0027true\u0027]):not(:has(.mine:not(.class-khoang-dong))) .mine.class-khoang-dong, body[data-jvz-km-tier-ui=\u0027legacy\u0027] div.mine-buttons \u003E button.mine-type-button.active:nth-of-type({{mineType}})"
+              },
+              "timeoutMs": 8000,
+              "optional": true
+            },
+            {
+              "action": "waitMilliseconds",
+              "timeoutMs": 350
+            },
+            {
+              "action": "evaluateJavaScript",
+              "script": "() =\u003E { const body = document.body; if (!body) return \u0027km-tier: no body\u0027; body.classList.remove(\u0027jvz-km-tier-ready\u0027); delete body.dataset.jvzKmTier; delete body.dataset.jvzKmTierUi; for (const b of document.querySelectorAll(\u0027.jvz-km-tier-target\u0027)) b.classList.remove(\u0027jvz-km-tier-target\u0027); const n = Number(\u0027{{mineType}}\u0027); const key = [\u0027gold\u0027, \u0027silver\u0027, \u0027copper\u0027][n - 1]; const cardClass = [\u0027class-khoang-vang\u0027, \u0027class-khoang-bac\u0027, \u0027class-khoang-dong\u0027][n - 1]; if (!Number.isInteger(n) || !key) return \u0027km-tier: invalid configuration\u0027; const visible = e =\u003E { if (!e) return false; const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width \u003E 0 \u0026\u0026 r.height \u003E 0 \u0026\u0026 s.visibility !== \u0027hidden\u0027 \u0026\u0026 s.display !== \u0027none\u0027 \u0026\u0026 s.opacity !== \u00270\u0027; }; const root = document.querySelector(\u0027#kmn\u0027); const v2 = !!root; const scope = root || document; const bars = [...scope.querySelectorAll(\u0027div.mine-buttons\u0027)].filter(visible); body.dataset.jvzKmTier = key; body.dataset.jvzKmTierUi = v2 ? \u0027v2\u0027 : \u0027legacy\u0027; const candidates = v2 ? [...scope.querySelectorAll(\u0027div.mine-buttons \u003E button.mine-type-button[data-mine-type]\u0027)].filter(b =\u003E visible(b) \u0026\u0026 b.dataset.mineType === key) : (bars.length === 1 ? [...bars[0].children].filter(b =\u003E b.matches(\u0027button.mine-type-button\u0027)).slice(n - 1, n).filter(visible) : []); if (candidates.length !== 1) return \u0027km-tier: expected one visible tier control, got \u0027 \u002B candidates.length \u002B \u0027 for \u0027 \u002B key; const b = candidates[0]; const pressed = b.getAttribute(\u0027aria-pressed\u0027); const active = v2 \u0026\u0026 pressed !== null ? pressed === \u0027true\u0027 : b.classList.contains(\u0027active\u0027); const grid = scope.querySelector(\u0027#mine-list\u0027); const cards = grid ? [...grid.querySelectorAll(\u0027.mine\u0027)].filter(visible) : []; const matching = v2 ? cards.length \u003E 0 \u0026\u0026 cards.every(c =\u003E c.classList.contains(cardClass)) : cards.length \u003E 0; const shop = scope.querySelector(\u0027#shop-container\u0027); const ready = active \u0026\u0026 matching \u0026\u0026 !visible(shop) \u0026\u0026 grid?.getAttribute(\u0027aria-busy\u0027) !== \u0027true\u0027; if (ready) { body.classList.add(\u0027jvz-km-tier-ready\u0027); return \u0027km-tier: confirmed \u0027 \u002B key \u002B \u0027, cards=\u0027 \u002B cards.length; } if (!b.disabled \u0026\u0026 b.getAttribute(\u0027aria-disabled\u0027) !== \u0027true\u0027) b.classList.add(\u0027jvz-km-tier-target\u0027); return \u0027km-tier: pending \u0027 \u002B key \u002B \u0027, active=\u0027 \u002B active \u002B \u0027, matchingGrid=\u0027 \u002B matching \u002B \u0027, cards=\u0027 \u002B cards.length \u002B \u0027, shop=\u0027 \u002B visible(shop); }",
+              "timeoutMs": 15000
+            }
+          ]
+        },
+        {
+          "action": "expectVisible",
+          "selector": "body.jvz-km-tier-ready",
+          "timeoutMs": 1000,
+          "note": "tier selection must match the configured type and the rendered mine grid"
         },
         {
           "action": "evaluateJavaScript",
@@ -4739,12 +4770,66 @@
           "optional": true
         },
         {
-          "action": "click",
-          "selector": "#kmn .mine-type-button.active",
-          "timeoutMs": 8000,
+          "action": "evaluateJavaScript",
+          "script": "() =\u003E { const body = document.body; if (!body) return \u0027km-tier: no body\u0027; body.classList.remove(\u0027jvz-km-tier-ready\u0027); delete body.dataset.jvzKmTier; delete body.dataset.jvzKmTierUi; for (const b of document.querySelectorAll(\u0027.jvz-km-tier-target\u0027)) b.classList.remove(\u0027jvz-km-tier-target\u0027); const n = Number(\u0027{{mineType}}\u0027); const key = [\u0027gold\u0027, \u0027silver\u0027, \u0027copper\u0027][n - 1]; const cardClass = [\u0027class-khoang-vang\u0027, \u0027class-khoang-bac\u0027, \u0027class-khoang-dong\u0027][n - 1]; if (!Number.isInteger(n) || !key) return \u0027km-tier: invalid configuration\u0027; const visible = e =\u003E { if (!e) return false; const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width \u003E 0 \u0026\u0026 r.height \u003E 0 \u0026\u0026 s.visibility !== \u0027hidden\u0027 \u0026\u0026 s.display !== \u0027none\u0027 \u0026\u0026 s.opacity !== \u00270\u0027; }; const root = document.querySelector(\u0027#kmn\u0027); const v2 = !!root; const scope = root || document; const bars = [...scope.querySelectorAll(\u0027div.mine-buttons\u0027)].filter(visible); body.dataset.jvzKmTier = key; body.dataset.jvzKmTierUi = v2 ? \u0027v2\u0027 : \u0027legacy\u0027; const candidates = v2 ? [...scope.querySelectorAll(\u0027div.mine-buttons \u003E button.mine-type-button[data-mine-type]\u0027)].filter(b =\u003E visible(b) \u0026\u0026 b.dataset.mineType === key) : (bars.length === 1 ? [...bars[0].children].filter(b =\u003E b.matches(\u0027button.mine-type-button\u0027)).slice(n - 1, n).filter(visible) : []); if (candidates.length !== 1) return \u0027km-tier: expected one visible tier control, got \u0027 \u002B candidates.length \u002B \u0027 for \u0027 \u002B key; const b = candidates[0]; const pressed = b.getAttribute(\u0027aria-pressed\u0027); const active = v2 \u0026\u0026 pressed !== null ? pressed === \u0027true\u0027 : b.classList.contains(\u0027active\u0027); const grid = scope.querySelector(\u0027#mine-list\u0027); const cards = grid ? [...grid.querySelectorAll(\u0027.mine\u0027)].filter(visible) : []; const matching = v2 ? cards.length \u003E 0 \u0026\u0026 cards.every(c =\u003E c.classList.contains(cardClass)) : cards.length \u003E 0; const shop = scope.querySelector(\u0027#shop-container\u0027); const ready = active \u0026\u0026 matching \u0026\u0026 !visible(shop) \u0026\u0026 grid?.getAttribute(\u0027aria-busy\u0027) !== \u0027true\u0027; if (ready) { body.classList.add(\u0027jvz-km-tier-ready\u0027); return \u0027km-tier: confirmed \u0027 \u002B key \u002B \u0027, cards=\u0027 \u002B cards.length; } if (!b.disabled \u0026\u0026 b.getAttribute(\u0027aria-disabled\u0027) !== \u0027true\u0027) b.classList.add(\u0027jvz-km-tier-target\u0027); return \u0027km-tier: pending \u0027 \u002B key \u002B \u0027, active=\u0027 \u002B active \u002B \u0027, matchingGrid=\u0027 \u002B matching \u002B \u0027, cards=\u0027 \u002B cards.length \u002B \u0027, shop=\u0027 \u002B visible(shop); }",
+          "timeoutMs": 15000,
           "when": {
             "kind": "visible",
-            "selector": "body.jvz-km-buy-now #kmn #shop-container"
+            "selector": "body.jvz-km-buy-now #kmn"
+          }
+        },
+        {
+          "action": "repeat",
+          "timeoutMs": 15000,
+          "maxIterations": 3,
+          "maxSeconds": 35,
+          "until": {
+            "kind": "visible",
+            "selector": "body.jvz-km-tier-ready"
+          },
+          "steps": [
+            {
+              "action": "click",
+              "selector": ".jvz-km-tier-target",
+              "timeoutMs": 3500,
+              "optional": true,
+              "when": {
+                "kind": "enabled",
+                "selector": ".jvz-km-tier-target"
+              }
+            },
+            {
+              "action": "waitForCondition",
+              "condition": {
+                "kind": "visible",
+                "selector": "body[data-jvz-km-tier=\u0027gold\u0027][data-jvz-km-tier-ui=\u0027v2\u0027] #kmn:has(.mine-buttons \u003E button.mine-type-button[data-mine-type=\u0027gold\u0027]:is([aria-pressed=\u0027true\u0027],.active:not([aria-pressed]))) #mine-list:not([aria-busy=\u0027true\u0027]):not(:has(.mine:not(.class-khoang-vang))) .mine.class-khoang-vang, body[data-jvz-km-tier=\u0027silver\u0027][data-jvz-km-tier-ui=\u0027v2\u0027] #kmn:has(.mine-buttons \u003E button.mine-type-button[data-mine-type=\u0027silver\u0027]:is([aria-pressed=\u0027true\u0027],.active:not([aria-pressed]))) #mine-list:not([aria-busy=\u0027true\u0027]):not(:has(.mine:not(.class-khoang-bac))) .mine.class-khoang-bac, body[data-jvz-km-tier=\u0027copper\u0027][data-jvz-km-tier-ui=\u0027v2\u0027] #kmn:has(.mine-buttons \u003E button.mine-type-button[data-mine-type=\u0027copper\u0027]:is([aria-pressed=\u0027true\u0027],.active:not([aria-pressed]))) #mine-list:not([aria-busy=\u0027true\u0027]):not(:has(.mine:not(.class-khoang-dong))) .mine.class-khoang-dong, body[data-jvz-km-tier-ui=\u0027legacy\u0027] div.mine-buttons \u003E button.mine-type-button.active:nth-of-type({{mineType}})"
+              },
+              "timeoutMs": 8000,
+              "optional": true
+            },
+            {
+              "action": "waitMilliseconds",
+              "timeoutMs": 350
+            },
+            {
+              "action": "evaluateJavaScript",
+              "script": "() =\u003E { const body = document.body; if (!body) return \u0027km-tier: no body\u0027; body.classList.remove(\u0027jvz-km-tier-ready\u0027); delete body.dataset.jvzKmTier; delete body.dataset.jvzKmTierUi; for (const b of document.querySelectorAll(\u0027.jvz-km-tier-target\u0027)) b.classList.remove(\u0027jvz-km-tier-target\u0027); const n = Number(\u0027{{mineType}}\u0027); const key = [\u0027gold\u0027, \u0027silver\u0027, \u0027copper\u0027][n - 1]; const cardClass = [\u0027class-khoang-vang\u0027, \u0027class-khoang-bac\u0027, \u0027class-khoang-dong\u0027][n - 1]; if (!Number.isInteger(n) || !key) return \u0027km-tier: invalid configuration\u0027; const visible = e =\u003E { if (!e) return false; const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width \u003E 0 \u0026\u0026 r.height \u003E 0 \u0026\u0026 s.visibility !== \u0027hidden\u0027 \u0026\u0026 s.display !== \u0027none\u0027 \u0026\u0026 s.opacity !== \u00270\u0027; }; const root = document.querySelector(\u0027#kmn\u0027); const v2 = !!root; const scope = root || document; const bars = [...scope.querySelectorAll(\u0027div.mine-buttons\u0027)].filter(visible); body.dataset.jvzKmTier = key; body.dataset.jvzKmTierUi = v2 ? \u0027v2\u0027 : \u0027legacy\u0027; const candidates = v2 ? [...scope.querySelectorAll(\u0027div.mine-buttons \u003E button.mine-type-button[data-mine-type]\u0027)].filter(b =\u003E visible(b) \u0026\u0026 b.dataset.mineType === key) : (bars.length === 1 ? [...bars[0].children].filter(b =\u003E b.matches(\u0027button.mine-type-button\u0027)).slice(n - 1, n).filter(visible) : []); if (candidates.length !== 1) return \u0027km-tier: expected one visible tier control, got \u0027 \u002B candidates.length \u002B \u0027 for \u0027 \u002B key; const b = candidates[0]; const pressed = b.getAttribute(\u0027aria-pressed\u0027); const active = v2 \u0026\u0026 pressed !== null ? pressed === \u0027true\u0027 : b.classList.contains(\u0027active\u0027); const grid = scope.querySelector(\u0027#mine-list\u0027); const cards = grid ? [...grid.querySelectorAll(\u0027.mine\u0027)].filter(visible) : []; const matching = v2 ? cards.length \u003E 0 \u0026\u0026 cards.every(c =\u003E c.classList.contains(cardClass)) : cards.length \u003E 0; const shop = scope.querySelector(\u0027#shop-container\u0027); const ready = active \u0026\u0026 matching \u0026\u0026 !visible(shop) \u0026\u0026 grid?.getAttribute(\u0027aria-busy\u0027) !== \u0027true\u0027; if (ready) { body.classList.add(\u0027jvz-km-tier-ready\u0027); return \u0027km-tier: confirmed \u0027 \u002B key \u002B \u0027, cards=\u0027 \u002B cards.length; } if (!b.disabled \u0026\u0026 b.getAttribute(\u0027aria-disabled\u0027) !== \u0027true\u0027) b.classList.add(\u0027jvz-km-tier-target\u0027); return \u0027km-tier: pending \u0027 \u002B key \u002B \u0027, active=\u0027 \u002B active \u002B \u0027, matchingGrid=\u0027 \u002B matching \u002B \u0027, cards=\u0027 \u002B cards.length \u002B \u0027, shop=\u0027 \u002B visible(shop); }",
+              "timeoutMs": 15000
+            }
+          ],
+          "when": {
+            "kind": "visible",
+            "selector": "body.jvz-km-buy-now #kmn"
+          }
+        },
+        {
+          "action": "expectVisible",
+          "selector": "body.jvz-km-tier-ready",
+          "timeoutMs": 1000,
+          "note": "tier selection must match the configured type and the rendered mine grid",
+          "when": {
+            "kind": "visible",
+            "selector": "body.jvz-km-buy-now #kmn"
           }
         },
         {
@@ -6620,30 +6705,61 @@
           }
         },
         {
-          "action": "click",
-          "selector": "div.mine-buttons \u003E button.mine-type-button:nth-of-type({{mineType}})",
-          "timeoutMs": 15000,
-          "note": "ch\u1ECDn lo\u1EA1i kho\u00E1ng theo c\u1EA5u h\u00ECnh; n\u00FAt \u0111ang ch\u1ECDn s\u1EB5n th\u00EC b\u1EA5m l\u1EA1i v\u00F4 h\u1EA1i"
-        },
-        {
-          "action": "waitForCondition",
-          "timeoutMs": 10000,
-          "note": "n\u00FAt nh\u1EADn .active = tab \u0111\u00E3 \u0111\u1ED5i (stateBase b\u1EA3n ghi x\u00E1c nh\u1EADn class n\u00E0y)",
-          "condition": {
-            "kind": "visible",
-            "selector": "div.mine-buttons \u003E button.mine-type-button.active:nth-of-type({{mineType}})"
-          }
-        },
-        {
           "action": "waitForSelector",
           "selector": "#mine-list .mine",
-          "timeoutMs": 20000,
-          "note": "danh s\u00E1ch m\u1ECF c\u1EE7a lo\u1EA1i v\u1EEBa ch\u1ECDn \u0111\u00E3 render"
+          "timeoutMs": 8000,
+          "optional": true
         },
         {
-          "action": "waitMilliseconds",
-          "timeoutMs": 800,
-          "note": "AJAX thay tr\u1ECDn danh s\u00E1ch \u2014 ch\u1EDD n\u1ED1t ph\u1EA7n \u0111u\u00F4i k\u1EBBo pick tr\u00FAng th\u1EBB c\u1EE7a lo\u1EA1i c\u0169"
+          "action": "evaluateJavaScript",
+          "script": "() =\u003E { const body = document.body; if (!body) return \u0027km-tier: no body\u0027; body.classList.remove(\u0027jvz-km-tier-ready\u0027); delete body.dataset.jvzKmTier; delete body.dataset.jvzKmTierUi; for (const b of document.querySelectorAll(\u0027.jvz-km-tier-target\u0027)) b.classList.remove(\u0027jvz-km-tier-target\u0027); const n = Number(\u0027{{mineType}}\u0027); const key = [\u0027gold\u0027, \u0027silver\u0027, \u0027copper\u0027][n - 1]; const cardClass = [\u0027class-khoang-vang\u0027, \u0027class-khoang-bac\u0027, \u0027class-khoang-dong\u0027][n - 1]; if (!Number.isInteger(n) || !key) return \u0027km-tier: invalid configuration\u0027; const visible = e =\u003E { if (!e) return false; const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width \u003E 0 \u0026\u0026 r.height \u003E 0 \u0026\u0026 s.visibility !== \u0027hidden\u0027 \u0026\u0026 s.display !== \u0027none\u0027 \u0026\u0026 s.opacity !== \u00270\u0027; }; const root = document.querySelector(\u0027#kmn\u0027); const v2 = !!root; const scope = root || document; const bars = [...scope.querySelectorAll(\u0027div.mine-buttons\u0027)].filter(visible); body.dataset.jvzKmTier = key; body.dataset.jvzKmTierUi = v2 ? \u0027v2\u0027 : \u0027legacy\u0027; const candidates = v2 ? [...scope.querySelectorAll(\u0027div.mine-buttons \u003E button.mine-type-button[data-mine-type]\u0027)].filter(b =\u003E visible(b) \u0026\u0026 b.dataset.mineType === key) : (bars.length === 1 ? [...bars[0].children].filter(b =\u003E b.matches(\u0027button.mine-type-button\u0027)).slice(n - 1, n).filter(visible) : []); if (candidates.length !== 1) return \u0027km-tier: expected one visible tier control, got \u0027 \u002B candidates.length \u002B \u0027 for \u0027 \u002B key; const b = candidates[0]; const pressed = b.getAttribute(\u0027aria-pressed\u0027); const active = v2 \u0026\u0026 pressed !== null ? pressed === \u0027true\u0027 : b.classList.contains(\u0027active\u0027); const grid = scope.querySelector(\u0027#mine-list\u0027); const cards = grid ? [...grid.querySelectorAll(\u0027.mine\u0027)].filter(visible) : []; const matching = v2 ? cards.length \u003E 0 \u0026\u0026 cards.every(c =\u003E c.classList.contains(cardClass)) : cards.length \u003E 0; const shop = scope.querySelector(\u0027#shop-container\u0027); const ready = active \u0026\u0026 matching \u0026\u0026 !visible(shop) \u0026\u0026 grid?.getAttribute(\u0027aria-busy\u0027) !== \u0027true\u0027; if (ready) { body.classList.add(\u0027jvz-km-tier-ready\u0027); return \u0027km-tier: confirmed \u0027 \u002B key \u002B \u0027, cards=\u0027 \u002B cards.length; } if (!b.disabled \u0026\u0026 b.getAttribute(\u0027aria-disabled\u0027) !== \u0027true\u0027) b.classList.add(\u0027jvz-km-tier-target\u0027); return \u0027km-tier: pending \u0027 \u002B key \u002B \u0027, active=\u0027 \u002B active \u002B \u0027, matchingGrid=\u0027 \u002B matching \u002B \u0027, cards=\u0027 \u002B cards.length \u002B \u0027, shop=\u0027 \u002B visible(shop); }",
+          "timeoutMs": 15000
+        },
+        {
+          "action": "repeat",
+          "timeoutMs": 15000,
+          "maxIterations": 3,
+          "maxSeconds": 35,
+          "until": {
+            "kind": "visible",
+            "selector": "body.jvz-km-tier-ready"
+          },
+          "steps": [
+            {
+              "action": "click",
+              "selector": ".jvz-km-tier-target",
+              "timeoutMs": 3500,
+              "optional": true,
+              "when": {
+                "kind": "enabled",
+                "selector": ".jvz-km-tier-target"
+              }
+            },
+            {
+              "action": "waitForCondition",
+              "condition": {
+                "kind": "visible",
+                "selector": "body[data-jvz-km-tier=\u0027gold\u0027][data-jvz-km-tier-ui=\u0027v2\u0027] #kmn:has(.mine-buttons \u003E button.mine-type-button[data-mine-type=\u0027gold\u0027]:is([aria-pressed=\u0027true\u0027],.active:not([aria-pressed]))) #mine-list:not([aria-busy=\u0027true\u0027]):not(:has(.mine:not(.class-khoang-vang))) .mine.class-khoang-vang, body[data-jvz-km-tier=\u0027silver\u0027][data-jvz-km-tier-ui=\u0027v2\u0027] #kmn:has(.mine-buttons \u003E button.mine-type-button[data-mine-type=\u0027silver\u0027]:is([aria-pressed=\u0027true\u0027],.active:not([aria-pressed]))) #mine-list:not([aria-busy=\u0027true\u0027]):not(:has(.mine:not(.class-khoang-bac))) .mine.class-khoang-bac, body[data-jvz-km-tier=\u0027copper\u0027][data-jvz-km-tier-ui=\u0027v2\u0027] #kmn:has(.mine-buttons \u003E button.mine-type-button[data-mine-type=\u0027copper\u0027]:is([aria-pressed=\u0027true\u0027],.active:not([aria-pressed]))) #mine-list:not([aria-busy=\u0027true\u0027]):not(:has(.mine:not(.class-khoang-dong))) .mine.class-khoang-dong, body[data-jvz-km-tier-ui=\u0027legacy\u0027] div.mine-buttons \u003E button.mine-type-button.active:nth-of-type({{mineType}})"
+              },
+              "timeoutMs": 8000,
+              "optional": true
+            },
+            {
+              "action": "waitMilliseconds",
+              "timeoutMs": 350
+            },
+            {
+              "action": "evaluateJavaScript",
+              "script": "() =\u003E { const body = document.body; if (!body) return \u0027km-tier: no body\u0027; body.classList.remove(\u0027jvz-km-tier-ready\u0027); delete body.dataset.jvzKmTier; delete body.dataset.jvzKmTierUi; for (const b of document.querySelectorAll(\u0027.jvz-km-tier-target\u0027)) b.classList.remove(\u0027jvz-km-tier-target\u0027); const n = Number(\u0027{{mineType}}\u0027); const key = [\u0027gold\u0027, \u0027silver\u0027, \u0027copper\u0027][n - 1]; const cardClass = [\u0027class-khoang-vang\u0027, \u0027class-khoang-bac\u0027, \u0027class-khoang-dong\u0027][n - 1]; if (!Number.isInteger(n) || !key) return \u0027km-tier: invalid configuration\u0027; const visible = e =\u003E { if (!e) return false; const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width \u003E 0 \u0026\u0026 r.height \u003E 0 \u0026\u0026 s.visibility !== \u0027hidden\u0027 \u0026\u0026 s.display !== \u0027none\u0027 \u0026\u0026 s.opacity !== \u00270\u0027; }; const root = document.querySelector(\u0027#kmn\u0027); const v2 = !!root; const scope = root || document; const bars = [...scope.querySelectorAll(\u0027div.mine-buttons\u0027)].filter(visible); body.dataset.jvzKmTier = key; body.dataset.jvzKmTierUi = v2 ? \u0027v2\u0027 : \u0027legacy\u0027; const candidates = v2 ? [...scope.querySelectorAll(\u0027div.mine-buttons \u003E button.mine-type-button[data-mine-type]\u0027)].filter(b =\u003E visible(b) \u0026\u0026 b.dataset.mineType === key) : (bars.length === 1 ? [...bars[0].children].filter(b =\u003E b.matches(\u0027button.mine-type-button\u0027)).slice(n - 1, n).filter(visible) : []); if (candidates.length !== 1) return \u0027km-tier: expected one visible tier control, got \u0027 \u002B candidates.length \u002B \u0027 for \u0027 \u002B key; const b = candidates[0]; const pressed = b.getAttribute(\u0027aria-pressed\u0027); const active = v2 \u0026\u0026 pressed !== null ? pressed === \u0027true\u0027 : b.classList.contains(\u0027active\u0027); const grid = scope.querySelector(\u0027#mine-list\u0027); const cards = grid ? [...grid.querySelectorAll(\u0027.mine\u0027)].filter(visible) : []; const matching = v2 ? cards.length \u003E 0 \u0026\u0026 cards.every(c =\u003E c.classList.contains(cardClass)) : cards.length \u003E 0; const shop = scope.querySelector(\u0027#shop-container\u0027); const ready = active \u0026\u0026 matching \u0026\u0026 !visible(shop) \u0026\u0026 grid?.getAttribute(\u0027aria-busy\u0027) !== \u0027true\u0027; if (ready) { body.classList.add(\u0027jvz-km-tier-ready\u0027); return \u0027km-tier: confirmed \u0027 \u002B key \u002B \u0027, cards=\u0027 \u002B cards.length; } if (!b.disabled \u0026\u0026 b.getAttribute(\u0027aria-disabled\u0027) !== \u0027true\u0027) b.classList.add(\u0027jvz-km-tier-target\u0027); return \u0027km-tier: pending \u0027 \u002B key \u002B \u0027, active=\u0027 \u002B active \u002B \u0027, matchingGrid=\u0027 \u002B matching \u002B \u0027, cards=\u0027 \u002B cards.length \u002B \u0027, shop=\u0027 \u002B visible(shop); }",
+              "timeoutMs": 15000
+            }
+          ]
+        },
+        {
+          "action": "expectVisible",
+          "selector": "body.jvz-km-tier-ready",
+          "timeoutMs": 1000,
+          "note": "tier selection must match the configured type and the rendered mine grid"
         },
         {
           "action": "evaluateJavaScript",
@@ -7037,12 +7153,66 @@
           "optional": true
         },
         {
-          "action": "click",
-          "selector": "#kmn .mine-type-button.active",
-          "timeoutMs": 8000,
+          "action": "evaluateJavaScript",
+          "script": "() =\u003E { const body = document.body; if (!body) return \u0027km-tier: no body\u0027; body.classList.remove(\u0027jvz-km-tier-ready\u0027); delete body.dataset.jvzKmTier; delete body.dataset.jvzKmTierUi; for (const b of document.querySelectorAll(\u0027.jvz-km-tier-target\u0027)) b.classList.remove(\u0027jvz-km-tier-target\u0027); const n = Number(\u0027{{mineType}}\u0027); const key = [\u0027gold\u0027, \u0027silver\u0027, \u0027copper\u0027][n - 1]; const cardClass = [\u0027class-khoang-vang\u0027, \u0027class-khoang-bac\u0027, \u0027class-khoang-dong\u0027][n - 1]; if (!Number.isInteger(n) || !key) return \u0027km-tier: invalid configuration\u0027; const visible = e =\u003E { if (!e) return false; const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width \u003E 0 \u0026\u0026 r.height \u003E 0 \u0026\u0026 s.visibility !== \u0027hidden\u0027 \u0026\u0026 s.display !== \u0027none\u0027 \u0026\u0026 s.opacity !== \u00270\u0027; }; const root = document.querySelector(\u0027#kmn\u0027); const v2 = !!root; const scope = root || document; const bars = [...scope.querySelectorAll(\u0027div.mine-buttons\u0027)].filter(visible); body.dataset.jvzKmTier = key; body.dataset.jvzKmTierUi = v2 ? \u0027v2\u0027 : \u0027legacy\u0027; const candidates = v2 ? [...scope.querySelectorAll(\u0027div.mine-buttons \u003E button.mine-type-button[data-mine-type]\u0027)].filter(b =\u003E visible(b) \u0026\u0026 b.dataset.mineType === key) : (bars.length === 1 ? [...bars[0].children].filter(b =\u003E b.matches(\u0027button.mine-type-button\u0027)).slice(n - 1, n).filter(visible) : []); if (candidates.length !== 1) return \u0027km-tier: expected one visible tier control, got \u0027 \u002B candidates.length \u002B \u0027 for \u0027 \u002B key; const b = candidates[0]; const pressed = b.getAttribute(\u0027aria-pressed\u0027); const active = v2 \u0026\u0026 pressed !== null ? pressed === \u0027true\u0027 : b.classList.contains(\u0027active\u0027); const grid = scope.querySelector(\u0027#mine-list\u0027); const cards = grid ? [...grid.querySelectorAll(\u0027.mine\u0027)].filter(visible) : []; const matching = v2 ? cards.length \u003E 0 \u0026\u0026 cards.every(c =\u003E c.classList.contains(cardClass)) : cards.length \u003E 0; const shop = scope.querySelector(\u0027#shop-container\u0027); const ready = active \u0026\u0026 matching \u0026\u0026 !visible(shop) \u0026\u0026 grid?.getAttribute(\u0027aria-busy\u0027) !== \u0027true\u0027; if (ready) { body.classList.add(\u0027jvz-km-tier-ready\u0027); return \u0027km-tier: confirmed \u0027 \u002B key \u002B \u0027, cards=\u0027 \u002B cards.length; } if (!b.disabled \u0026\u0026 b.getAttribute(\u0027aria-disabled\u0027) !== \u0027true\u0027) b.classList.add(\u0027jvz-km-tier-target\u0027); return \u0027km-tier: pending \u0027 \u002B key \u002B \u0027, active=\u0027 \u002B active \u002B \u0027, matchingGrid=\u0027 \u002B matching \u002B \u0027, cards=\u0027 \u002B cards.length \u002B \u0027, shop=\u0027 \u002B visible(shop); }",
+          "timeoutMs": 15000,
           "when": {
             "kind": "visible",
-            "selector": "body.jvz-km-buy-now #kmn #shop-container"
+            "selector": "body.jvz-km-buy-now #kmn"
+          }
+        },
+        {
+          "action": "repeat",
+          "timeoutMs": 15000,
+          "maxIterations": 3,
+          "maxSeconds": 35,
+          "until": {
+            "kind": "visible",
+            "selector": "body.jvz-km-tier-ready"
+          },
+          "steps": [
+            {
+              "action": "click",
+              "selector": ".jvz-km-tier-target",
+              "timeoutMs": 3500,
+              "optional": true,
+              "when": {
+                "kind": "enabled",
+                "selector": ".jvz-km-tier-target"
+              }
+            },
+            {
+              "action": "waitForCondition",
+              "condition": {
+                "kind": "visible",
+                "selector": "body[data-jvz-km-tier=\u0027gold\u0027][data-jvz-km-tier-ui=\u0027v2\u0027] #kmn:has(.mine-buttons \u003E button.mine-type-button[data-mine-type=\u0027gold\u0027]:is([aria-pressed=\u0027true\u0027],.active:not([aria-pressed]))) #mine-list:not([aria-busy=\u0027true\u0027]):not(:has(.mine:not(.class-khoang-vang))) .mine.class-khoang-vang, body[data-jvz-km-tier=\u0027silver\u0027][data-jvz-km-tier-ui=\u0027v2\u0027] #kmn:has(.mine-buttons \u003E button.mine-type-button[data-mine-type=\u0027silver\u0027]:is([aria-pressed=\u0027true\u0027],.active:not([aria-pressed]))) #mine-list:not([aria-busy=\u0027true\u0027]):not(:has(.mine:not(.class-khoang-bac))) .mine.class-khoang-bac, body[data-jvz-km-tier=\u0027copper\u0027][data-jvz-km-tier-ui=\u0027v2\u0027] #kmn:has(.mine-buttons \u003E button.mine-type-button[data-mine-type=\u0027copper\u0027]:is([aria-pressed=\u0027true\u0027],.active:not([aria-pressed]))) #mine-list:not([aria-busy=\u0027true\u0027]):not(:has(.mine:not(.class-khoang-dong))) .mine.class-khoang-dong, body[data-jvz-km-tier-ui=\u0027legacy\u0027] div.mine-buttons \u003E button.mine-type-button.active:nth-of-type({{mineType}})"
+              },
+              "timeoutMs": 8000,
+              "optional": true
+            },
+            {
+              "action": "waitMilliseconds",
+              "timeoutMs": 350
+            },
+            {
+              "action": "evaluateJavaScript",
+              "script": "() =\u003E { const body = document.body; if (!body) return \u0027km-tier: no body\u0027; body.classList.remove(\u0027jvz-km-tier-ready\u0027); delete body.dataset.jvzKmTier; delete body.dataset.jvzKmTierUi; for (const b of document.querySelectorAll(\u0027.jvz-km-tier-target\u0027)) b.classList.remove(\u0027jvz-km-tier-target\u0027); const n = Number(\u0027{{mineType}}\u0027); const key = [\u0027gold\u0027, \u0027silver\u0027, \u0027copper\u0027][n - 1]; const cardClass = [\u0027class-khoang-vang\u0027, \u0027class-khoang-bac\u0027, \u0027class-khoang-dong\u0027][n - 1]; if (!Number.isInteger(n) || !key) return \u0027km-tier: invalid configuration\u0027; const visible = e =\u003E { if (!e) return false; const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width \u003E 0 \u0026\u0026 r.height \u003E 0 \u0026\u0026 s.visibility !== \u0027hidden\u0027 \u0026\u0026 s.display !== \u0027none\u0027 \u0026\u0026 s.opacity !== \u00270\u0027; }; const root = document.querySelector(\u0027#kmn\u0027); const v2 = !!root; const scope = root || document; const bars = [...scope.querySelectorAll(\u0027div.mine-buttons\u0027)].filter(visible); body.dataset.jvzKmTier = key; body.dataset.jvzKmTierUi = v2 ? \u0027v2\u0027 : \u0027legacy\u0027; const candidates = v2 ? [...scope.querySelectorAll(\u0027div.mine-buttons \u003E button.mine-type-button[data-mine-type]\u0027)].filter(b =\u003E visible(b) \u0026\u0026 b.dataset.mineType === key) : (bars.length === 1 ? [...bars[0].children].filter(b =\u003E b.matches(\u0027button.mine-type-button\u0027)).slice(n - 1, n).filter(visible) : []); if (candidates.length !== 1) return \u0027km-tier: expected one visible tier control, got \u0027 \u002B candidates.length \u002B \u0027 for \u0027 \u002B key; const b = candidates[0]; const pressed = b.getAttribute(\u0027aria-pressed\u0027); const active = v2 \u0026\u0026 pressed !== null ? pressed === \u0027true\u0027 : b.classList.contains(\u0027active\u0027); const grid = scope.querySelector(\u0027#mine-list\u0027); const cards = grid ? [...grid.querySelectorAll(\u0027.mine\u0027)].filter(visible) : []; const matching = v2 ? cards.length \u003E 0 \u0026\u0026 cards.every(c =\u003E c.classList.contains(cardClass)) : cards.length \u003E 0; const shop = scope.querySelector(\u0027#shop-container\u0027); const ready = active \u0026\u0026 matching \u0026\u0026 !visible(shop) \u0026\u0026 grid?.getAttribute(\u0027aria-busy\u0027) !== \u0027true\u0027; if (ready) { body.classList.add(\u0027jvz-km-tier-ready\u0027); return \u0027km-tier: confirmed \u0027 \u002B key \u002B \u0027, cards=\u0027 \u002B cards.length; } if (!b.disabled \u0026\u0026 b.getAttribute(\u0027aria-disabled\u0027) !== \u0027true\u0027) b.classList.add(\u0027jvz-km-tier-target\u0027); return \u0027km-tier: pending \u0027 \u002B key \u002B \u0027, active=\u0027 \u002B active \u002B \u0027, matchingGrid=\u0027 \u002B matching \u002B \u0027, cards=\u0027 \u002B cards.length \u002B \u0027, shop=\u0027 \u002B visible(shop); }",
+              "timeoutMs": 15000
+            }
+          ],
+          "when": {
+            "kind": "visible",
+            "selector": "body.jvz-km-buy-now #kmn"
+          }
+        },
+        {
+          "action": "expectVisible",
+          "selector": "body.jvz-km-tier-ready",
+          "timeoutMs": 1000,
+          "note": "tier selection must match the configured type and the rendered mine grid",
+          "when": {
+            "kind": "visible",
+            "selector": "body.jvz-km-buy-now #kmn"
           }
         },
         {

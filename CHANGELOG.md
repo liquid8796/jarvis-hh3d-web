@@ -9,6 +9,12 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.275 — Khoang Mach tier-selection recovery (01/12/2026)
+
+- Recording khoang-mach-20261201-220818 confirms the semantic gold/silver/copper tier attributes and the selected-tab state; the old positional selector still matches after a successful manual selection, so the exact live cause of the ignored transition remains unproven.
+- Select the visible configured tier, skip clicks when the correct grid is ready, and verify that the returned mine cards belong to that tier. Retry only tier selection up to three times; stop rather than enter the wrong mine when the grid remains invalid.
+- Reuse the same guard after shop return. Preserve VIP/ordinary options, legacy UI, and existing claim and purchase gates. Real Chromium regression reproduces the previous timeout and covers eight selection scenarios without live traffic.
+
 ## 1.3.274 — Khoang Mach UI update for both account tiers (01/12/2026)
 
 - Handle the roster opened automatically after entering a mine and recognize the new confirmation dialog.

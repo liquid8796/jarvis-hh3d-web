@@ -73,7 +73,7 @@ const MARK_LINE = `@${PHU_DAILY_MARK}`;
  * Chỉ canh bằng dấu trên nút là chưa đủ — TIỆM là một tab, không phải một lượt điều hướng, nên
  * dấu của lượt trước còn nguyên ở lượt sau (bộ chạy thử 15/08/2026 bắt được đúng cảnh ấy).
  */
-const BUY_WHEN = "body.jvz-km-buy-now .jvz-km-buy";
+const BUY_WHEN = "body.jvz-km-buy-confirm";
 const HOUSE_CONFIRM = "#hh3d-confirm-layer .hh3d-confirm__btn--confirm";
 const twins = profileJson.quests.filter((q) => q.id === "khoang-mach" || q.id === "khoang-mach-thuong");
 check("hồ sơ có ĐỦ HAI bản Khoáng Mạch (VIP + thường)", twins.length === 2, twins.map((q) => q.id).join(","));
@@ -85,7 +85,7 @@ for (const quest of twins) {
 
   // Dấu phải đi CÙNG CỜ với chính cú bấm mua: cùng một `when` nghĩa là không có đường nào ghi
   // dấu mà chưa đi qua tiệm, và cũng không có đường nào mua mà quên ghi dấu.
-  const buyClick = steps.find((s) => s.action === "click" && s.when?.selector === BUY_WHEN);
+  const buyClick = steps.find((s) => s.action === "click" && s.selector === HOUSE_CONFIRM && s.when?.selector === BUY_WHEN);
   check(
     `${quest.id}: bước ghi dấu dùng cùng cờ với cú bấm mua (${BUY_WHEN})`,
     buyClick != null && markSteps[0]?.when?.selector === BUY_WHEN,
@@ -241,12 +241,12 @@ for (const quest of twins) {
 
   // Cửa mua phải nằm SAU cú bấm xác nhận đoạt — bằng không "sau khi đoạt" chỉ là lời nói.
   const doatConfirmAt = steps.findIndex(
-    (s) => s.action === "click" && whenOf(s) === ".jvz-km-doat" && s.selector === HOUSE_CONFIRM,
+    (s) => s.action === "click" && whenOf(s) === "body.jvz-km-host-go" && s.selector === HOUSE_CONFIRM,
   );
   check(
     `${quest.id}: mọi bước TIÊU TIỀN đòi cả cờ quyết định lẫn dấu trên nút`,
     steps.filter((s) => String(s.selector ?? "") === ".jvz-km-buy" || s.script?.includes(MARK_LINE))
-      .every((s) => whenOf(s) === BUY_WHEN),
+      .every((s) => whenOf(s) === (s.selector === ".jvz-km-buy" ? "body.jvz-km-buy-now .jvz-km-buy" : BUY_WHEN)),
   );
   const firstBuyAt = steps.indexOf(buyNow[0]);
   check(

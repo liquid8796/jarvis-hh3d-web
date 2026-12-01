@@ -9,6 +9,12 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.274 — Khoang Mach UI update for both account tiers (01/12/2026)
+
+- Handle the roster opened automatically after entering a mine and recognize the new confirmation dialog.
+- Re-identify current mine controls after purchasing; preserve configured bonus gates, daily quotas and legacy UI support.
+- Read the post-claim countdown when available; otherwise revisit the new UI within three minutes while mining. Add targeted Chromium checks for both account tiers.
+
 ## 1.3.273 — Restore Vietnamese web journal (29/11/2026)
 
 - Preserve original Vietnamese messages when reporting worker events to the web journal. Keep GitHub Actions console diagnostics and workflow files in English.

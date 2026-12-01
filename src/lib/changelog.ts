@@ -66,6 +66,15 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.274",
+    date: "2026-12-01",
+    lines: [
+      "Khoáng Mạch nhận diện giao diện mới cho tài khoản VIP và thường.",
+      "Mở mỏ, đoạt mỏ, mua phù và nhận thưởng theo trạng thái hiện tại; giữ nguyên các tùy chọn đã lưu.",
+      "Đọc thời gian chờ nhận thưởng từ giao diện mới để ghé lại phù hợp.",
+    ],
+  },
+  {
     version: "1.3.273",
     date: "2026-11-29",
     lines: [
@@ -480,15 +489,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
       "Thêm nút Chạy GitHub trên từng kho để chủ động gọi lượt chạy mới.",
       "Cho phép bỏ qua lượt chờ cũ bị kẹt nhưng không chạy trùng khi đã có ca đang thực hiện.",
       "Hiện kết quả GitHub và đường dẫn lượt chạy mà không đưa PAT về trình duyệt.",
-    ],
-  },
-  {
-    version: "1.3.224",
-    date: "2026-10-28",
-    lines: [
-      "Trang Admin báo rõ kho GitHub bị kẹt hàng chờ dù kho vẫn đang bật.",
-      "Thông báo lỗi được giữ trong thời gian chờ thử lại, giúp phân biệt máy thực sự trực và kho đã kích hoạt.",
-      "Không hủy các ca đang chạy và không thay đổi giới hạn Khôi Lỗi đã cấu hình.",
     ],
   },
 ];

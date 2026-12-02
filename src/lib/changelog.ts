@@ -66,6 +66,15 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.278",
+    date: "2026-12-02",
+    lines: [
+      "Sửa lỗi Hỷ Sự Đường kiểm tra hộp xác nhận quá sớm khi giao diện đang hiện dần.",
+      "Chờ đúng nút gửi lời chúc và kiểm tra mức 30 Tiên Ngọc; không bấm xác nhận lần hai.",
+      "Nhật ký ghi rõ lý do nếu chưa thể xác nhận.",
+    ],
+  },
+  {
     version: "1.3.277",
     date: "2026-12-02",
     lines: [
@@ -479,15 +488,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
       "Giữ nguyên các giá trị nhiệm vụ trên tab Auto ngay sau khi khắc ngọc giản thành công.",
       "Sửa lỗi biểu mẫu tự trở về lựa chọn cũ dù dữ liệu mới đã được lưu vào hệ thống.",
       "Đảm bảo dữ liệu của cả hai nhóm VIP và Thường không bị mất khi lưu thay đổi.",
-    ],
-  },
-  {
-    version: "1.3.228",
-    date: "2026-10-29",
-    lines: [
-      "Thêm công cụ thu đàn hàng loạt theo số vòng tối thiểu trong mục Tên Miền Game.",
-      "Đàn đang nghỉ dừng ngay; đàn đang thực hiện sẽ thu tại điểm an toàn kế tiếp.",
-      "Giữ nhật ký và quyền dừng đàn của bậc quản trị, không tác động đàn chưa đủ số vòng.",
     ],
   },
 ];

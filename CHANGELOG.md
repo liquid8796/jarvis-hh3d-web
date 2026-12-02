@@ -9,6 +9,12 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.278 — Wedding Hall confirmation readiness (02/12/2026)
+
+- The December 2 recording and matching public UI script/CSS show that wed2 creates a modal with zero parent opacity before its is-in transition. The engine's old visible probe could accept a sized child before its parent was visible. Reproduced with an offline Chromium regression.
+- Poll the actual modal, action, heading, and exact 30 Tien Ngoc prompt for at most 3.5 seconds before marking the unique confirmation target. Reject unrelated actions and record the precise failed condition. Never retry a confirmation click.
+- Retain both room types, existing quick-envelope flow, and hall reconciliation. Test thirteen scenarios and the saved-profile migration.
+
 ## 1.3.277 — Wedding Hall: both recorded room types (02/12/2026)
 
 - Recording hy-su-duong-20261202-223549 confirms both Dao Lu and Hong Nhan enter the wed2 interface in embedded mode. Apply the recorded mode to both room types instead of only Dao Lu; retain legacy links without tdwf-open.

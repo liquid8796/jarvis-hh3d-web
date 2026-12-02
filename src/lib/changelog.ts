@@ -66,6 +66,15 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.277",
+    date: "2026-12-02",
+    lines: [
+      "Hỷ Sự Đường nhận diện đúng phòng Đạo Lữ và Hồng Nhan cho cả tài khoản VIP lẫn thường.",
+      "Kiểm tra lời chúc và đúng mức 30 Tiên Ngọc trước khi xác nhận gửi.",
+      "Giữ nguyên cách mở lì xì và các tùy chọn đã lưu.",
+    ],
+  },
+  {
     version: "1.3.276",
     date: "2026-12-02",
     lines: [
@@ -479,15 +488,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
       "Thêm công cụ thu đàn hàng loạt theo số vòng tối thiểu trong mục Tên Miền Game.",
       "Đàn đang nghỉ dừng ngay; đàn đang thực hiện sẽ thu tại điểm an toàn kế tiếp.",
       "Giữ nhật ký và quyền dừng đàn của bậc quản trị, không tác động đàn chưa đủ số vòng.",
-    ],
-  },
-  {
-    version: "1.3.227",
-    date: "2026-10-28",
-    lines: [
-      "Sửa nút Chạy GitHub bị khóa khi kho đang tạm tắt theo lịch điều phối.",
-      "Nút Bật và chạy tự khởi động kho, gửi lệnh và giữ công suất tạm thời.",
-      "Phân biệt trạng thái kho tắt trên GitHub với lệnh tạm dừng của Admin.",
     ],
   },
 ];

@@ -9,6 +9,12 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.277 — Wedding Hall: both recorded room types (02/12/2026)
+
+- Recording hy-su-duong-20261202-223549 confirms both Dao Lu and Hong Nhan enter the wed2 interface in embedded mode. Apply the recorded mode to both room types instead of only Dao Lu; retain legacy links without tdwf-open.
+- Recognize the wed2 confirmation layer without assuming its parent, require one visible enabled confirmation and the exact 30 Tien Ngoc prompt, and verify that a real nonempty blessing fits the 200-character field.
+- Test both recorded room endpoints via an isolated Chromium fixture, with no live requests or currency spending. Preserve the existing hall reconciliation, duplicate-spend guards and quick-envelope flow.
+
 ## 1.3.276 — Remove deferred GitHub registrations safely (02/12/2026)
 
 - Include deferred registrations in the confirmation fingerprint and lock every registered row for the selected account.

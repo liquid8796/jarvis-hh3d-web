@@ -294,7 +294,10 @@ bump. Lưới một chiều ấy để số hiệu đóng băng ở `1.0.0` su�
 việc — lượt phát hành chở `git archive HEAD`, nên bump chưa commit là chưa tính. Lượt phát hành
 lại thật sự cần thì thêm `--same-version`.
 
-Phát hành: `npm run deploy:all` (= `deploy:backend`) từ máy nhà. Ops đụng DB (`roster:purge`,
+Phát hành: `npm run deploy:all` (= `deploy:backend`) từ máy nhà.
+Sau khi cổng mới và trang đăng nhập công khai đều trả 200, luồng deploy dọn bản cũ và giữ lại đúng hai bản mà hai slot đang dùng. Dùng `npm run deploy:backend -- --retention-dry-run` để kiểm tra hai bản sẽ giữ và danh sách dọn trên VM.
+
+Ops đụng DB (`roster:purge`,
 `github:deploy`, `db:migrate`, `verify:*`): `npm run vm -- <lệnh>` — DB chỉ nghe 127.0.0.1,
 cố ý không mở cổng ra internet, nên các script ấy phải ĐỨNG TRÊN VM. Dựng lại nền từ đầu:
 `setup-backend.sh` (idempotent) rồi `deploy:backend`.

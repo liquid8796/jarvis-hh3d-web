@@ -66,6 +66,11 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.279",
+    date: "2026-12-03",
+    lines: ["Sau mỗi lần cập nhật thành công, máy chủ tự dọn các bản cũ và giữ bản dự phòng gần nhất."],
+  },
+  {
     version: "1.3.278",
     date: "2026-12-02",
     lines: [
@@ -479,15 +484,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
       "Bí Cảnh Tông Môn được kiểm tra ở mọi vòng đàn, không còn bỏ qua khi nhiệm vụ ngày đã đủ lượt.",
       "Tài khoản VIP và thường cùng nhận thưởng boss, hiến tế một lần và đánh boss mới khi được phép.",
       "Giữ giới hạn lượt đánh của game; đang chờ triệu hồi thì trở lại kiểm tra trong vòng tiếp theo.",
-    ],
-  },
-  {
-    version: "1.3.229",
-    date: "2026-10-31",
-    lines: [
-      "Giữ nguyên các giá trị nhiệm vụ trên tab Auto ngay sau khi khắc ngọc giản thành công.",
-      "Sửa lỗi biểu mẫu tự trở về lựa chọn cũ dù dữ liệu mới đã được lưu vào hệ thống.",
-      "Đảm bảo dữ liệu của cả hai nhóm VIP và Thường không bị mất khi lưu thay đổi.",
     ],
   },
 ];

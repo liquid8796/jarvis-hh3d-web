@@ -30,7 +30,8 @@
  * hành được một số hiệu đã đang chạy**. Có `--same-version` cho lượt phát hành lại thật sự cần.
  */
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -65,7 +66,7 @@ const sleep = (ms: number) => Atomics.wait(new Int32Array(new SharedArrayBuffer(
  * Thử lại CHỈ khi ssh hỏng ở tầng vận chuyển. Lệnh phía xa hỏng thì trả về ngay: chạy lại một
  * lượt `npm ci` đã chết nửa chừng là nhân đôi cái hỏng, không phải chữa nó.
  */
-const remote = (script: string, quiet = false) => {
+const remote = (script: string, quiet = false, retry = true) => {
   for (let attempt = 1; ; attempt++) {
     const run = spawnSync(
       "ssh",
@@ -74,6 +75,8 @@ const remote = (script: string, quiet = false) => {
         SSH_KEY,
         "-o",
         "BatchMode=yes",
+        "-o",
+        "StrictHostKeyChecking=yes",
         "-o",
         "ConnectTimeout=25",
         "-o",
@@ -85,16 +88,16 @@ const remote = (script: string, quiet = false) => {
       ],
       { input: script, encoding: "utf8", stdio: ["pipe", quiet ? "pipe" : "inherit", "inherit"] },
     );
-    if (run.status !== SSH_TRANSPORT_FAILURE || attempt >= SSH_ATTEMPTS) return run;
+    if (!retry || run.status !== SSH_TRANSPORT_FAILURE || attempt >= SSH_ATTEMPTS) return run;
     console.error(`  ⚠ đường tới VM đứt (ssh 255) — thử lại lượt ${attempt + 1}/${SSH_ATTEMPTS}…`);
     sleep(SSH_RETRY_MS);
   }
 };
 
 const remoteOrDie = (script: string, what: string) => {
-  const run = remote(script);
+  const run = remote(script, false, false);
   if (run.status === SSH_TRANSPORT_FAILURE) {
-    die(`Không nối được tới VM sau ${SSH_ATTEMPTS} lượt thử (ssh 255) — mạng nhà, hoặc VPN đang bật.`);
+    die("Mất kết nối giữa thao tác trên VM (ssh 255). Kiểm tra slot và Caddy trước khi thử lại.");
   }
   if (run.status !== 0) die(`${what} — lệnh trên VM thoát ${run.status}. Đọc dòng lỗi ngay trên.`);
   return run;
@@ -102,7 +105,7 @@ const remoteOrDie = (script: string, what: string) => {
 
 // ---- Trạng thái hiện tại trên VM ---------------------------------------------------------
 
-type State = { active: number; idle: number; versionActive: string; versionIdle: string; idleUnit: string };
+type State = { active: number; idle: number; versionActive: string; versionIdle: string; idleUnit: string; revisions: string[] };
 
 function readState(): State {
   const probe = remote(
@@ -116,6 +119,7 @@ function readState(): State {
       'echo "versionActive=$(ver "$port")"',
       'echo "versionIdle=$(ver "$other")"',
       'echo "idleUnit=$(systemctl is-active jarvis-web@$other || true)"',
+      'for p in 3000 3001; do echo "slot-$p=$(readlink /opt/jarvis/slot-$p || true)"; done',
     ].join("\n"),
     true,
   );
@@ -137,36 +141,74 @@ function readState(): State {
   if (!PORTS.includes(active as (typeof PORTS)[number]) || !PORTS.includes(idle as (typeof PORTS)[number])) {
     die(`/etc/caddy/upstream.conf không trỏ vào cổng nào hợp lệ (đọc ra「${kv.get("active") ?? ""}」).`);
   }
+  const revisions = PORTS.map((port) => kv.get(`slot-${port}`) ?? "");
+  if (revisions.some((target) => target && !/^\/opt\/jarvis\/releases\/[a-f0-9]{7,40}-[0-9]{6}$/.test(target))) {
+    die("Gặp slot trỏ ra ngoài thư mục phát hành của Jarvis.");
+  }
   return {
     active,
     idle,
     versionActive: kv.get("versionActive") ?? "?",
     versionIdle: kv.get("versionIdle") ?? "?",
     idleUnit: kv.get("idleUnit") ?? "unknown",
+    revisions,
   };
 }
 
-/** Đổi upstream của Caddy rồi reload, và tự nghiệm thu qua ĐÚNG đường người dùng đi. */
-function switchTo(port: number, expectVersion: string): void {
-  remoteOrDie(
-    [
-      "set -e",
-      `echo "reverse_proxy 127.0.0.1:${port}" | sudo tee /etc/caddy/upstream.conf >/dev/null`,
-      "sudo systemctl reload caddy",
-    ].join("\n"),
-    "Không đổi được upstream của Caddy",
-  );
+function deploymentLock(state: State): string[] {
+  return [
+    "set -eo pipefail",
+    "sudo touch /opt/jarvis/.backend-deploy.lock",
+    "exec 9</opt/jarvis/.backend-deploy.lock",
+    "flock -n 9 || { echo 'Another backend deployment is running.' >&2; exit 1; }",
+    `[ "$(cat /etc/caddy/upstream.conf)" = 'reverse_proxy 127.0.0.1:${state.active}' ] || { echo 'Active slot changed; check deployment state and retry.' >&2; exit 1; }`,
+    ...PORTS.map((port, index) =>
+      `[ "$(readlink /opt/jarvis/slot-${port} || true)" = '${state.revisions[index]}' ] || { echo 'Slot target changed; retry.' >&2; exit 1; }`),
+  ];
+}
 
-  const probe = spawnSync("curl", ["-s", "-o", "/dev/null", "-w", "%{http_code}", "--max-time", "30", `${BACKEND_URL}/login`], {
-    encoding: "utf8",
-  });
-  if (probe.stdout?.trim() !== "200") {
-    die(
-      `Đã chuyển sang cổng ${port} nhưng ${BACKEND_URL}/login trả「${probe.stdout?.trim() || "không gì cả"}」.\n` +
-        `  Lùi lại ngay: npm run deploy:backend -- --rollback`,
-    );
-  }
-  console.log(`✔ ${BACKEND_URL} đang phục vụ từ cổng ${port} — bản ${expectVersion}.`);
+/** Change Caddy while holding the deploy lock and confirm the public route. */
+function switchCommands(port: number, previousPort: number): string[] {
+  const update = (target: number) => `printf '%s\\n' 'reverse_proxy 127.0.0.1:${target}' | sudo tee /etc/caddy/upstream.conf >/dev/null`;
+  return [
+    `if ! ( ${update(port)} && sudo systemctl reload caddy &&`,
+    `  [ "$(curl -fsS -o /dev/null -w '%{http_code}' --max-time 30 '${BACKEND_URL}/login')" = 200 ] ); then`,
+    `  ${update(previousPort)}`,
+    "  sudo systemctl reload caddy",
+    "  echo 'Public health failed; restored the previous upstream.' >&2",
+    "  false",
+    "fi",
+  ];
+}
+
+function standbyRollback(state: State): string[] {
+  const slot = `/opt/jarvis/slot-${state.idle}`;
+  const unit = `jarvis-web@${state.idle}`;
+  const previous = state.revisions[PORTS.indexOf(state.idle as (typeof PORTS)[number])];
+  return [
+    "restore_standby() {",
+    "  status=$?",
+    "  trap - ERR",
+    ...(previous
+      ? [`  sudo ln -sfnT '${previous}' '${slot}' && sudo systemctl restart '${unit}' || true`]
+      : [`  sudo systemctl stop '${unit}' || true`, `  sudo rm -f -- '${slot}'`]),
+    '  exit "$status"',
+    "}",
+    "trap restore_standby ERR",
+  ];
+}
+
+function retentionCommand(dryRun = false): string {
+  const script = readFileSync(new URL("./pruneBackendReleases.py", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  return [
+    `if ! sudo python3 -${dryRun ? " --dry-run" : ""} <<'JARVIS_BACKEND_RETENTION'`,
+    script,
+    "JARVIS_BACKEND_RETENTION",
+    "then",
+    "  echo 'Backend release retention did not complete.' >&2",
+    dryRun ? "  exit 1" : "  :",
+    "fi",
+  ].join("\n");
 }
 
 // ---- Đường lùi bản --------------------------------------------------------------------------
@@ -176,13 +218,25 @@ function switchTo(port: number, expectVersion: string): void {
 // xong nhưng đứt mạng đúng lúc chuyển (xảy ra 16/08/2026: bản mới nằm khoẻ ở chỗ rảnh, bản cũ
 // vẫn phục vụ, chỉ thiếu mỗi cú đổi dòng). Một tên duy nhất sẽ nói dối một trong hai cảnh.
 const argv = process.argv.slice(2);
+if (argv.includes("--retention-dry-run")) {
+  const state = readState();
+  remoteOrDie([...deploymentLock(state), retentionCommand(true)].join("\n"), "Không kiểm tra được danh sách cần dọn");
+  process.exit(0);
+}
 if (argv.includes("--rollback") || argv.includes("--switch")) {
   const state = readState();
   if (state.idleUnit !== "active") {
     die(`Chỗ chạy kia (cổng ${state.idle}) đang「${state.idleUnit}」, không chuyển sang đó được.`);
   }
   console.log(`• Chuyển: cổng ${state.active} (${state.versionActive}) → cổng ${state.idle} (${state.versionIdle})`);
-  switchTo(state.idle, state.versionIdle);
+  remoteOrDie(
+    [
+      ...deploymentLock(state),
+      `systemctl is-active --quiet jarvis-web@${state.idle}`,
+      ...switchCommands(state.idle, state.active),
+    ].join("\n"),
+    "Không đổi được upstream của Caddy",
+  );
   process.exit(0);
 }
 
@@ -217,6 +271,7 @@ console.log(`  đang phục vụ: cổng ${state.active} bản ${state.versionAc
 
 const tmp = mkdtempSync(path.join(tmpdir(), "deploy-backend-"));
 const tarball = path.join(tmp, "app.tar.gz");
+const remoteArchive = "/tmp/jarvis-app-" + randomUUID() + ".tar.gz";
 try {
   // `git archive` vẫn áp bộ đổi EOL của checkout: trên máy Windows này, `core.autocrlf=true`
   // từng biến blob LF thành CRLF ngay trong tarball. Tắt riêng cấu hình ngầm ấy để release giữ
@@ -229,9 +284,9 @@ try {
   let scpStatus: number | null = null;
   for (let attempt = 1; attempt <= SSH_ATTEMPTS; attempt++) {
     const scp = spawnSync("scp", [
-      "-q", "-i", SSH_KEY, "-o", "BatchMode=yes", "-o", "ConnectTimeout=25",
+      "-q", "-i", SSH_KEY, "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "ConnectTimeout=25",
       "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=8",
-      tarball, VM_USER + "@" + VM_HOST + ":/tmp/jarvis-app.tar.gz",
+      tarball, VM_USER + "@" + VM_HOST + ":" + remoteArchive,
     ], {stdio: ["ignore", "inherit", "inherit"]});
     scpStatus = scp.status;
     if (scpStatus === 0) break;
@@ -244,10 +299,11 @@ try {
   console.log(`• Dựng release + khởi động cổng ${state.idle} (npm ci + next build — vài phút)…`);
   remoteOrDie(
     [
-      "set -eo pipefail",
+      `trap 'rm -f -- "${remoteArchive}"' EXIT`,
+      ...deploymentLock(state),
       `REL=/opt/jarvis/releases/${sha}-$(date +%H%M%S)`,
-      "sudo mkdir -p $REL /opt/jarvis/shared",
-      "sudo tar -xzf /tmp/jarvis-app.tar.gz -C $REL",
+      "sudo mkdir -- \"$REL\"",
+      `sudo tar -xzf '${remoteArchive}' -C "$REL"`,
       // .env của release là symlink về shared — env sống lâu hơn mọi release
       "sudo ln -sfn /opt/jarvis/shared/.env $REL/.env",
       "sudo chown -R jarvis:jarvis $REL",
@@ -258,42 +314,24 @@ try {
       // Apply additive schema changes against the VM shared env, never the developer's legacy DB.
       "cd $REL && sudo -u jarvis npm run db:migrate",
       "cd $REL && sudo -u jarvis npm run build 2>&1 | tail -12",
-      // Chỗ rảnh trỏ vào release mới. `[ -L ]` gác vì `ln -sfn` vào một THƯ MỤC thật sẽ tạo
-      // symlink BÊN TRONG nó thay vì thay thế — app khởi động trong thư mục rỗng.
-      `[ -L /opt/jarvis/slot-${state.idle} ] || sudo rm -rf /opt/jarvis/slot-${state.idle}`,
-      `sudo ln -sfn $REL /opt/jarvis/slot-${state.idle}`,
+      // Refuse to replace a real directory. A slot is a symlink to a release.
+      `sudo ln -sfnT "$REL" /opt/jarvis/slot-${state.idle}`,
+      ...standbyRollback(state),
       `sudo systemctl enable --now jarvis-web@${state.idle} >/dev/null 2>&1 || true`,
       `sudo systemctl restart jarvis-web@${state.idle}`,
       // Chỗ rảnh KHÔNG nhận traffic, nên chờ ở đây không ai thấy gián đoạn.
-      `for i in $(seq 1 45); do sleep 2; code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:${state.idle}${HEALTH_PATH} || true); [ "$code" = 200 ] && break; done`,
+      `for i in $(seq 1 45); do sleep 2; code=$(curl -s --max-time 5 -o /dev/null -w '%{http_code}' http://127.0.0.1:${state.idle}${HEALTH_PATH} || true); [ "$code" = 200 ] && break; done`,
       `echo "cổng ${state.idle}: $(systemctl is-active jarvis-web@${state.idle}) — ${HEALTH_PATH} trả $code"`,
       `[ "$code" = 200 ] || (sudo journalctl -u jarvis-web@${state.idle} -n 30 --no-pager && exit 1)`,
-      "sudo rm -f /tmp/jarvis-app.tar.gz",
+      `systemctl is-active --quiet jarvis-web@${state.idle}`,
+      ...switchCommands(state.idle, state.active),
+      "trap - ERR",
+      retentionCommand(),
     ].join("\n"),
-    `Dựng bản mới ở cổng ${state.idle} không xong — bản ${state.versionActive} ở cổng ${state.active} VẪN đang phục vụ, chưa ai bị ảnh hưởng`,
+    "Phát hành backend thất bại; kiểm tra tình trạng của cả hai slot trên VM",
   );
 
-  // ---- Chuyển traffic: một dòng + một lượt reload êm --------------------------------------
-  console.log(`• Chuyển Caddy sang cổng ${state.idle}…`);
-  switchTo(state.idle, version);
-
-  // ---- Dọn release cũ, GIỮ hai bản đang được hai chỗ chạy trỏ tới -------------------------
-  remoteOrDie(
-    [
-      "set -e",
-      "K1=$(readlink -f /opt/jarvis/slot-3000 2>/dev/null || true)",
-      "K2=$(readlink -f /opt/jarvis/slot-3001 2>/dev/null || true)",
-      "cd /opt/jarvis/releases",
-      "for d in $(ls -1t | tail -n +4); do",
-      '  full="/opt/jarvis/releases/$d"',
-      '  [ "$full" = "$K1" ] && continue',
-      '  [ "$full" = "$K2" ] && continue',
-      '  sudo rm -rf "$full"',
-      "done",
-    ].join("\n"),
-    "Dọn release cũ hỏng (bản mới VẪN đang phục vụ)",
-  );
-
+  console.log(`✔ ${BACKEND_URL} đang phục vụ từ cổng ${state.idle} — bản ${version}.`);
   console.log(`  Lùi bản tức thì nếu cần: npm run deploy:backend -- --rollback  (về ${state.versionActive})`);
 } finally {
   const resolvedTmp = realpathSync(tmp);

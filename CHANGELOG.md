@@ -9,6 +9,10 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.279 — OCI release retention (03/12/2026)
+
+- Serialize backend promotion and rollback. After the new slot passes readiness and the public login responds, keep the two slot targets and remove superseded release directories. Skip directories referenced by a process or mount.
+
 ## 1.3.278 — Wedding Hall confirmation readiness (02/12/2026)
 
 - The December 2 recording and matching public UI script/CSS show that wed2 creates a modal with zero parent opacity before its is-in transition. The engine's old visible probe could accept a sized child before its parent was visible. Reproduced with an offline Chromium regression.

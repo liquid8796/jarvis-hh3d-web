@@ -20,6 +20,9 @@ for (const filename of ["linh-su.yml", "night-worker.yaml"]) {
   const content = rendered.get(`.github/workflows/${filename}`)!.toString("utf8");
   assert.ok(content.includes(dynamicToken), "Self-dispatch must preserve dynamic workflow filename");
   assert.ok(content.includes("WORKER_ID: provision-smoke-fixture"));
+  assert.equal((content.match(/WEB_URL: "https:\/\/auto-hh3d\.online"/g) ?? []).length, 2);
+  assert.equal((content.match(/WORKER_FALLBACK_URL: "https:\/\/auto-hh3d\.online"/g) ?? []).length, 2);
+  assert.doesNotMatch(content, /vars\.(?:WEB_URL|WORKER_FALLBACK_URL)|158\.180\.59\.36/);
   assert.ok(!content.includes("__PUBLIC_WORKFLOW_NAME__"));
 }
 // Backward compatibility with the old literal filename template.

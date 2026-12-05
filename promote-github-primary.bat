@@ -11,7 +11,7 @@ REM   promote-github-primary.bat --station owner/current-primary --repo companio
 setlocal DisableDelayedExpansion
 chcp 65001 >nul
 
-set "PROMOTE_HOST=ubuntu@158.180.59.36"
+set "PROMOTE_HOST=ubuntu@auto-hh3d.online"
 set "PROMOTE_SSH_KEY=%USERPROFILE%\.ssh\jarvis_oci_ed25519"
 set "PROMOTE_STATION="
 set "PROMOTE_REPO="

@@ -51,7 +51,7 @@ jobs:
     steps:
       - name: Call log sweep endpoint
         env:
-          WEB_URL: ${{ vars.WEB_URL || 'https://auto-hh3d.online' }}
+          WEB_URL: "https://auto-hh3d.online"
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           set -u

@@ -66,6 +66,14 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.280",
+    date: "2026-12-05",
+    lines: [
+      "Các kho GitHub dùng tên miền cố định auto-hh3d.online để tải và kết nối khôi lỗi.",
+      "Không còn phụ thuộc địa chỉ IP cũ khi tạo hoặc cập nhật kho.",
+    ],
+  },
+  {
     version: "1.3.279",
     date: "2026-12-03",
     lines: ["Sau mỗi lần cập nhật thành công, máy chủ tự dọn các bản cũ và giữ bản dự phòng gần nhất."],
@@ -475,15 +483,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
       "Auto Scaling chọn ngẫu nhiên kho Khôi Lỗi sẽ bật hoặc tắt khi cần thay đổi công suất.",
       "Khi đã đủ số lượng đang chạy, giữ nguyên đội hình thay vì thay đổi liên tục.",
       "Vẫn tôn trọng kho đã tắt thủ công và các lượt chạy được quản trị ưu tiên.",
-    ],
-  },
-  {
-    version: "1.3.230",
-    date: "2026-11-02",
-    lines: [
-      "Bí Cảnh Tông Môn được kiểm tra ở mọi vòng đàn, không còn bỏ qua khi nhiệm vụ ngày đã đủ lượt.",
-      "Tài khoản VIP và thường cùng nhận thưởng boss, hiến tế một lần và đánh boss mới khi được phép.",
-      "Giữ giới hạn lượt đánh của game; đang chờ triệu hồi thì trở lại kiểm tra trong vòng tiếp theo.",
     ],
   },
 ];

@@ -61,11 +61,12 @@ import {
   resolveDeployWorkerId,
   reviewDeployExit,
   reviewRestart,
-  webUrlFromWorkflow,
   workerIdFromWorkflow,
 } from "./githubKhoiloi.mts";
 import {
   WORKFLOW_TARGET_PATH,
+  WORKER_PUBLIC_URL,
+  canonicalWorkflowEndpoints,
   buildWorkflowOnlyPayload,
   gitHeadPayloadSource,
   gitBlobSha,
@@ -100,7 +101,8 @@ const arg = (name: string): string | undefined => {
   return at > -1 && value && !value.startsWith("--") ? value : undefined;
 };
 const onlyRepo = arg("repo");
-const forcedWebUrl = arg("web-url");
+const endpointsOnly = argv.includes("--endpoints-only");
+if (endpointsOnly && argv.includes("--restart")) throw new Error("Endpoint migration cannot restart workflows.");
 /**
  * `--restart`: huỷ lượt Actions đang chạy MÃ CŨ rồi phát một lượt mới, thay vì chờ tới 4 giờ.
  *
@@ -206,6 +208,7 @@ type Station = {
   workerId: string;
   pat: string;
   enabled: boolean;
+  primaryDeferred: boolean;
   purpose: "worker" | "adViewer";
 };
 
@@ -242,6 +245,7 @@ for (const row of (rawStations ?? []) as Array<Record<string, unknown>>) {
     workerId: String(row?.workerId ?? ""),
     pat: String(row?.pat ?? ""),
     enabled: row?.enabled !== false,
+    primaryDeferred: row?.primaryDeferred === true,
     purpose,
   });
 }
@@ -266,7 +270,7 @@ const targets = onlyRepo
       (s) => s.repo.toLowerCase() === onlyRepo.toLowerCase() ||
         stationSlug(s).toLowerCase() === onlyRepo.toLowerCase(),
     )
-  : stations.filter((s) => s.enabled);
+  : stations.filter((s) => !s.primaryDeferred && (endpointsOnly || s.enabled));
 
 if (targets.length === 0) {
   if (onlyRepo) {
@@ -319,7 +323,7 @@ type Reply = { status: number; body: unknown };
 
 async function callGithub(
   pat: string,
-  method: "GET" | "POST" | "PATCH",
+  method: "GET" | "POST" | "PATCH" | "PUT",
   path: string,
   payload?: Record<string, unknown>,
 ): Promise<Reply> {
@@ -362,7 +366,7 @@ async function callGithub(
 /** Gọi và ĐÒI đúng mã mong đợi — mọi thứ khác thành một câu đọc được rồi ném. */
 async function demand(
   pat: string,
-  method: "GET" | "POST" | "PATCH",
+  method: "GET" | "POST" | "PATCH" | "PUT",
   path: string,
   what: string,
   expect: readonly number[],
@@ -559,7 +563,7 @@ async function deployOne(station: Station): Promise<Outcome> {
       workflowPath,
       `đọc .github/workflows/${station.workflowFile}`,
       [200],
-    )) as { content?: unknown; encoding?: unknown };
+    )) as { content?: unknown; encoding?: unknown; sha?: unknown };
     if (typeof existing?.content !== "string" || existing.encoding !== "base64") {
       throw new RepoError(
         `Đọc được ${station.workflowFile} nhưng GitHub không trả nội dung base64 — tệp quá lớn hay là một thư mục?`,
@@ -568,6 +572,26 @@ async function deployOne(station: Station): Promise<Outcome> {
     const currentYaml = Buffer.from(existing.content, "base64").toString("utf8");
 
     const inRepoWorkerId = workerIdFromWorkflow(currentYaml);
+    if (endpointsOnly) {
+      if (station.primaryDeferred || !inRepoWorkerId || (station.workerId && inRepoWorkerId !== station.workerId)) {
+        throw new RepoError("Workflow identity is missing or does not match the registry; unchanged.");
+      }
+      const updated = canonicalWorkflowEndpoints(currentYaml);
+      if (updated === currentYaml) return { slug, state: "đã đúng bản", detail: "Canonical endpoints verified" };
+      if (dryRun) return { slug, state: "kế hoạch", detail: "Endpoint declarations only" };
+      if (typeof existing.sha !== "string") throw new RepoError("Missing content SHA; unchanged.");
+      await demand(pat, "PUT", workflowPath, "update endpoint declarations", [200], {
+        message: "fix: use stable worker domain",
+        content: Buffer.from(updated, "utf8").toString("base64"),
+        sha: existing.sha,
+        branch,
+      });
+      const verified = await demand(pat, "GET", workflowPath, "verify endpoints", [200]) as { content?: string };
+      if (!verified.content || Buffer.from(verified.content, "base64").toString("utf8") !== updated) {
+        throw new RepoError("Updated workflow could not be verified.");
+      }
+      return { slug, state: "đã đẩy", detail: "Endpoint declarations updated and verified" };
+    }
     const chosen = resolveDeployWorkerId({ fromBook: station.workerId, fromWorkflow: inRepoWorkerId });
     if (!chosen.ok) return { slug, state: "HỎNG", detail: chosen.message };
     const workerId = chosen.workerId;
@@ -584,13 +608,7 @@ async function deployOne(station: Station): Promise<Outcome> {
         ? ` ⚠ sổ ghi「${station.workerId}」còn kho đang mang「${inRepoWorkerId}」— lượt này ghi theo SỔ`
         : "";
 
-    const webUrl = forcedWebUrl ?? webUrlFromWorkflow(currentYaml);
-    if (!webUrl) {
-      throw new RepoError(
-        `Không đọc được WEB_URL trong ${station.workflowFile} của kho, mà lượt chạy cũng không truyền --web-url.\n` +
-          "  Phát hành lúc này là đổi địa chỉ khởi động của kho một cách tình cờ — dừng lại.",
-      );
-    }
+    const webUrl = WORKER_PUBLIC_URL;
 
     // 5.3 — Cây hiện có của kho. Ref → commit → tree, ba lượt gọi có tài liệu; `trees/{sha ref}`
     // thì GitHub có nhận nhưng không hứa, và một API không hứa là một API sẽ đổi.

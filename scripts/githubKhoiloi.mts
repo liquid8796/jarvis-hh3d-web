@@ -103,7 +103,8 @@ export function workerIdFromWorkflow(yaml: string): string | null {
  */
 export function webUrlFromWorkflow(yaml: string): string | null {
   const found = /vars\.WEB_URL\s*\|\|\s*'([^'\r\n]*)'/.exec(yaml);
-  const value = (found?.[1] ?? "").trim();
+  const literal = /^[ \t]*WEB_URL:[ \t]*["']?(https?:\/\/[^\s"']+)["']?[ \t]*$/m.exec(yaml);
+  const value = (literal?.[1] ?? found?.[1] ?? "").trim();
   return value.length > 0 ? value : null;
 }
 

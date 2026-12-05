@@ -292,8 +292,29 @@ export function uncommittedPayloadPaths(repoRoot) {
  * phép thay bằng biểu thức chính quy hỏng LẶNG LẼ khi hình dạng bản mẫu đổi: nó chỉ đơn giản là
  * không thay gì cả, và kho phát ra mang `WORKER_ID` của bản mẫu — tức trùng id với một kho khác.
  */
-export function renderWorkflow({ template, workerId, webUrl, workflowFile = "linh-su.yml", purpose: _purpose = "worker" }) {
-  const renderedWebUrl = webUrl;
+export const WORKER_PUBLIC_URL = "https://auto-hh3d.online";
+
+/** Migrate only endpoint declarations; preserve all other workflow bytes and reject unknown layouts. */
+export function canonicalWorkflowEndpoints(template) {
+  let workflow = template;
+  for (const key of ["WEB_URL", "WORKER_FALLBACK_URL"]) {
+    const line = new RegExp(`^([ \\t]*${key}:)[ \\t]*([^\\r\\n]+)`, "gm");
+    const matches = [...workflow.matchAll(line)];
+    if (matches.length !== 2) throw new Error(`Workflow must declare exactly two ${key} endpoints.`);
+    const supported = new RegExp(`^\\$\\{\\{\\s*vars\\.${key}\\s*\\|\\|\\s*'https?://[^'\\r\\n]+'\\s*\\}\\}$`);
+    for (const match of matches) {
+      const value = match[2].trim();
+      if (!supported.test(value) && !/^["']?https?:\/\/[^\s"'{}]+["']?$/.test(value)) {
+        throw new Error(`Unexpected ${key} declaration; refusing to overwrite it.`);
+      }
+    }
+    workflow = workflow.replace(line, (_, prefix) => `${prefix} "${WORKER_PUBLIC_URL}"`);
+  }
+  return workflow;
+}
+
+export function renderWorkflow({ template, workerId, webUrl: _webUrl = WORKER_PUBLIC_URL, workflowFile = "linh-su.yml", purpose: _purpose = "worker" }) {
+  const renderedWebUrl = WORKER_PUBLIC_URL;
   const templateDispatchTarget = "/actions/workflows/linh-su.yml/dispatches";
   const dynamicDispatchTarget = "/actions/workflows/$wf_file/dispatches";
   const renderedDispatchTarget = `/actions/workflows/${workflowFile}/dispatches`;
@@ -308,9 +329,8 @@ export function renderWorkflow({ template, workerId, webUrl, workflowFile = "lin
       throw new Error(`Workflow template must contain exactly one ${placeholder} placeholder.`);
     }
   }
-  const workflow = template
+  const workflow = canonicalWorkflowEndpoints(template)
     .replace(/^(\s*WORKER_ID:\s*).*$/m, `$1${workerId}`)
-    .replaceAll(/\$\{\{ vars\.WEB_URL \|\| '[^']*' \}\}/g, `\${{ vars.WEB_URL || '${renderedWebUrl}' }}`)
     .replaceAll(templateDispatchTarget, renderedDispatchTarget)
     .replace(PUBLIC_WORKFLOW_NAME_PLACEHOLDER, publicIdentity.workflowName)
     .replace(PUBLIC_JOB_NAME_PLACEHOLDER, publicIdentity.jobName);
@@ -321,7 +341,7 @@ export function renderWorkflow({ template, workerId, webUrl, workflowFile = "lin
         "`renderWorkflow`, đừng phát ra một kho mang id trùng máy khác.",
     );
   }
-  const renderedPrimaryEndpoint = `WEB_URL: \${{ vars.WEB_URL || '${renderedWebUrl}' }}`;
+  const renderedPrimaryEndpoint = `WEB_URL: "${renderedWebUrl}"`;
   const primaryEndpointDeclarations = workflow
     .split(/\r?\n/)
     .filter((line) => line.trim() === renderedPrimaryEndpoint);
@@ -343,15 +363,6 @@ export function renderWorkflow({ template, workerId, webUrl, workflowFile = "lin
     !workflow.includes(`name: "${publicIdentity.jobName}"`)
   ) {
     throw new Error("Workflow public display identity was not rendered exactly once.");
-  }
-  const fallbackDeclarations = workflow.match(
-    /^\s*WORKER_FALLBACK_URL:\s*\$\{\{\s*vars\.WORKER_FALLBACK_URL\s*\|\|\s*'https:\/\/[^']+'\s*\}\}\s*$/gm,
-  ) ?? [];
-  if (fallbackDeclarations.length !== 2) {
-    throw new Error(
-      "Workflow phải có đúng hai WORKER_FALLBACK_URL HTTPS đáng tin: một cho lượt tải runtime " +
-        "và một cho tiến trình khôi lỗi. Thiếu một cổng sẽ khiến endpoint chính chết mà ca không tự hồi phục.",
-    );
   }
   return workflow;
 }

@@ -14,7 +14,7 @@ try {
     workerId,
     workflowFile,
     purpose,
-    webUrl: "https://158.180.59.36.sslip.io",
+    webUrl: "https://auto-hh3d.online",
   });
   for (const [relative, bytes] of files) {
     const target = path.resolve(directory, relative);

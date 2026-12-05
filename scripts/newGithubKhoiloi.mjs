@@ -123,35 +123,7 @@ if (!token) {
   process.exit(1);
 }
 
-// Worker hỏi việc mỗi 5 giây: đi qua Vercel là tự đốt hạn Edge Requests. Backend trực tiếp là
-// cổng khởi động chuẩn; workflow còn nướng một proxy khác làm WORKER_FALLBACK_URL.
-const DEFAULT_WEB_URL = "https://158.180.59.36.sslip.io";
-
-/**
- * `.env` KHÔNG phải nguồn đáng tin cho `WEB_URL`, và đây là một bẫy đã bắt được ngay lượt chạy
- * khô đầu tiên: biến ấy nằm trong nhóm「sensitive」của Vercel, nên `vercel env pull` trả về đúng
- * chuỗi `"[SENSITIVE]"` chứ không trả giá trị. Nướng chuỗi ấy vào workflow của kho mới là phát
- * ra một khôi lỗi gọi về một địa chỉ không tồn tại — và nó sẽ hỏng lặng lẽ, ở một kho khác, sau
- * khi mọi bước ở đây đều báo xanh.
- *
- * Nên phép kiểm là「có phải một URL http(s) thật không」, không phải「có rỗng không」.
- */
-function resolveWebUrl(raw) {
-  if (!raw) return DEFAULT_WEB_URL;
-  try {
-    const parsed = new URL(raw);
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") throw new Error("sai giao thức");
-    return raw.replace(/\/$/, "");
-  } catch {
-    console.warn(
-      `WEB_URL trong .env không phải URL dùng được (${JSON.stringify(raw)}) — dùng ${DEFAULT_WEB_URL}.\n` +
-        "  Biến này bị Vercel che nên `env pull` trả về [SENSITIVE]; truyền --web-url nếu cần địa chỉ khác.",
-    );
-    return DEFAULT_WEB_URL;
-  }
-}
-
-const webUrl = resolveWebUrl(arg("web-url", process.env.WEB_URL));
+const webUrl = "https://auto-hh3d.online";
 
 /**
  * Chạy một lệnh và trả stdout. KHÔNG shell — và đây là một chỗ đã hỏng thật, 13/08/2026.

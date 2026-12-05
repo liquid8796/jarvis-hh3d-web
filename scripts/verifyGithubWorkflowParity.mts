@@ -51,7 +51,7 @@ const expected = buildWorkflowOnlyPayload({
   source: filesystemPayloadSource(repoRoot),
   workerId,
   workflowFile,
-  webUrl: "https://158.180.59.36.sslip.io",
+  webUrl: "https://auto-hh3d.online",
 });
 assert.deepEqual([...expected.keys()], [target]);
 
@@ -64,6 +64,8 @@ try {
   });
   const staged = readFileSync(path.join(output, target));
   assert.deepEqual(staged, expected.get(target));
+  assert.equal((staged.toString("utf8").match(/WEB_URL: "https:\/\/auto-hh3d\.online"/g) ?? []).length, 2);
+  assert.doesNotMatch(staged.toString("utf8"), /vars\.(?:WEB_URL|WORKER_FALLBACK_URL)|158\.180\.59\.36/);
 } finally {
   const resolved = realpathSync(output);
   assert.equal(path.dirname(resolved), realpathSync(tmpdir()));

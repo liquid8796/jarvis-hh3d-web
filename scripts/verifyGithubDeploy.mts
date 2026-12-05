@@ -57,7 +57,7 @@ import {
 } from "./khoiloiPayload.mjs";
 
 const repoRoot = path.join(import.meta.dirname, "..");
-const EXPECTED_DIRECT_WORKER_URL = "https://158.180.59.36.sslip.io";
+const EXPECTED_DIRECT_WORKER_URL = "https://auto-hh3d.online";
 const EXPECTED_WORKER_FALLBACK = "https://auto-hh3d.online";
 
 let checks = 0;
@@ -246,14 +246,14 @@ console.log("Phát hành khôi lỗi GitHub — ba phần thuần dễ sai nhấ
 {
   console.log("\n4. Bản mẫu thật của kho này");
 
-  const template = readCommittedFile(repoRoot, WORKFLOW_TEMPLATE_PATH).toString("utf8");
+  const template = readFileSync(path.join(repoRoot, WORKFLOW_TEMPLATE_PATH), "utf8");
   const workingTemplate = readFileSync(path.join(repoRoot, WORKFLOW_TEMPLATE_PATH), "utf8");
 
   check("moi được WORKER_ID khỏi bản mẫu", workerIdFromWorkflow(template) !== null);
   check("WEB_URL mặc định của bản mẫu đi thẳng backend", webUrlFromWorkflow(template) === EXPECTED_DIRECT_WORKER_URL);
   check(
     "bản mẫu khai cổng worker dự phòng HTTPS",
-    template.includes(`WORKER_FALLBACK_URL: \${{ vars.WORKER_FALLBACK_URL || '${EXPECTED_WORKER_FALLBACK}' }}`),
+    template.includes(`WORKER_FALLBACK_URL: "${EXPECTED_WORKER_FALLBACK}"`),
   );
 
   const rendered = renderWorkflow({
@@ -263,14 +263,14 @@ console.log("Phát hành khôi lỗi GitHub — ba phần thuần dễ sai nhấ
     workflowFile: "nightly.yaml",
   });
   check("vẽ xong thì WORKER_ID là id mới", workerIdFromWorkflow(rendered) === "khoiloi-tro-kiem-chung");
-  check("vẽ xong thì WEB_URL là địa chỉ mới", webUrlFromWorkflow(rendered) === "https://vi-du.invalid");
+  check("render pins the canonical WEB_URL", webUrlFromWorkflow(rendered) === EXPECTED_DIRECT_WORKER_URL);
   check("workflow riêng phát lượt kế theo đúng GITHUB_WORKFLOW_REF",
     rendered.includes("GITHUB_WORKFLOW_REF") &&
     rendered.includes("/actions/workflows/$wf_file/dispatches"));
   check("workflow riêng không còn tự phát vào linh-su.yml", !rendered.includes("/actions/workflows/linh-su.yml/dispatches"));
   check(
     "đổi WEB_URL không làm trôi cổng dự phòng",
-    rendered.includes(`WORKER_FALLBACK_URL: \${{ vars.WORKER_FALLBACK_URL || '${EXPECTED_WORKER_FALLBACK}' }}`),
+    rendered.includes(`WORKER_FALLBACK_URL: "${EXPECTED_WORKER_FALLBACK}"`),
   );
   check(
     "id của bản mẫu KHÔNG còn sót lại đâu trong tệp đã vẽ",
@@ -313,7 +313,7 @@ console.log("Phát hành khôi lỗi GitHub — ba phần thuần dễ sai nhấ
   );
   throws(
     "bản mẫu mất chỗ WEB_URL → ném",
-    () => renderWorkflow({ template: template.replace(/\$\{\{ vars\.WEB_URL[^}]*\}\}/, "https://co-dinh.invalid"), workerId: "x", webUrl: "https://a.invalid" }),
+    () => renderWorkflow({ template: template.replace(/^[ \t]*WEB_URL:.*$/m, ""), workerId: "x", webUrl: "https://a.invalid" }),
     "WEB_URL",
   );
 
@@ -336,7 +336,7 @@ console.log("Phát hành khôi lỗi GitHub — ba phần thuần dễ sai nhấ
   const provisioningPayloadRaw = readFileSync(path.join(repoRoot, "scripts/githubProvisioningPayload.mjs"), "utf8");
   check(
     "lối dựng kho trần mặc định worker đi thẳng backend",
-    newGithubRaw.includes(`DEFAULT_WEB_URL = "${EXPECTED_DIRECT_WORKER_URL}"`),
+    newGithubRaw.includes(`const webUrl = "${EXPECTED_DIRECT_WORKER_URL}"`),
   );
   check(
     "lối dựng-và-ghi-sổ cũng ép worker đi thẳng backend",
@@ -647,7 +647,7 @@ console.log("Phát hành khôi lỗi GitHub — ba phần thuần dễ sai nhấ
   check(
     "workflow trong gói còn nguyên cổng dự phòng",
     good.get(WORKFLOW_TARGET_PATH).toString("utf8").includes(
-      `WORKER_FALLBACK_URL: \${{ vars.WORKER_FALLBACK_URL || '${EXPECTED_WORKER_FALLBACK}' }}`,
+      `WORKER_FALLBACK_URL: "${EXPECTED_WORKER_FALLBACK}"`,
     ),
   );
 

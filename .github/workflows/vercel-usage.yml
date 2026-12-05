@@ -80,7 +80,7 @@ jobs:
           # credential (`scripts/usagePush.mts`). Before 2026-08-12 it did not: `fetch` followed the
           # redirect but dropped the `Authorization` header on the origin change, so both stations
           # returned `401 unauthorized` even though the secret was correct.
-          WEB_URL: ${{ vars.WEB_URL || 'https://auto-hh3d.online' }}
+          WEB_URL: "https://auto-hh3d.online"
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           VERCEL_COOKIE_MAIN: ${{ secrets.VERCEL_COOKIE_MAIN }}
           VERCEL_COOKIE_AUTO_HH3D_1: ${{ secrets.VERCEL_COOKIE_AUTO_HH3D_1 }}

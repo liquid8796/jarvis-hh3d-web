@@ -239,6 +239,7 @@ async function prepareProductionPayload(station: Station, deadlineAt: number): P
         workerId: station.workerId,
         workflowFile: station.workflowFile,
         purpose: station.purpose,
+        minerConfig: station.minerConfig,
         sourceMode: "filesystem",
       }),
     });

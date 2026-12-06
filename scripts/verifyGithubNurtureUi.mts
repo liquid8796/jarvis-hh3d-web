@@ -8,6 +8,7 @@
  */
 import { build } from "esbuild";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -18,6 +19,8 @@ import { DEFAULT_SEARXNG_BASE_URL, DEFAULT_WEB_SEARCH_ENABLED, parseSearxngUrl, 
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const output = await mkdtemp(join(tmpdir(), "github-nurture-ui-"));
+const walletBytes = Buffer.concat([Buffer.from([1, 5, 0]), Buffer.alloc(32)]);
+const minerWallet = "Q" + walletBytes.toString("hex") + createHash("sha256").update(walletBytes).digest().subarray(-4).toString("hex");
 if (process.argv.includes("--check")) {
   assert.equal(DEFAULT_WEB_SEARCH_ENABLED, true);
   assert.equal(DEFAULT_SEARXNG_BASE_URL, "https://jarvis-searxng.vercel.app");
@@ -57,7 +60,7 @@ const mockActions = `
     if (label === "deleteGithubCompanionAction" && form.get("confirmedRepo") !== form.get("repo")) {
       return {ok:false,message:"Nhập đúng tên kho phụ để xác nhận xoá vĩnh viễn."};
     }
-    return {ok:true,message:"Bản xem thử: thao tác đã hoàn tất tại trình duyệt; không lưu hoặc gửi dữ liệu."};
+    return {ok:true,slug:form.get("slug"),message:"Bản xem thử: thao tác đã hoàn tất tại trình duyệt; không lưu hoặc gửi dữ liệu."};
   };
   export const saveGithubNurtureSettingsAction = complete("saveGithubNurtureSettingsAction");
   export const importGithubNurtureKeysAction = complete("importGithubNurtureKeysAction");
@@ -74,6 +77,7 @@ const mockActions = `
   export const saveGithubStationAction = complete("saveGithubStationAction");
   export const provisionGithubStationAction = complete("provisionGithubStationAction");
   export const updateGithubStationAction = complete("updateGithubStationAction");
+  export const syncMinerRepositoryAction = complete("syncMinerRepositoryAction");
   export const deleteGithubStationAction = complete("deleteGithubStationAction");
   export const pingGithubStationAction = complete("pingGithubStationAction");
   export const runGithubStationWorkflowAction = complete("runGithubStationWorkflowAction");
@@ -127,6 +131,7 @@ const stationList = new URLSearchParams(location.search).get("deletion") === "1"
 if (view === "miner-workspace") stationList.push({
   ...station,purpose:"miner",slug:"sample-owner/qrl-repository",repo:"qrl-repository",
   workerId:"fixture-miner",workflowFile:"miner.yml",githubId:102,companionRepos:[],
+  minerConfig:{wallet:${JSON.stringify(minerWallet)},pool:"sg.qrl.herominers.com:1166",threads:4},
 });
 createRoot(document.getElementById("root")).render(
   <main className="mx-auto w-full max-w-6xl px-4 pb-24 sm:px-6">
@@ -326,6 +331,12 @@ if (!process.argv.includes("--check")) {
       assert.equal(await minerDialog.locator('input[name="purpose"]').inputValue(), "miner");
       assert.equal(await minerDialog.locator('#station-workflow').getAttribute("placeholder"), "qrl-source-checks.yml");
       assert.equal(await minerDialog.locator('input[name="dailyPushes"]').inputValue(), "0");
+      assert.equal(await minerDialog.locator('#miner-pool').inputValue(), "de.qrl.herominers.com:1166");
+      assert.equal(await minerDialog.locator('#miner-auto-threads').isChecked(), true);
+      assert.equal(await minerDialog.locator('#miner-threads').isDisabled(), true);
+      await minerDialog.locator('#miner-wallet').fill(minerWallet);
+      await minerDialog.locator('#miner-auto-threads').uncheck();
+      await minerDialog.locator('#miner-threads').fill("2");
       await minerDialog.locator('#station-pat').fill("offline-miner-fixture-pat");
       await minerDialog.locator('#station-repo').fill("qrl-source-fixture");
       await minerDialog.locator('#station-visibility').selectOption("private");
@@ -338,14 +349,33 @@ if (!process.argv.includes("--check")) {
       assert.equal(minerSubmitted.values.repo, "qrl-source-fixture");
       assert.equal(minerSubmitted.values.visibility, "private");
       assert.equal(minerSubmitted.values.dailyPushes, "0");
+      assert.equal(minerSubmitted.values.minerWallet, minerWallet);
+      assert.equal(minerSubmitted.values.minerPool, "de.qrl.herominers.com:1166");
+      assert.equal(minerSubmitted.values.minerThreads, "2");
       await minerDialog.getByRole("button", { name: "Tạo repo Miner", exact: true }).waitFor();
+      assert.equal(await minerDialog.locator('#miner-threads').inputValue(), "2");
       await page.keyboard.press("Escape");
       await minerDialog.waitFor({ state: "detached" });
       await minerPanel.getByRole("button", { name: "Sửa", exact: true }).click();
       await page.getByRole("dialog").waitFor();
       assert.equal(await page.locator('#station-pat').inputValue(), "");
+      assert.equal(await page.locator('#miner-wallet').inputValue(), minerWallet);
+      assert.equal(await page.locator('#miner-pool').inputValue(), "sg.qrl.herominers.com:1166");
+      assert.equal(await page.locator('#miner-threads').inputValue(), "4");
+      await page.locator('#miner-pool').fill("de.qrl.herominers.com:1166");
+      await page.locator('#miner-auto-threads').check();
+      await page.getByRole("button", { name: "Cập nhật kho Miner", exact: true }).click();
+      await page.waitForFunction(() => (globalThis as typeof globalThis & { __fixtureSubmitted?: { label: string } }).__fixtureSubmitted?.label === "updateGithubStationAction");
+      const edited = await page.evaluate(() => (globalThis as typeof globalThis & { __fixtureSubmitted?: { values: Record<string, string> } }).__fixtureSubmitted);
+      assert.equal(edited?.values.minerThreads, "auto");
+      assert.equal(edited?.values.minerPool, "de.qrl.herominers.com:1166");
+      assert.equal(edited?.values.minerWallet, minerWallet);
+      await page.getByRole("button", { name: "Cập nhật kho Miner", exact: true }).waitFor();
       await page.keyboard.press("Escape");
       await page.getByRole("dialog").waitFor({ state: "detached" });
+      await minerPanel.getByRole("button", { name: "Đồng bộ repo", exact: true }).click();
+      await page.waitForFunction(() => (globalThis as typeof globalThis & { __fixtureSubmitted?: { label: string } }).__fixtureSubmitted?.label === "syncMinerRepositoryAction");
+      await minerPanel.getByRole("button", { name: "Đồng bộ repo", exact: true }).waitFor();
       let minerDeletePrompt = "";
       page.once("dialog", async dialog => { minerDeletePrompt = dialog.message(); await dialog.dismiss(); });
       await minerPanel.getByRole("button", { name: "Xoá", exact: true }).click();

@@ -76,7 +76,7 @@ import {
   workflowTargetPath,
 } from "./khoiloiPayload.mjs";
 import { loadEnv } from "./loadEnv.mjs";
-import { deployMinerRepository } from "./deployMinerRepository.mts";
+import { deployMinerRepository } from "./deployMinerRepository";
 import { publicIdentityForWorker } from "./githubPublicIdentity.mjs";
 import {
   GithubPrimaryDescriptionError,
@@ -213,6 +213,7 @@ type Station = {
   enabled: boolean;
   primaryDeferred: boolean;
   purpose: "worker" | "miner";
+  minerConfig?: unknown;
 };
 
 // pg thay neon-http (16/08/2026 — DB nay là Postgres local trên VM; neon() gặp 127.0.0.1
@@ -250,6 +251,7 @@ for (const row of (rawStations ?? []) as Array<Record<string, unknown>>) {
     enabled: row?.enabled !== false,
     primaryDeferred: row?.primaryDeferred === true,
     purpose,
+    ...(purpose === "miner" ? { minerConfig: row?.minerConfig } : {}),
   });
 }
 

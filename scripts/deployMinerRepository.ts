@@ -10,14 +10,14 @@ const DESCRIPTION = "Standalone QRL miner source with configuration-only CI chec
 
 /** Publish source and bounded software checks; never dispatch or run a miner. */
 export async function deployMinerRepository(input: {
-  station: { owner: string; repo: string; workerId: string; workflowFile: string };
+  station: { owner: string; repo: string; workerId: string; workflowFile: string; minerConfig?: unknown };
   branch: string; source: { read: (name: string) => Buffer }; request: MinerRepositoryTransport;
   dryRun?: boolean; aboutOnly?: boolean; beforeDescription?: string | null;
 }): Promise<{ state: "đã đẩy" | "đã cập nhật" | "đã đúng bản" | "kế hoạch"; detail: string }> {
   const { station, request, source, branch } = input;
   if (!/^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(branch) || branch.includes("..")) throw new Error("Invalid miner repository branch.");
   const base = "/repos/" + encodeURIComponent(station.owner) + "/" + encodeURIComponent(station.repo);
-  const files = buildMinerPayload({ source, workerId: station.workerId, workflowFile: station.workflowFile }) as Map<string, Buffer>;
+  const files = buildMinerPayload({ source, workerId: station.workerId, workflowFile: station.workflowFile, minerConfig: station.minerConfig ?? {} }) as Map<string, Buffer>;
   const workflow = ".github/workflows/" + station.workflowFile;
   if ([...files.keys()].some(name => !name.startsWith(MINER_PREFIX) && name !== workflow)) throw new Error("Miner payload escaped its managed paths.");
   const descriptionChanged = input.beforeDescription !== DESCRIPTION;

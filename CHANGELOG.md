@@ -9,6 +9,13 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.283 — Miner wallet, pool and CPU configuration (06/12/2026)
+
+- Add per-repository payout wallet, pool (default de.qrl.herominers.com:1166), and automatic or fixed CPU threads to Miner creation/editing. Validate QRL checksums, host/port syntax and 1–256 thread values before mutations; preserve legacy registrations and existing Worker forms.
+- Persist the configuration through deferred creation, promotion and normal repository deployment. Generate qrl-miner/settings.json and load it in the standalone launcher, with nonempty local environment values taking precedence.
+- Publish saved edits under the repository lease with identity checks, non-force commits and newer-edit protection. Retain desired settings on publication failure, expose an explicit retry, and detect repository/configuration mismatches during health checks. Applying changes on the mining host requires pulling source and restarting its miner.
+- Verify create/edit/retry behavior, responsive form defaults and prefill, runtime defaults/overrides, staging, validation failures, repository identity, concurrent edits and existing Worker behavior. GitHub CI continues to run software checks only.
+
 ## 1.3.282 — Miner repository creation and standalone QRL runtime (06/12/2026)
 
 - Add the complete Miner repository form, public/private choice, deferred creation, independent page size, editing, account-wide delete confirmation, repository checks and links to runtime instructions. Preserve cross-kind account fingerprints and existing worker behavior.

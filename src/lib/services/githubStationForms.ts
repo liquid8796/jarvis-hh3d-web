@@ -1,6 +1,9 @@
 import type { AppSettings } from "./settings";
 import type { GithubProvisionBudget, GithubProvisionResult } from "./githubProvisioning";
 import type { GithubProvisionInput } from "../validation/githubProvisioning";
+import type { MinerRepoConfig } from "../validation/githubStations";
+import { DEFAULT_MINER_CONFIG } from "../../../scripts/minerSettings.mjs";
+import { validatedMinerSettings } from "./minerValidation";
 import { DEFAULT_WORKFLOW_FILE, MAX_DAILY_PUSHES, MIN_DAILY_PUSHES, normalizeStationPurpose, reviewStationIdentity, stationSlug } from "../validation/githubStations";
 
 export type GithubStationFormResult = {
@@ -19,7 +22,7 @@ export type GithubStationFormDependencies = {
   provision: (input: GithubProvisionInput) => Promise<GithubProvisionResult>;
   activateDeferred?: (
     station: AppSettings["githubStations"][number],
-    options: { pat?: string; dailyPushes?: number; visibility?: "public" | "private" },
+    options: { pat?: string; dailyPushes?: number; visibility?: "public" | "private"; minerConfig?: MinerRepoConfig },
   ) => Promise<GithubProvisionResult>;
   getSettings: () => Promise<AppSettings>;
   mutate: (change: (settings: AppSettings) => void) => Promise<void>;
@@ -27,6 +30,7 @@ export type GithubStationFormDependencies = {
   encrypt: (pat: string) => string;
   isEncrypted: (pat: string) => boolean;
   ping: (slug: string) => Promise<{ ok: boolean }>;
+  publishMiner?: (slug: string) => Promise<{ ok: boolean; message: string }>;
   invalidate: (slug?: string) => void;
 };
 
@@ -40,6 +44,14 @@ function safeSlug(value: string | undefined): string | undefined {
 function redact(message: string, pat: string): string {
   return (pat ? message.split(pat).join("[PAT đã ẩn]") : message)
     .replace(/(?:gh[pousr]_[A-Za-z0-9_]+|github_pat_[A-Za-z0-9_]+)/g, "[PAT đã ẩn]");
+}
+
+function minerFields(form: FormData, fallback: MinerRepoConfig = { ...DEFAULT_MINER_CONFIG }): MinerRepoConfig {
+  return validatedMinerSettings({
+    wallet: form.has("minerWallet") ? read(form, "minerWallet") : fallback.wallet,
+    pool: form.has("minerPool") ? read(form, "minerPool") : fallback.pool,
+    threads: form.has("minerThreads") ? read(form, "minerThreads") : fallback.threads,
+  });
 }
 
 export function createGithubStationFormHandlers(deps: GithubStationFormDependencies) {
@@ -56,6 +68,11 @@ export function createGithubStationFormHandlers(deps: GithubStationFormDependenc
     const pat = read(form, "pat");
     const purpose = read(form, "purpose").trim() || "worker";
     if (!["worker", "miner", "adViewer"].includes(purpose)) return { ok: false, message: "Loại kho phải là Worker hoặc Miner.", warnings: [] };
+    let minerConfig: MinerRepoConfig | undefined;
+    if (normalizeStationPurpose(purpose) === "miner") {
+      try { minerConfig = minerFields(form); }
+      catch (error) { return { ok: false, stage: "preflight", failureCode: "invalid_input", message: error instanceof Error ? error.message : "Cấu hình Miner không hợp lệ.", warnings: [] }; }
+    }
     try {
       // No owner, workerId, enabled, or companion fields cross the create boundary.
       const result = await deps.provision({
@@ -66,6 +83,7 @@ export function createGithubStationFormHandlers(deps: GithubStationFormDependenc
         visibility: read(form, "visibility"),
         deferPrimary: read(form, "deferPrimary") === "on",
         purpose: normalizeStationPurpose(purpose),
+        ...(minerConfig ? { minerConfig } : {}),
       });
       const slug = safeSlug(result.slug);
       const response = {
@@ -92,6 +110,11 @@ export function createGithubStationFormHandlers(deps: GithubStationFormDependenc
     const existing = settings.githubStations.find((station) => stationSlug(station) === submittedSlug);
     if (!existing) return { ok: false, slug: submittedSlug, message: "Kho chưa có trong sổ hoặc vừa bị xoá. Dùng form Tạo kho GitHub mới để tạo repo và workflow." };
     const slug = stationSlug(existing);
+    let minerConfig: MinerRepoConfig | undefined;
+    if (existing.purpose === "miner" && ["minerWallet", "minerPool", "minerThreads"].some(field => form.has(field))) {
+      try { minerConfig = minerFields(form, existing.minerConfig ?? { ...DEFAULT_MINER_CONFIG }); }
+      catch (error) { return { ok: false, slug, message: error instanceof Error ? error.message : "Cấu hình Miner không hợp lệ." }; }
+    }
     const pat = read(form, "pat");
     if (pat && /\s/.test(pat)) return { ok: false, slug, message: "PAT có khoảng trắng. Chép lại token, không kèm dấu xuống dòng." };
     let dailyPushes: number | undefined;
@@ -115,7 +138,7 @@ export function createGithubStationFormHandlers(deps: GithubStationFormDependenc
     if (existing.primaryDeferred && !deferPrimary) {
       if (!deps.activateDeferred) return { ok: false, slug, message: "Máy chủ chưa hỗ trợ mở repo chính cho station đang tạm hoãn." };
       try {
-        const result = await deps.activateDeferred(existing, { pat: pat || undefined, dailyPushes, visibility });
+        const result = await deps.activateDeferred(existing, { pat: pat || undefined, dailyPushes, visibility, minerConfig });
         const response = {
           ...result,
           slug: safeSlug(result.slug) ?? slug,
@@ -158,6 +181,7 @@ export function createGithubStationFormHandlers(deps: GithubStationFormDependenc
       await deps.mutate((currentSettings) => {
         const current = currentSettings.githubStations.find((station) => stationSlug(station) === slug);
         if (!current || reviewEditable(current)) throw Error("changed");
+        if (minerConfig && current.purpose !== "miner") throw Error("changed kind");
         if (!encryptedPat && !deps.isEncrypted(current.pat)) throw Error("invalid stored PAT");
         const nextWorkerId = current.provisionedBy === "jarvis" ? current.workerId : workerId ?? current.workerId;
         if (workerId !== undefined && nextWorkerId && nextWorkerId !== current.workerId && currentSettings.githubStations.some((station) => stationSlug(station) !== slug && station.workerId.toLowerCase() === nextWorkerId.toLowerCase())) throw Error("duplicate worker ID");
@@ -170,11 +194,27 @@ export function createGithubStationFormHandlers(deps: GithubStationFormDependenc
           enabled: hasEnabled ? enabled : current.enabled,
           primaryVisibility: current.primaryDeferred ? visibility : current.primaryVisibility,
           dailyPushes: dailyPushes ?? current.dailyPushes,
+          ...(minerConfig ? { minerConfig } : {}),
         };
         currentSettings.githubStations = currentSettings.githubStations.map((station) => stationSlug(station) === slug ? updated : station);
       });
     } catch { return { ok: false, slug, message: "Không lưu được: sổ vừa thay đổi, WORKER_ID bị trùng, PAT đang lưu không hợp lệ, hoặc máy chủ chưa ghi được dữ liệu. Tải lại trang rồi thử lại." }; }
     const warnings: string[] = [];
+    if (minerConfig) {
+      if (!deferPrimary) {
+        try {
+          const published = await deps.publishMiner?.(slug);
+          if (!published?.ok) warnings.push(published?.message || "Cấu hình đã lưu; hãy dùng Đồng bộ repo để cập nhật repo.");
+        } catch { warnings.push("Cấu hình đã lưu nhưng chưa đồng bộ được repo; dùng Đồng bộ repo để thử lại."); }
+      }
+      invalidate(slug);
+      return {
+        ok: true, slug, warnings,
+        message: deferPrimary ? "Đã lưu cấu hình Miner giữ chỗ; cấu hình sẽ được đưa vào repo khi tạo."
+          : warnings.length ? "Đã lưu cấu hình Miner; repo còn chờ đồng bộ."
+          : "Đã lưu và đồng bộ cấu hình Miner vào repo. Trên máy/VPS, pull mã và khởi động lại miner để áp dụng.",
+      };
+    }
     try { if (!(await deps.ping(slug)).ok) warnings.push("Đã lưu cấu hình nhưng chưa xác minh được trạng thái workflow. Kiểm tra trang chi tiết."); }
     catch { warnings.push("Đã lưu cấu hình nhưng lượt kiểm tra workflow bị gián đoạn. Kiểm tra trang chi tiết."); }
     invalidate(slug);

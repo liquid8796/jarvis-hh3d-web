@@ -770,6 +770,8 @@ nhầm thành hướng dẫn.
 
 Gia chủ mở Kho GitHub → Miner → Tạo kho mới. Form hỗ trợ PAT, tên repo tự nhập hoặc tên qrl-miner tự động, Public/Private, giữ chỗ repo, sửa cấu hình đăng ký, phân trang và xóa theo cùng quy tắc tài khoản của kho Worker. Lịch Repository Visibility hiện có áp dụng cho cả hai loại.
 
+Form tạo/sửa Miner có ví QRL nhận thưởng, pool mặc định `de.qrl.herominers.com:1166` và CPU tự động theo quota hoặc 1–256 luồng cố định. Ví được kiểm tra checksum; có thể để trống nếu cấu hình riêng trên máy chạy. Mỗi kho lưu cấu hình riêng và ghi vào `qrl-miner/settings.json` trong repo. Khi sửa, hệ thống lưu rồi đồng bộ repo; nếu GitHub tạm lỗi, dùng **Đồng bộ repo** để thử lại. Cấu hình có thể được đọc công khai khi repo Public; chỉ nhập địa chỉ ví công khai.
+
 Repo Miner chứa bộ chạy trong thư mục qrl-miner cùng workflow QRL source checks. Workflow chỉ kiểm tra cú pháp và chạy kiểm thử cấu hình; không tải hoặc chạy XMRig. Các nút Kiểm thử mã, Bật CI và Tắt CI chỉ quản lý bước kiểm thử. Miner không tham gia Auto Scaling HH3D và không nhận WORKER_TOKEN của HH3D.
 
 Để đào, dùng máy/VPS độc lập cho phép mining, có Node.js 22 trở lên và khoảng 2,3 GiB RAM cho RandomX fast mode. Sau khi clone repo:
@@ -777,7 +779,7 @@ Repo Miner chứa bộ chạy trong thư mục qrl-miner cùng workflow QRL sour
     cd qrl-miner
     cp .env.example .env
 
-Điền địa chỉ ví QRL công khai, pool và giới hạn CPU trong .env; không dùng khóa riêng hoặc seed. Bộ chạy tự giới hạn số luồng theo quota CPU của máy/container. Mặc định dùng de.qrl.herominers.com:1166, TLS và chế độ pool.
+Các giá trị trong `settings.json` được dùng mặc định; giá trị không trống trong `.env` hoặc môi trường chạy được ưu tiên. Sau khi đổi cấu hình trên web, pull mã và khởi động lại miner để áp dụng. Bộ chạy kiểm tra số luồng theo quota CPU của máy/container. Mặc định dùng de.qrl.herominers.com:1166, TLS và chế độ pool.
 
     node miner.mjs --print-config
     node miner.mjs

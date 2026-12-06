@@ -6,7 +6,7 @@ import { buildWorkflowOnlyPayload, filesystemPayloadSource, gitHeadPayloadSource
 const chunks = [];
 for await (const chunk of process.stdin) chunks.push(chunk);
 try {
-  const { root, directory, workerId, workflowFile, purpose, sourceMode = "filesystem" } = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  const { root, directory, workerId, workflowFile, purpose, minerConfig, sourceMode = "filesystem" } = JSON.parse(Buffer.concat(chunks).toString("utf8"));
   const source = sourceMode === "git-head" ? gitHeadPayloadSource(root) : sourceMode === "filesystem" ? filesystemPayloadSource(root) : null;
   if (!source) throw Error("unknown payload source");
   const files = buildWorkflowOnlyPayload({
@@ -14,6 +14,7 @@ try {
     workerId,
     workflowFile,
     purpose,
+    minerConfig,
     webUrl: "https://auto-hh3d.online",
   });
   for (const [relative, bytes] of files) {

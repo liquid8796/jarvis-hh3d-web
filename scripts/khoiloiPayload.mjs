@@ -390,8 +390,9 @@ export function buildWorkflowOnlyPayload({
   webUrl = WORKER_PUBLIC_URL,
   workflowFile = "linh-su.yml",
   purpose = "worker",
+  minerConfig = {},
 }) {
-  if (isMinerPurpose(purpose)) return buildMinerPayload({ source, workerId, workflowFile });
+  if (isMinerPurpose(purpose)) return buildMinerPayload({ source, workerId, workflowFile, minerConfig });
   const templatePath = WORKFLOW_TEMPLATE_PATH;
   const template = source.read(templatePath).toString("utf8");
   return new Map([

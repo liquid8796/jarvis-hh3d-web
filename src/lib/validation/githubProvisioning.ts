@@ -5,6 +5,8 @@ import {
   MIN_DAILY_PUSHES,
   MINER_WORKFLOW_FILE,
   normalizeStationPurpose,
+  normalizeMinerSettings,
+  type MinerRepoConfig,
   reviewStationIdentity,
 } from "./githubStations";
 
@@ -14,6 +16,7 @@ export type GithubProvisionInput = {
   workflowFile?: string;
   dailyPushes?: string | number;
   purpose?: "worker" | "miner" | "adViewer";
+  minerConfig?: MinerRepoConfig;
   /** Visibility of the primary GitHub repository. Defaults to public for backward compatibility. */
   visibility?: GithubRepoVisibility | string;
   /** Chỉ đăng ký tài khoản + nuôi repo phụ; repo chính/workflow chờ user mở lại sau. */
@@ -34,6 +37,7 @@ export type NormalizedGithubProvisionInput = {
   /** Filled after the owner and repository name are known. */
   workerId: string;
   purpose?: "worker" | "miner";
+  minerConfig?: MinerRepoConfig;
   generatedRepo: boolean;
   visibility: GithubRepoVisibility;
   deferPrimary: boolean;
@@ -98,6 +102,7 @@ export function normalizeGithubProvisionInput(
     dailyPushes: purpose === "miner" ? 0 : normalizedDailyPushes(input.dailyPushes),
     workerId: input.workerId?.trim() ?? "",
     purpose,
+    ...(purpose === "miner" ? { minerConfig: normalizeMinerSettings(input.minerConfig) } : {}),
     generatedRepo,
     visibility: normalizeGithubRepoVisibility(input.visibility),
     deferPrimary: input.deferPrimary === true,

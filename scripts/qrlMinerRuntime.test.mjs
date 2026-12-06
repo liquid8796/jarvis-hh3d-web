@@ -4,6 +4,7 @@ import { mkdtemp, realpath, rm } from "node:fs/promises";
 import { dirname, basename, join } from "node:path";
 import { tmpdir } from "node:os";
 import test from "node:test";
+import { DEFAULT_MINER_POOL, minerSettingsEnvironment, normalizeMinerSettings } from "./minerSettings.mjs";
 import {
   assertStandaloneMining, buildXmrigConfig, ensureXmrig, minerCpuLimit,
   readMinerConfig, runMinerCli, validQrlWallet, verifyXmrigArchive,
@@ -13,6 +14,24 @@ import {
 const bytes = Buffer.concat([Buffer.from([1, 5, 0]), Buffer.alloc(32)]);
 const wallet = "Q" + bytes.toString("hex") + createHash("sha256").update(bytes).digest().subarray(-4).toString("hex");
 const environment = { QRL_WALLET: wallet };
+
+test("saved form settings feed the runtime and nonempty environment values override them", () => {
+  assert.deepEqual(normalizeMinerSettings(), { wallet: "", pool: DEFAULT_MINER_POOL, threads: "auto" });
+  const saved = normalizeMinerSettings({ wallet: " " + wallet + " ", pool: "sg.qrl.herominers.com:1166", threads: "2" });
+  assert.equal(saved.threads, 2);
+  const env = minerSettingsEnvironment(saved, { QRL_POOL: "", QRL_THREADS: "  ", OTHER: "preserved" });
+  const config = buildXmrigConfig(readMinerConfig(env, { cpuLimit: 4, workerId: "fixture" }));
+  assert.equal(config.pools[0].url, saved.pool);
+  assert.equal(config.pools[0].user, wallet + ".fixture");
+  assert.equal(config.cpu.rx.length, 2);
+  const overrides = minerSettingsEnvironment(saved, { QRL_POOL: DEFAULT_MINER_POOL, QRL_THREADS: "1" });
+  assert.equal(overrides.QRL_POOL, DEFAULT_MINER_POOL);
+  assert.equal(readMinerConfig(overrides, { cpuLimit: 4 }).threads, 1);
+  assert.equal(env.OTHER, "preserved");
+  for (const invalid of [{ threads: "0" }, { threads: 257 }, { threads: 1.5 }, { pool: "pool:0" }, { pool: "user:secret@pool:1166" }, { wallet: "seed phrase" }]) {
+    assert.throws(() => normalizeMinerSettings(invalid));
+  }
+});
 
 test("wallet checksum, worker identity and pool address are validated", () => {
   assert.equal(validQrlWallet(wallet), true);

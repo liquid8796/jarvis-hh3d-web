@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { build } from "esbuild";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
@@ -19,6 +20,7 @@ const mocks: Record<string, string> = {
   "@/lib/services/githubProvisioning": "export const provisionGithubStation = input => globalThis.__stationFixture.deps.provision(input); export const productionGithubProvisionDependencies = { whoami: (pat,budget) => globalThis.__stationFixture.deps.whoami(pat,budget) };",
   "@/lib/services/githubPrimaryDeletion": "export const deletePrimaryGithubAccountGroup = (slug,expectedGroup) => globalThis.__stationFixture.deps.deletePrimary(slug,expectedGroup);",
   "@/lib/services/githubStations": "export const pingStationBySlug = slug => globalThis.__stationFixture.deps.ping(slug); export const runCompanionNurture = async () => ({}); export const runKeepalive = async () => ({});",
+  "@/lib/services/minerRepositorySync": "export const syncMinerRepository = slug => globalThis.__stationFixture.deps.publishMiner(slug);",
 };
 const bundle = await build({ entryPoints: [resolve(root, "src/app/actions/githubStations.ts")], bundle: true, write: false, platform: "node", format: "cjs", plugins: [{
   name: "offline-action-effects",
@@ -31,10 +33,12 @@ const bundle = await build({ entryPoints: [resolve(root, "src/app/actions/github
 }] });
 type ActionResult = GithubStationFormResult & { deletedPrimaries?: number; retainedCompanions?: number; detached?: boolean };
 type Action = (previous: GithubStationFormResult | null, form: FormData) => Promise<ActionResult>;
-const module = { exports: {} as Record<"provisionGithubStationAction" | "updateGithubStationAction" | "saveGithubStationAction" | "deleteGithubStationAction" | "runGithubStationWorkflowAction" | "toggleGithubStationWorkflowAction", Action> };
+const module = { exports: {} as Record<"provisionGithubStationAction" | "updateGithubStationAction" | "saveGithubStationAction" | "deleteGithubStationAction" | "runGithubStationWorkflowAction" | "toggleGithubStationWorkflowAction" | "syncMinerRepositoryAction", Action> };
 new Function("require", "module", "exports", bundle.outputFiles[0].text)(createRequire(import.meta.url), module, module.exports);
 const actions = module.exports;
 const pat = "offline-fixture-pat-never-log";
+const walletBytes = Buffer.concat([Buffer.from([1, 5, 0]), Buffer.alloc(32)]);
+const wallet = "Q" + walletBytes.toString("hex") + createHash("sha256").update(walletBytes).digest().subarray(-4).toString("hex");
 function form(values: Record<string, string | undefined>) { const data = new FormData(); for (const [key, value] of Object.entries(values)) if (value !== undefined) data.set(key, value); return data; }
 function station(provisionedBy?: "jarvis", primaryDeferred = false): AppSettings["githubStations"][number] {
   return { owner: "FixtureOwner", repo: "existing-repo", workflowFile: "linh-su.yml", purpose: "worker", workerId: "existing-repo", pat: "encrypted:old",
@@ -74,6 +78,7 @@ function fixture(provisionedBy?: "jarvis", primaryDeferred = false) {
     whoami: async (_pat, budget) => { events.push("whoami-update"); assert.ok(budget.deadlineAt > budget.now()); return { login: "fixtureowner" }; },
     encrypt: () => { events.push("encrypt"); return "encrypted:new"; }, isEncrypted: (value) => value.startsWith("encrypted:"),
     ping: async () => { events.push("ping"); return { ok: true }; }, invalidate: () => {},
+    publishMiner: async slug => { events.push("publish-miner:" + slug); return { ok: true, message: "Đã đồng bộ" }; },
   };
   (f.deps as GithubStationFormDependencies & { deletePrimary: (slug: string, expectedGroup: string) => Promise<ActionResult> }).deletePrimary = async (slug, expectedGroup) => {
     events.push(`delete-primary:${slug}:${expectedGroup}`);
@@ -87,6 +92,11 @@ for (const name of ["provisionGithubStationAction", "updateGithubStationAction",
   const f = fixture(); f.allowed = false;
   assert.equal((await actions[name](null, form({ pat, slug: "FixtureOwner/existing-repo" }))).ok, false);
   assert.deepEqual(f.events, ["auth", "permission"], `${name} must authorize before any external call`);
+}
+{
+  const f = fixture(); f.allowed = false;
+  await assert.rejects(() => actions.syncMinerRepositoryAction(null, form({ slug: "FixtureOwner/existing-repo" })));
+  assert.deepEqual(f.events, ["auth", "permission"]);
 }
 {
   const f = fixture(); f.allowed = false;
@@ -276,3 +286,50 @@ console.log("PASS: real guarded actions, account-wide primary deletion passthrou
   assert.equal(f.settings.githubStations[0].workflowState, "disabled_manually");
 }
 console.log("PASS: Miner form classification and CI-only actions do not enroll miners in HH3D autoscaling.");
+
+{
+  const f = fixture();
+  const result = await actions.provisionGithubStationAction(null, form({ pat, purpose: "miner", minerWallet: wallet, minerPool: "sg.qrl.herominers.com:1166", minerThreads: "2" }));
+  assert.equal(result.ok, true);
+  assert.deepEqual(f.normalized?.minerConfig, { wallet, pool: "sg.qrl.herominers.com:1166", threads: 2 });
+}
+for (const bad of [{ minerWallet: wallet.slice(0, -1) + "f" }, { minerPool: "bad:0" }, { minerThreads: "1.5" }]) {
+  const f = fixture();
+  assert.equal((await actions.provisionGithubStationAction(null, form({ pat, purpose: "miner", ...bad }))).ok, false);
+  assert.deepEqual(f.events, ["auth", "permission"]);
+}
+{
+  const f = fixture("jarvis");
+  f.settings.githubStations[0].purpose = "miner";
+  const result = await actions.updateGithubStationAction(null, form({ slug: "FixtureOwner/existing-repo", minerWallet: wallet, minerPool: "de.qrl.herominers.com:1166", minerThreads: "2" }));
+  assert.equal(result.ok, true);
+  assert.deepEqual(f.settings.githubStations[0].minerConfig, { wallet, pool: "de.qrl.herominers.com:1166", threads: 2 });
+  assert.ok(f.events.includes("publish-miner:FixtureOwner/existing-repo"));
+  assert.ok(f.events.indexOf("mutate") < f.events.indexOf("publish-miner:FixtureOwner/existing-repo"));
+  assert.ok(!f.events.includes("ping"));
+  const saved = structuredClone(f.settings.githubStations[0].minerConfig);
+  f.events.length = 0;
+  assert.equal((await actions.updateGithubStationAction(null, form({ slug: "FixtureOwner/existing-repo" }))).ok, true);
+  assert.deepEqual(f.settings.githubStations[0].minerConfig, saved, "older clients retain saved Miner configuration");
+  assert.ok(!f.events.some(event => event.startsWith("publish-miner:")));
+  f.deps.publishMiner = async () => ({ ok: false, message: "GitHub HTTP 503" });
+  const pending = await actions.updateGithubStationAction(null, form({ slug: "FixtureOwner/existing-repo", minerThreads: "auto" }));
+  assert.equal(pending.ok, true);
+  assert.match(pending.message, /chờ đồng bộ/);
+  assert.deepEqual(pending.warnings, ["GitHub HTTP 503"]);
+  assert.equal(f.settings.githubStations[0].minerConfig?.threads, "auto");
+  f.events.length = 0;
+  const invalid = await actions.updateGithubStationAction(null, form({ slug: "FixtureOwner/existing-repo", minerThreads: "0" }));
+  assert.equal(invalid.ok, false);
+  assert.ok(!f.events.includes("mutate"));
+}
+{
+  const f = fixture("jarvis");
+  f.settings.githubStations[0].purpose = "miner";
+  const result = await actions.syncMinerRepositoryAction(null, form({ slug: "FixtureOwner/existing-repo" }));
+  assert.equal(result.ok, true);
+  assert.equal(result.slug, "FixtureOwner/existing-repo");
+  assert.ok(f.events.includes("publish-miner:FixtureOwner/existing-repo"));
+}
+delete (globalThis as typeof globalThis & { __stationFixture?: unknown }).__stationFixture;
+console.log("PASS: Miner form checksum validation, persisted config, legacy compatibility and explicit publish/retry boundary.");

@@ -4,10 +4,8 @@ import { availableParallelism, cpus } from "node:os";
 import { chmod, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-
-export const XMRIG_VERSION = "6.27.0";
-export const XMRIG_LINUX_X64_SHA256 = "1357440946eff0ee02042473c2da96b0543f88ba4e45d9abde62ec7eb428ccdb";
-export const DEFAULT_QRL_POOL = "de.qrl.herominers.com:1166";
+import { DEFAULT_QRL_POOL, XMRIG_VERSION, XMRIG_LINUX_X64_SHA256, validQrlWallet } from "./qrlMinerContract.mjs";
+export { DEFAULT_QRL_POOL, XMRIG_VERSION, XMRIG_LINUX_X64_SHA256, validQrlWallet } from "./qrlMinerContract.mjs";
 const MAX_ARCHIVE_BYTES = 64 * 1024 * 1024;
 
 function optionalFile(filename) {
@@ -27,12 +25,6 @@ export function minerCpuLimit(options = {}) {
     if (q > 0 && p > 0) limits.push(Math.max(1, Math.floor(q / p)));
   }
   return Math.min(...limits);
-}
-
-export function validQrlWallet(value) {
-  if (!/^Q[0-9a-fA-F]{78}$/.test(value)) return false;
-  const bytes = Buffer.from(value.slice(1), "hex");
-  return createHash("sha256").update(bytes.subarray(0, 35)).digest().subarray(-4).equals(bytes.subarray(35));
 }
 
 function booleanValue(value, fallback, name) {

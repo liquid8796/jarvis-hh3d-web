@@ -1,4 +1,6 @@
 import { randomBytes } from "node:crypto";
+import { MinerSettingsError } from "../../../scripts/minerSettings.mjs";
+import { validatedMinerSettings } from "./minerValidation";
 import { spawn } from "node:child_process";
 import { lstat, mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -257,9 +259,12 @@ export async function provisionGithubStation(input: GithubProvisionInput, deps: 
     let normalized: NormalizedGithubProvisionInput;
     try {
       normalized = normalizeGithubProvisionInput(input);
+      if (normalized.purpose === "miner") normalized.minerConfig = validatedMinerSettings(normalized.minerConfig);
     } catch (error) {
       safeFailureCode = "invalid_input";
-      if (!input.pat || /\s/.test(input.pat)) {
+      if (error instanceof MinerSettingsError) {
+        safeMessage = error.message;
+      } else if (!input.pat || /\s/.test(input.pat)) {
         safeMessage = "PAT trống hoặc chứa khoảng trắng/xuống dòng. Chép lại PAT rồi thử lại.";
       } else if (error instanceof Error && error.message.includes("workflowFile")) {
         safeMessage = "Tên tệp workflow phải là một basename kết thúc bằng .yml hoặc .yaml, không kèm đường dẫn.";
@@ -492,7 +497,7 @@ function references(settings: Settings, ctx: GithubProvisionContext): boolean {
       );
   });
 }
-async function readFreshGithubSettings(deadlineAt: number): Promise<Settings> {
+export async function readFreshGithubSettings(deadlineAt: number): Promise<Settings> {
   // Do not use getAppSettings' display fallback: a malformed register must fail closed here.
   const { schema } = await import("../db/client");
   const { withDatabaseDeadline } = await import("../db/deadline");
@@ -559,7 +564,7 @@ async function productionLocalPreflight(ctx: GithubProvisionContext, sourceMode:
     try {
       await run(process.execPath, [path.join(root, "scripts", "githubProvisioningPayload.mjs")], {
         budget: ctx,
-        input: JSON.stringify({ root, directory, workerId: ctx.workerId, workflowFile: ctx.workflowFile, purpose: ctx.purpose, sourceMode }),
+        input: JSON.stringify({ root, directory, workerId: ctx.workerId, workflowFile: ctx.workflowFile, purpose: ctx.purpose, minerConfig: ctx.minerConfig, sourceMode }),
         // The payload helper needs no credentials, only source bytes.
         env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, NODE_ENV: process.env.NODE_ENV },
       });
@@ -681,6 +686,7 @@ export const productionGithubProvisionDependencies: GithubProvisioningDependenci
         // Materialize IN PLACE: every companion repo/runtime trace stays attached to the same station.
         station.pat = prepared.encryptedPat;
         station.purpose = ctx.purpose ?? "worker";
+        if (ctx.purpose === "miner") station.minerConfig = ctx.minerConfig;
         station.primaryDeferred = false;
         station.primaryVisibility = ctx.visibility;
         station.enabled = true;
@@ -702,6 +708,7 @@ export const productionGithubProvisionDependencies: GithubProvisioningDependenci
         workflowFile: ctx.workflowFile,
         workerId: ctx.workerId,
         purpose: ctx.purpose ?? "worker",
+        ...(ctx.purpose === "miner" ? { minerConfig: ctx.minerConfig } : {}),
         pat: prepared.encryptedPat,
         primaryDeferred: false,
         primaryVisibility: ctx.visibility,
@@ -732,6 +739,7 @@ export const productionGithubProvisionDependencies: GithubProvisioningDependenci
         workflowFile: ctx.workflowFile,
         workerId: ctx.workerId,
         purpose: ctx.purpose ?? "worker",
+        ...(ctx.purpose === "miner" ? { minerConfig: ctx.minerConfig } : {}),
         pat: prepared.encryptedPat,
         primaryDeferred: true,
         primaryVisibility: ctx.visibility,
@@ -774,7 +782,7 @@ export const productionGithubProvisionDependencies: GithubProvisioningDependenci
   },
   async deleteRepo(ctx) { if (references(await freshSettings(ctx), ctx)) throw Error("repository newly referenced"); const response = await request(ctx.pat, ctx, repoEndpoint(ctx), "DELETE"); await response.body?.cancel(); if (response.status !== 204) throw Error("delete failed"); },
   async dispatch(ctx) { if (ctx.purpose === "miner") return; const response = await request(ctx.pat, ctx, `${repoEndpoint(ctx)}/actions/workflows/${encodeURIComponent(ctx.workflowFile)}/dispatches`, "POST", { ref: "main" }); await response.body?.cancel(); if (response.status !== 204) throw Error("dispatch failed"); },
-  async ping(ctx) { const { pingStationBySlug } = await import("./githubStations"); if (!(await pingStationBySlug(ctx.slug, false, { deadlineAt: ctx.deadlineAt })).ok) throw Error("ping failed"); },
+  async ping(ctx) { const { pingStationBySlug } = await import("./githubStations"); if (!(await pingStationBySlug(ctx.slug, false, { deadlineAt: ctx.deadlineAt, fresh: true })).ok) throw Error("ping failed"); },
   async nurture(ctx) { if (ctx.purpose === "miner") return; const { runLlmCompanionNurture } = await import("./companionNurture"); remaining(ctx); const summary = await runLlmCompanionNurture({ stationSlug: ctx.slug, deadlineAt: ctx.deadlineAt }); if (summary.failed > 0) throw Error("nurture incomplete"); },
   async dispose(prepared) { await removeGithubProvisioningTemp(prepared.directory); },
   recordFailure: recordProductionFailure,

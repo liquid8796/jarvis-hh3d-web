@@ -421,3 +421,17 @@ for (const purpose of ["miner", "adViewer"] as const) {
 }
 assert.equal(parseGithubSettingsForMutation({ githubStations: [{ owner: "Owner", repo: "old-miner", pat: "fixture", purpose: "adViewer" }] }).githubStations[0]?.purpose, "miner");
 console.log("PASS: miner creation preserves legacy kind, stages source-only runtime and never spreads HH3D secrets or nurture work.");
+for (const minerConfig of [
+  { wallet: "Q" + "0".repeat(78), pool: "de.qrl.herominers.com:1166", threads: 2 },
+  { wallet: "", pool: "pool:0", threads: "auto" as const },
+  { wallet: "", pool: "de.qrl.herominers.com:1166", threads: 257 },
+]) {
+  const f = fixture();
+  const result = await provisionGithubStation({ ...input, purpose: "miner", minerConfig }, f.deps);
+  assert.equal(result.ok, false);
+  assert.equal(result.failureCode, "invalid_input");
+  assert.ok(!f.events.includes("create") && !f.events.includes("whoami"), "Reject invalid payout configuration before external effects.");
+}
+const savedConfig = { wallet: "", pool: "de.qrl.herominers.com:1166", threads: 2 };
+assert.deepEqual(parseGithubSettingsForMutation({ githubStations: [{ owner: "Owner", repo: "miner", pat: "fixture", purpose: "miner", minerConfig: savedConfig }] }).githubStations[0]?.minerConfig, savedConfig);
+assert.throws(() => parseGithubSettingsForMutation({ githubStations: [{ owner: "Owner", repo: "miner", pat: "fixture", minerConfig: { threads: 0 } }] }));

@@ -21,6 +21,7 @@ import {
   MIN_DAILY_PUSHES,
   normalizeStationPurpose,
   STATION_PURPOSES,
+  DEFAULT_MINER_POOL,
 } from "@/lib/validation/githubStations";
 import { DEFAULT_GAME_BASE_URL, normalizeGameBaseUrl } from "@/lib/quest-engine/cookies.mjs";
 import type { TagFrame } from "@/lib/validation/tags";
@@ -450,6 +451,11 @@ export const appSettingsSchema = z.object({
         /** Tệp workflow trong `.github/workflows/` — cần tên để hỏi trạng thái và bật lại lịch. */
         workflowFile: z.string().min(1).max(100).catch(DEFAULT_WORKFLOW_FILE).default(DEFAULT_WORKFLOW_FILE),
         purpose: z.preprocess(normalizeStationPurpose, z.enum(STATION_PURPOSES)).default("worker"),
+        minerConfig: z.object({
+          wallet: z.string().max(79).default(""),
+          pool: z.string().min(1).max(300).default(DEFAULT_MINER_POOL),
+          threads: z.union([z.literal("auto"), z.number().int().min(1).max(256)]).default("auto"),
+        }).optional().catch(undefined),
         /**
          * `WORKER_ID` mà workflow của kho này khai. Chỉ để ĐỐI CHIẾU bằng mắt với mục Khôi Lỗi
          * trên dashboard — sổ này không dùng nó để quyết định gì, nên một giá trị rỗng hay lệch
@@ -626,6 +632,7 @@ export function parseGithubSettingsForMutation(value: unknown): AppSettings {
     for (let index = 0; index < stations.length; index++) {
       const station = stations[index] as Record<string, unknown>;
       if (!station || typeof station !== "object" || (station.workerId !== undefined && typeof station.workerId !== "string")) throw new Error("Invalid worker identity");
+      if (station.minerConfig !== undefined && parsed.githubStations[index].minerConfig === undefined) throw new Error("Invalid stored Miner configuration");
       if (station.companionRepos !== undefined && (!Array.isArray(station.companionRepos) || station.companionRepos.length !== parsed.githubStations[index].companionRepos.length)) throw new Error("Invalid companion ownership");
       if (station.primarySource !== undefined && (!station.primarySource || typeof station.primarySource !== "object" || !parsed.githubStations[index].primarySource)) throw new Error("Invalid primary source ownership");
     }

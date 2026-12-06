@@ -980,8 +980,22 @@ async function run() {
     assert(result.ok && !result.committed && result.workflowState === state, "Miner source checking must preserve the CI state.");
     assert(calls.length === 3 && calls.every(call => call.method === "GET"), "Miner checks cannot enable CI, dispatch jobs or create heartbeat commits.");
   }
+  for (const matches of [true, false]) {
+    const minerConfig = { wallet: "", pool: "de.qrl.herominers.com:1166", threads: 2 };
+    const item = station({ purpose: "miner", minerConfig });
+    const calls = installFetch(call => {
+      if (call.path.endsWith("/contents/qrl-miner/project.json")) return { status: 200, body: { encoding: "base64", content: Buffer.from(JSON.stringify({ managedBy: "jarvis-qrl-miner", purpose: "miner", workerId: item.workerId })).toString("base64") } };
+      if (call.path.endsWith("/contents/qrl-miner/settings.json")) return { status: 200, body: { encoding: "base64", content: Buffer.from(JSON.stringify({ ...minerConfig, threads: matches ? 2 : 1 })).toString("base64") } };
+      if (call.path.includes("/contents/.github/workflows/")) return { status: 200, body: { encoding: "base64", content: Buffer.from(renderMinerCheckWorkflow()).toString("base64") } };
+      if (call.path === WORKFLOW_PATH) return { status: 200, body: { state: "active" } };
+      throw new Error("Unexpected miner operation");
+    });
+    const result = await pingStation(item, NOW, true);
+    assert(result.ok === matches, "Miner health must detect configuration awaiting repository synchronization.");
+    assert(calls.every(call => call.method === "GET"), "Configuration checks cannot mutate repositories.");
+  }
   globalThis.fetch = realFetch;
-  console.log("✔ Vòng nuôi kho GitHub: 26 nhóm ca, mọi luật đứng vững.");
+  console.log("✔ Vòng nuôi kho GitHub: 26 nhóm ca cùng đối chiếu cấu hình Miner, mọi luật đứng vững.");
 }
 
 run().catch((err) => {

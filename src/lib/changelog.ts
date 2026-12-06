@@ -66,6 +66,15 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.283",
+    date: "2026-12-06",
+    lines: [
+      "Form tạo và sửa kho Miner có ví QRL, pool và số luồng CPU tự động hoặc cố định.",
+      "Mỗi kho nhớ cấu hình riêng; khi sửa sẽ đồng bộ vào repo và có nút thử lại nếu lỗi.",
+      "Sau khi đổi cấu hình, kéo mã mới và khởi động lại miner trên máy chạy để áp dụng.",
+    ],
+  },
+  {
     version: "1.3.282",
     date: "2026-12-06",
     lines: [
@@ -473,15 +482,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
       "Câu Cá: Khôi Lỗi nay bấm Vào Ngay trước khi mở trò chơi, không còn thao tác phía sau màn chào.",
       "Khi màn tải còn hiện, Khôi Lỗi sẽ chờ thay vì ném câu hay kéo cá vào lớp phủ.",
       "Bổ sung kiểm thử tình huống bị kẹt; giữ nguyên ngư lực, bán cá và giới hạn lượt câu.",
-    ],
-  },
-  {
-    version: "1.3.233",
-    date: "2026-11-05",
-    lines: [
-      "Câu Cá Tiên Giới: sửa tình trạng nhấn Ném câu nhưng game vẫn đứng yên, báo lỗi và thử lại rõ ràng hơn.",
-      "Nút câu hỗ trợ nhấn chuột thật và phím Space dự phòng khi giao diện không nhận thao tác chuột.",
-      "Khắc phục thao tác Giật cá bị chậm, đồng thời không đếm nhầm lượt câu chưa được game xác nhận.",
     ],
   },
 ];

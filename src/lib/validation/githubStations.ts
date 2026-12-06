@@ -44,6 +44,10 @@ export const MAX_DAILY_PUSHES = 24;
 /** Workflow mà `scripts/newGithubKhoiloi.mjs` rải ra ở mọi kho nó dựng. */
 export const DEFAULT_WORKFLOW_FILE = "linh-su.yml";
 
+import { normalizeMinerSettings } from "../../../scripts/minerSettings.mjs";
+export { DEFAULT_MINER_CONFIG, DEFAULT_MINER_POOL, normalizeMinerSettings } from "../../../scripts/minerSettings.mjs";
+export type MinerRepoConfig = ReturnType<typeof normalizeMinerSettings>;
+
 export type StationPurpose = "worker" | "miner";
 export const STATION_PURPOSES = ["worker", "miner"] as const;
 export { MINER_WORKFLOW_FILE } from "./minerContract.mjs";

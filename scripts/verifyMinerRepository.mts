@@ -1,18 +1,25 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import {
   buildWorkflowOnlyPayload, filesystemPayloadSource, gitBlobSha, renderWorkflow,
 } from "./khoiloiPayload.mjs";
 import { MINER_PROJECT_PATH } from "./minerPayload.mjs";
 import { renderMinerCheckWorkflow, matchesMinerCheckWorkflow } from "../src/lib/validation/minerContract.mjs";
 import { normalizeGithubProvisionInput } from "../src/lib/validation/githubProvisioning";
-import { deployMinerRepository, type MinerRepositoryTransport } from "./deployMinerRepository.mts";
+import { deployMinerRepository, type MinerRepositoryTransport } from "./deployMinerRepository";
 import { dispatchGithubWorkflowManually, setGithubWorkflowEnabledManually } from "../src/lib/services/githubManualDispatch";
 import { productionGithubProvisionDependencies } from "../src/lib/services/githubProvisioning";
+import { syncMinerRepository, type MinerRepositorySyncDependencies } from "../src/lib/services/minerRepositorySync";
+import type { AppSettings } from "../src/lib/services/settings";
 
-const station = { owner: "fixture-owner", repo: "qrl-fixture", workerId: "fixture-miner", workflowFile: "qrl-source-checks.yml" };
+const bytes = Buffer.concat([Buffer.from([1, 5, 0]), Buffer.alloc(32)]);
+const wallet = "Q" + bytes.toString("hex") + createHash("sha256").update(bytes).digest().subarray(-4).toString("hex");
+const minerConfig = { wallet, pool: "de.qrl.herominers.com:1166", threads: 2 };
+const station = { owner: "fixture-owner", repo: "qrl-fixture", workerId: "fixture-miner", workflowFile: "qrl-source-checks.yml", minerConfig };
 const source = filesystemPayloadSource(process.cwd());
 const files = buildWorkflowOnlyPayload({ source, ...station, purpose: "miner" }) as Map<string, Buffer>;
 const workflowPath = ".github/workflows/" + station.workflowFile;
+assert.deepEqual(JSON.parse(files.get("qrl-miner/settings.json")!.toString()), minerConfig);
 assert.throws(() => buildWorkflowOnlyPayload({ source, ...station, purpose: "miner", workflowFile: "../../outside.yml" }));
 assert.ok(files.has(MINER_PROJECT_PATH) && files.has("qrl-miner/miner.mjs") && files.has("qrl-miner/qrlMinerRuntime.test.mjs"));
 assert.ok([...files.keys()].every(name => name.startsWith("qrl-miner/") || name === workflowPath));
@@ -107,3 +114,28 @@ assert.equal((await setGithubWorkflowEnabledManually(ciStation, "fixture-pat", t
 assert.equal((await dispatchGithubWorkflowManually(ciStation, "fixture-pat", { fetcher: unsafeCi.fetcher })).ok, false);
 assert.ok(unsafeCi.events.every(event => event.method === "GET"));
 console.log("PASS: Miner payload, legacy kind, source-only CI, guarded/idempotent repository deployment and explicit CI controls; no external calls.");
+
+for (const outcome of ["success", "wrong-id", "busy", "newer-config"] as const) {
+  const remote = transport();
+  let settings = { githubStations: [{ ...ciStation, githubId: 42, pat: "encrypted:fixture", lastPingNote: "original" }] } as AppSettings;
+  let released = false, asserted = 0;
+  const deps: MinerRepositorySyncDependencies = {
+    read: async () => structuredClone(settings),
+    mutate: async change => {
+      if (outcome === "newer-config") { settings.githubStations[0].minerConfig!.threads = 1; settings.githubStations[0].lastPingNote = "newer"; }
+      const draft = structuredClone(settings); change(draft); settings = draft;
+    },
+    acquire: async () => outcome === "busy" ? null : { assertHeld: async () => { asserted++; }, release: async () => { released = true; } },
+    openPat: () => "fixture-pat", source: () => source,
+    request: () => async (method, endpoint, expected, body) => endpoint === "/repos/fixture-owner/qrl-fixture" && method === "GET"
+      ? { id: outcome === "wrong-id" ? 43 : 42, full_name: "fixture-owner/qrl-fixture", default_branch: "main", description: common.beforeDescription }
+      : remote.request(method, endpoint, expected, body),
+  };
+  const result = await syncMinerRepository("fixture-owner/qrl-fixture", deps);
+  assert.equal(result.ok, outcome === "success");
+  if (outcome === "success") { assert.equal(settings.githubStations[0].lastPingOk, true); assert.ok(asserted > 0); }
+  if (outcome === "wrong-id" || outcome === "busy") assert.ok(remote.events.every(event => event.method === "GET"));
+  if (outcome === "newer-config") { assert.equal(settings.githubStations[0].minerConfig!.threads, 1); assert.equal(settings.githubStations[0].lastPingNote, "newer"); }
+  assert.equal(released, outcome !== "busy");
+}
+console.log("PASS: Miner sync uses fresh config, validates repository identity, respects the lease and preserves newer edits.");

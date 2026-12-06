@@ -10,6 +10,7 @@ import {
   runKeepaliveAction,
   runGithubStationWorkflowAction,
   toggleGithubStationWorkflowAction,
+  syncMinerRepositoryAction,
   provisionGithubStationAction,
   updateGithubStationAction,
   type StationResult,
@@ -25,6 +26,7 @@ import {
   MIN_DAILY_PUSHES,
   MINER_WORKFLOW_FILE,
   type StationPurpose,
+  DEFAULT_MINER_CONFIG,
   type CountdownLevel,
 } from "@/lib/validation/githubStations";
 import { githubPrimaryOwnerGroupFingerprint } from "@/lib/validation/githubPrimaryDeletion";
@@ -201,6 +203,8 @@ export function GithubStationPanel({ stations: allStations, purpose = "worker" }
   const [runningSlug, setRunningSlug] = useState<string | null>(null);
   const [toggleState, toggleAction, toggling] = useActionState<Awaited<ReturnType<typeof toggleGithubStationWorkflowAction>> | null, FormData>(toggleGithubStationWorkflowAction, null);
   const [togglingSlug, setTogglingSlug] = useState<string | null>(null);
+  const [syncState, syncAction, syncing] = useActionState<StationResult | null, FormData>(syncMinerRepositoryAction, null);
+  const [syncingSlug, setSyncingSlug] = useState<string | null>(null);
   const [editing, setEditing] = useState<StationView | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const editorTrigger = useRef<HTMLButtonElement | null>(null);
@@ -449,6 +453,14 @@ export function GithubStationPanel({ stations: allStations, purpose = "worker" }
                           {station.primaryDeferred ? "Repo chính hoãn" : pinging ? "Đang kiểm tra…" : isMiner ? "Kiểm tra kho" : "Nuôi ngay"}
                         </button>
                       </form>
+                      {isMiner && (
+                        <form action={syncAction} onSubmit={() => setSyncingSlug(station.slug)}>
+                          <input type="hidden" name="slug" value={station.slug} />
+                          <button type="submit" className="btn btn-ghost px-3 py-1.5 text-xs" disabled={syncing || deleting || station.primaryDeferred}>
+                            {syncing && syncingSlug === station.slug ? "Đang đồng bộ…" : "Đồng bộ repo"}
+                          </button>
+                        </form>
+                      )}
                       <button type="button" className="btn btn-ghost px-3 py-1.5 text-xs" onClick={(event) => openEditor(station, event.currentTarget)}>
                         Sửa
                       </button>
@@ -474,11 +486,14 @@ export function GithubStationPanel({ stations: allStations, purpose = "worker" }
                           name="expectedGroup"
                           value={githubPrimaryOwnerGroupFingerprint(accountStations, station.owner)}
                         />
-                        <button type="submit" className="btn btn-danger px-3 py-1.5 text-xs" disabled={deleting}>
+                        <button type="submit" className="btn btn-danger px-3 py-1.5 text-xs" disabled={deleting || syncing}>
                           {deleting && deletingSlug === station.slug ? "Đang xoá…" : "Xoá"}
                         </button>
                       </form>
                     </div>
+                    {isMiner && syncState?.slug === station.slug && (
+                      <p role="status" className={"text-xs lg:col-span-2 " + (syncState.ok ? "text-[var(--color-jade-300)]" : "text-[#f2a0a0]")}>{syncState.message}</p>
+                    )}
                   </article>
                 );
               })}
@@ -527,6 +542,11 @@ function StationEditor({
   );
   const managed = station?.provisionedBy === "jarvis";
   const [deferPrimary, setDeferPrimary] = useState(station?.primaryDeferred ?? false);
+  const savedMiner = { ...DEFAULT_MINER_CONFIG, ...station?.minerConfig };
+  const [minerWallet, setMinerWallet] = useState(savedMiner.wallet);
+  const [minerPool, setMinerPool] = useState(savedMiner.pool);
+  const [autoMinerThreads, setAutoMinerThreads] = useState(savedMiner.threads === "auto");
+  const [minerThreads, setMinerThreads] = useState(typeof savedMiner.threads === "number" ? String(savedMiner.threads) : "2");
   return (
     <section
       id="station-editor-dialog"
@@ -564,6 +584,32 @@ function StationEditor({
         <fieldset disabled={pending} className="flex min-w-0 flex-col gap-4">
           {!station && <input type="hidden" name="purpose" value={purpose} />}
           {isMiner && <p className="rounded-lg border border-[var(--color-ink-600)] p-3 text-sm">Repo chứa mã XMRig QRL và CI kiểm thử mã. Cấu hình ví/pool/CPU và chạy miner trên máy/VPS độc lập theo README.</p>}
+          {isMiner && (
+            <fieldset className="flex flex-col gap-4 rounded-xl border border-[var(--color-ink-600)] p-3 sm:p-4">
+              <legend className="px-1 text-sm font-semibold text-[var(--color-parchment)]">Cấu hình QRL</legend>
+              <div>
+                <label className="label" htmlFor="miner-wallet">Ví QRL nhận thưởng</label>
+                <input id="miner-wallet" name="minerWallet" className="input w-full font-mono" maxLength={79} pattern="Q[0-9a-fA-F]{78}" value={minerWallet} onChange={event => setMinerWallet(event.target.value)} placeholder="Q…" autoComplete="off" spellCheck={false} />
+                <p className="mt-1 text-xs text-[var(--color-mist)]">Địa chỉ ví công khai. Để trống nếu sẽ cấu hình trên máy chạy; không nhập khóa riêng hoặc seed.</p>
+              </div>
+              <div>
+                <label className="label" htmlFor="miner-pool">Pool QRL</label>
+                <input id="miner-pool" name="minerPool" className="input w-full font-mono" maxLength={300} required value={minerPool} onChange={event => setMinerPool(event.target.value)} autoComplete="off" spellCheck={false} />
+                <p className="mt-1 text-xs text-[var(--color-mist)]">Dạng host:port. Mặc định de.qrl.herominers.com:1166.</p>
+              </div>
+              <div className="flex flex-col gap-2">
+                <label className="flex items-center gap-2 text-sm" htmlFor="miner-auto-threads">
+                  <input id="miner-auto-threads" type="checkbox" checked={autoMinerThreads} onChange={event => setAutoMinerThreads(event.target.checked)} />
+                  Tự động theo quota CPU
+                </label>
+                <label className="label" htmlFor="miner-threads">Số luồng CPU cố định</label>
+                <input id="miner-threads" name="minerThreads" type="number" min={1} max={256} step={1} required disabled={autoMinerThreads} value={minerThreads} onChange={event => setMinerThreads(event.target.value)} className="input w-full max-w-[10rem] font-mono" />
+                {autoMinerThreads && <input type="hidden" name="minerThreads" value="auto" />}
+                <p className="text-xs text-[var(--color-mist)]">Tự động hoặc 1–256 luồng. Máy chạy vẫn kiểm tra giới hạn CPU thực tế.</p>
+              </div>
+              <p className="text-xs leading-5 text-[var(--color-mist)]">Các giá trị được ghi vào settings.json trong repo, theo chế độ Public/Private của repo. .env trên máy/VPS được ưu tiên khi có giá trị. Sau khi sửa, pull mã và khởi động lại miner để áp dụng.</p>
+            </fieldset>
+          )}
           {station && (
             <>
               <input type="hidden" name="slug" value={station.slug} />

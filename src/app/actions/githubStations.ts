@@ -8,6 +8,8 @@ import { pingStationBySlug, runCompanionNurture, runKeepalive } from "@/lib/serv
 import { dispatchGithubWorkflowManually, setGithubWorkflowEnabledManually, type ManualWorkflowResult } from "@/lib/services/githubManualDispatch";
 import { COMPANION_RUN_BUDGET_MS } from "@/lib/services/llmTimeouts";
 import { getAppSettings, type AppSettings } from "@/lib/services/settings";
+import { DEFAULT_MINER_CONFIG, type MinerRepoConfig } from "@/lib/validation/githubStations";
+import { syncMinerRepository } from "@/lib/services/minerRepositorySync";
 import { acquireGithubAutoscaleLease, mutateGithubState } from "@/lib/services/companionState";
 import { provisionGithubStation, productionGithubProvisionDependencies } from "@/lib/services/githubProvisioning";
 import { createGithubStationFormHandlers, type GithubStationFormResult } from "@/lib/services/githubStationForms";
@@ -43,6 +45,7 @@ export type StationView = {
   workflowFile: string;
   workerId: string;
   purpose: "worker" | "miner";
+  minerConfig?: MinerRepoConfig;
   provisionedBy?: "jarvis";
   primaryDeferred: boolean;
   primaryVisibility: "public" | "private";
@@ -120,6 +123,7 @@ function viewOf(station: AppSettings["githubStations"][number], now: number, pau
     workflowFile: station.workflowFile,
     workerId: station.workerId,
     purpose: station.purpose,
+    ...(station.purpose === "miner" ? { minerConfig: { ...DEFAULT_MINER_CONFIG, ...station.minerConfig } } : {}),
     provisionedBy: station.provisionedBy,
     primaryDeferred: station.primaryDeferred,
     primaryVisibility: station.primaryVisibility,
@@ -236,6 +240,7 @@ const stationForms = createGithubStationFormHandlers({
       visibility: options.visibility ?? station.primaryVisibility,
       workerId: station.workerId,
       purpose: station.purpose,
+      ...(station.purpose === "miner" ? { minerConfig: options.minerConfig ?? station.minerConfig } : {}),
       activateDeferredSlug: stationSlug(station),
     });
   },
@@ -244,12 +249,22 @@ const stationForms = createGithubStationFormHandlers({
   whoami: productionGithubProvisionDependencies.whoami,
   encrypt: encryptSecret,
   isEncrypted,
-  ping: (slug) => pingStationBySlug(slug, false),
+  ping: (slug) => pingStationBySlug(slug, false, { fresh: true }),
+  publishMiner: syncMinerRepository,
   invalidate: (slug) => {
     revalidatePath("/admin");
     if (slug) revalidatePath(`/admin/github/${slug}`);
   },
 });
+
+export async function syncMinerRepositoryAction(_previous: StationResult | null, formData: FormData): Promise<StationResult> {
+  await requireStationManage();
+  const slug = String(formData.get("slug") ?? "").trim();
+  if (!/^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9_.-]{1,100}$/.test(slug)) return { ok: false, message: "Kho GitHub không hợp lệ." };
+  const result = await syncMinerRepository(slug);
+  revalidatePath("/admin");
+  return { ...result, slug };
+}
 
 export async function provisionGithubStationAction(
   _prev: StationResult | null,

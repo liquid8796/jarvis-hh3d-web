@@ -18,6 +18,7 @@ import {
   parseWorkflowState,
   reviewCompanionRepos,
   stationSlug,
+  normalizeMinerSettings,
   type WorkflowState,
 } from "@/lib/validation/githubStations";
 
@@ -114,7 +115,7 @@ export type StationPing = {
 class StationError extends Error {}
 
 type GithubReply = { status: number; body: unknown };
-type GithubCallOptions = { deadlineAt?: number };
+type GithubCallOptions = { deadlineAt?: number; fresh?: boolean };
 
 async function callGithub(
   pat: string,
@@ -651,6 +652,15 @@ export async function pingStation(
       try { manifest = JSON.parse(Buffer.from(body.content, "base64").toString("utf8")); }
       catch { throw new StationError("Không đọc được manifest QRL."); }
       if (manifest.managedBy !== "jarvis-qrl-miner" || manifest.purpose !== "miner" || manifest.workerId !== station.workerId) throw new StationError("Danh tính mã QRL không khớp sổ kho.");
+      if (station.minerConfig) {
+        const saved = await callGithub(pat, "GET", "/repos/" + encodeURIComponent(station.owner) + "/" + encodeURIComponent(station.repo) + "/contents/qrl-miner/settings.json", undefined, options);
+        const data = saved.body as { encoding?: string; content?: string };
+        if (saved.status !== 200 || data?.encoding !== "base64" || !data.content) throw new StationError("Cấu hình Miner còn chờ đồng bộ repo.");
+        try {
+          const actual = normalizeMinerSettings(JSON.parse(Buffer.from(data.content, "base64").toString("utf8")));
+          if (JSON.stringify(actual) !== JSON.stringify(normalizeMinerSettings(station.minerConfig))) throw new Error("different");
+        } catch { throw new StationError("Ví/pool/CPU trong repo chưa khớp sổ; dùng Đồng bộ repo để cập nhật."); }
+      }
       const ciReply = await callGithub(pat, "GET", "/repos/" + encodeURIComponent(station.owner) + "/" + encodeURIComponent(station.repo) + "/contents/.github/workflows/" + encodeURIComponent(station.workflowFile), undefined, options);
       const ciBody = ciReply.body as { encoding?: string; content?: string };
       if (ciReply.status !== 200 || ciBody?.encoding !== "base64" || typeof ciBody.content !== "string"
@@ -966,7 +976,9 @@ export async function runKeepalive(options: { force?: boolean; deadlineAt?: numb
  * bật, và bắt họ bật lên mới thử được là bắt mở van trước khi biết đường ống có thủng không.
  */
 export async function pingStationBySlug(slug: string, force: boolean, options: GithubCallOptions = {}): Promise<StationPing> {
-  const settings = await getAppSettings(options);
+  const settings = options.fresh
+    ? await (await import("./githubProvisioning")).readFreshGithubSettings(options.deadlineAt ?? Date.now() + 30_000)
+    : await getAppSettings(options);
   const station = settings.githubStations.find((s) => stationSlug(s) === slug);
   if (!station) {
     return { slug, ok: false, note: `Không có kho「${slug}」trong sổ.`, committed: false, workflowState: "unknown" };

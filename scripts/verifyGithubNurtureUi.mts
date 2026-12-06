@@ -8,6 +8,7 @@
  */
 import { build } from "esbuild";
 import assert from "node:assert/strict";
+import { DEFAULT_DAILY_PUSHES } from "../src/lib/validation/githubStations";
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
@@ -252,7 +253,7 @@ if (!process.argv.includes("--check")) {
           const panel = page.locator("#github-workspace-panel-miner");
           assert.equal(await panel.getByRole("button", { name: "Tạo kho mới", exact: true }).count(), 1);
           assert.equal(await panel.getByRole("combobox").count(), 1);
-          assert.equal(await panel.getByRole("button", { name: "Kiểm tra các kho", exact: true }).count(), 1);
+          assert.equal(await panel.getByRole("button", { name: "Chạy vòng nuôi", exact: true }).count(), 1);
           assert.equal(await panel.getByRole("button", { name: "Run workflow", exact: true }).count(), 0);
           if (view === "miner") {
             assert.equal(await panel.locator("article").count(), 1);
@@ -331,7 +332,9 @@ if (!process.argv.includes("--check")) {
       await minerDialog.waitFor();
       assert.equal(await minerDialog.locator('input[name="purpose"]').inputValue(), "miner");
       assert.equal(await minerDialog.locator('#station-workflow').getAttribute("placeholder"), "qrl-miner.yml");
-      assert.equal(await minerDialog.locator('input[name="dailyPushes"]').inputValue(), "0");
+      assert.equal(await minerDialog.locator('#station-daily-pushes').inputValue(), "");
+      assert.equal(await minerDialog.locator('#station-daily-pushes').getAttribute("placeholder"), String(DEFAULT_DAILY_PUSHES));
+      await minerDialog.locator('#station-daily-pushes').fill("3");
       assert.equal(await minerDialog.locator('#miner-pool').inputValue(), "de.qrl.herominers.com:1166");
       assert.equal(await minerDialog.locator('#miner-auto-threads').isChecked(), true);
       assert.equal(await minerDialog.locator('#miner-threads').isDisabled(), true);
@@ -349,7 +352,7 @@ if (!process.argv.includes("--check")) {
       assert.equal(minerSubmitted.values.purpose, "miner");
       assert.equal(minerSubmitted.values.repo, "qrl-source-fixture");
       assert.equal(minerSubmitted.values.visibility, "private");
-      assert.equal(minerSubmitted.values.dailyPushes, "0");
+      assert.equal(minerSubmitted.values.dailyPushes, "3");
       assert.equal(minerSubmitted.values.minerWallet, minerWallet);
       assert.equal(minerSubmitted.values.minerPool, "de.qrl.herominers.com:1166");
       assert.equal(minerSubmitted.values.minerThreads, "2");
@@ -363,12 +366,15 @@ if (!process.argv.includes("--check")) {
       assert.equal(await page.locator('#miner-wallet').inputValue(), minerWallet);
       assert.equal(await page.locator('#miner-pool').inputValue(), "sg.qrl.herominers.com:1166");
       assert.equal(await page.locator('#miner-threads').inputValue(), "4");
+      assert.equal(await page.locator('#station-daily-pushes').inputValue(), "5");
+      await page.locator('#station-daily-pushes').fill("0");
       await page.locator('#miner-pool').fill("de.qrl.herominers.com:1166");
       await page.locator('#miner-auto-threads').check();
       await page.getByRole("button", { name: "Cập nhật kho Miner", exact: true }).click();
       await page.waitForFunction(() => (globalThis as typeof globalThis & { __fixtureSubmitted?: { label: string } }).__fixtureSubmitted?.label === "updateGithubStationAction");
       const edited = await page.evaluate(() => (globalThis as typeof globalThis & { __fixtureSubmitted?: { values: Record<string, string> } }).__fixtureSubmitted);
       assert.equal(edited?.values.minerThreads, "auto");
+      assert.equal(edited?.values.dailyPushes, "0");
       assert.equal(edited?.values.minerPool, "de.qrl.herominers.com:1166");
       assert.equal(edited?.values.minerWallet, minerWallet);
       await page.getByRole("button", { name: "Cập nhật kho Miner", exact: true }).waitFor();

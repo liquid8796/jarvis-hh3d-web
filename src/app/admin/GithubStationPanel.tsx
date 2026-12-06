@@ -319,7 +319,7 @@ export function GithubStationPanel({ stations: allStations, purpose = "worker" }
             <form action={loopAction}>
               <input type="hidden" name="purpose" value={purpose} />
               <button type="submit" className="btn btn-ghost px-3 py-2 text-sm" disabled={looping}>
-                {isMiner ? looping ? "Đang kiểm tra…" : "Kiểm tra các kho" : looping ? "Đang chạy · chờ Ollama…" : "Chạy vòng nuôi"}
+                {isMiner ? looping ? "Đang nuôi…" : "Chạy vòng nuôi" : looping ? "Đang chạy · chờ Ollama…" : "Chạy vòng nuôi"}
               </button>
             </form>
           </div>
@@ -380,7 +380,7 @@ export function GithubStationPanel({ stations: allStations, purpose = "worker" }
                       <p className={`mt-0.5 text-xs ${companionIssues > 0 ? "text-[var(--color-gold-300)]" : "text-[var(--color-mist)]"}`}>
                         {station.primaryDeferred ? "chưa tạo repo chính" : isMiner ? station.workflowState.startsWith("disabled_") ? "workflow Miner đang tắt" : "workflow vận hành QRL" : station.manuallyPaused ? "tạm dừng theo lệnh Admin" : workflowStateLabel(station.workflowState)} · {station.companionRepos.length} kho phụ
                         {companionIssues > 0 && <> · {companionIssues} cần xem</>}
-                        {!isMiner && (station.dailyPushes === 0 ? " · đã dừng nuôi" : ` · ${station.dailyPushes} lượt/kho/ngày`)}
+                        {station.dailyPushes === 0 ? " · đã dừng nuôi" : ` · ${station.dailyPushes} lượt/kho/ngày`}
                       </p>
                       <p
                         className={`mt-0.5 truncate text-xs ${station.lastPingOk === false ? "text-[#f2a0a0]" : "text-[var(--color-mist)]"}`}
@@ -675,7 +675,7 @@ function StationEditor({
                     {isMiner ? "Tạm thời chưa tạo repo mã QRL" : "Tạm thời chưa tạo repo chính / chưa chạy workflow khôi lỗi"}
                   </b>
                   <span className="mt-1 block text-xs leading-relaxed text-[var(--color-mist)]">
-                    {isMiner ? "Chỉ giữ chỗ trong sổ. Khi bỏ tick rồi lưu, hệ thống tạo repo với bộ mã QRL và workflow vận hành." : "Hệ thống vẫn đăng ký tài khoản và nuôi các repo phụ bằng Ollama. Khi bỏ tick rồi lưu, Jarvis mới tạo repo chính, cài WORKER_TOKEN và khởi chạy workflow."}
+                    {isMiner ? "Hệ thống đăng ký tài khoản và nuôi repo phụ theo cấu hình. Khi bỏ tick rồi lưu, hệ thống tạo repo mã QRL và workflow vận hành." : "Hệ thống vẫn đăng ký tài khoản và nuôi các repo phụ bằng Ollama. Khi bỏ tick rồi lưu, Jarvis mới tạo repo chính, cài WORKER_TOKEN và khởi chạy workflow."}
                   </span>
                 </span>
               </label>
@@ -708,14 +708,14 @@ function StationEditor({
               )}
             </div>
           )}
-          {isMiner ? <input type="hidden" name="dailyPushes" value="0" /> : <div>
+          <div>
             <label className="label" htmlFor="station-daily-pushes">Giới hạn lượt đẩy mỗi ngày cho mỗi kho phụ{!station && " (tuỳ chọn)"}</label>
             <input id="station-daily-pushes" name="dailyPushes" type="number" min={MIN_DAILY_PUSHES} max={MAX_DAILY_PUSHES} step={1}
               className="input w-full max-w-[10rem] font-mono" defaultValue={station?.dailyPushes ?? ""} placeholder={String(DEFAULT_DAILY_PUSHES)} required={!!station} />
             <p className="mt-1 text-xs text-[var(--color-mist)]">
               {MIN_DAILY_PUSHES}–{MAX_DAILY_PUSHES} · mặc định {DEFAULT_DAILY_PUSHES} · 0 là tạm dừng.
             </p>
-          </div>}
+          </div>
           {station && (
             <>
               <p className="text-xs text-[var(--color-mist)]">
@@ -724,7 +724,7 @@ function StationEditor({
               <input type="hidden" name="enabledPresent" value="1" />
               <label className="flex items-center gap-2 text-sm" htmlFor="station-enabled">
                 <input id="station-enabled" name="enabled" type="checkbox" defaultChecked={station.enabled} />
-                {isMiner ? "Theo dõi workflow Miner" : "Nằm trong vòng nuôi hằng ngày"}
+                {isMiner ? "Theo dõi Miner và nuôi repo phụ hằng ngày" : "Nằm trong vòng nuôi hằng ngày"}
               </label>
             </>
           )}

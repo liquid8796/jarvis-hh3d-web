@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { DEFAULT_DAILY_PUSHES } from "../src/lib/validation/githubStations";
 import { createHash } from "node:crypto";
 import {
   buildWorkflowOnlyPayload, filesystemPayloadSource, gitBlobSha, renderWorkflow,
@@ -30,7 +31,7 @@ assert.ok(!workflow.includes("WORKER_TOKEN") && !workflow.includes("node --test"
 for (const required of ['cron: "0 */4 * * *"', "actions: write", "cancel-in-progress: false", "QRL_MAX_LIFETIME_MS", "QRL_SELF_UPDATE", "/dispatches", "runtime.tgz"]) assert.ok(workflow.includes(required), required);
 const normalized = normalizeGithubProvisionInput({ pat: "fixture-pat", purpose: "adViewer" });
 assert.equal(normalized.purpose, "miner");
-assert.equal(normalized.dailyPushes, 0);
+assert.equal(normalized.dailyPushes, DEFAULT_DAILY_PUSHES);
 assert.equal(normalized.workflowFile, station.workflowFile);
 const generatedName = await productionGithubProvisionDependencies.generateRepoName(
   "fixture-owner", { now: Date.now, deadlineAt: Date.now() + 10_000 }, [], "miner",

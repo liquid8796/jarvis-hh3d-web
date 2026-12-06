@@ -416,14 +416,15 @@ for (const purpose of ["miner", "adViewer"] as const) {
   assert.equal(result.ok, true);
   assert.equal(preparedContext?.purpose, "miner");
   assert.equal(preparedContext?.workflowFile, "qrl-miner.yml");
-  assert.equal(preparedContext?.dailyPushes, 0);
+  assert.equal(preparedContext?.dailyPushes, input.dailyPushes);
   assert.ok(miner.events.includes("dispatch"));
   assert.equal(miner.events.filter(event => event === "profile").length, 1);
   assert.ok(miner.events.indexOf("profile") > miner.events.indexOf("register"));
-  for (const event of ["secret", "nurture"]) assert.equal(miner.events.includes(event), false, event);
+  assert.ok(miner.events.includes("nurture"));
+  assert.equal(miner.events.includes("secret"), false);
 }
 assert.equal(parseGithubSettingsForMutation({ githubStations: [{ owner: "Owner", repo: "old-miner", pat: "fixture", purpose: "adViewer" }] }).githubStations[0]?.purpose, "miner");
-console.log("PASS: miner creation preserves legacy kind, stages operational runtime and never spreads HH3D secrets or nurture work.");
+console.log("PASS: miner creation preserves legacy kind, stages operational runtime and runs companion nurture without copying HH3D secrets.");
 for (const purpose of ["worker", "miner", "adViewer"] as const) {
   for (const deferPrimary of [false, true]) {
     for (const outcome of ["success", "warning", "failure"] as const) {
@@ -447,7 +448,8 @@ for (const purpose of ["worker", "miner", "adViewer"] as const) {
         assert.ok(result.warnings.some(message => message.includes("profile GitHub")));
         assert.ok(!JSON.stringify(result).includes(input.pat), "Profile errors must not expose PAT/provider stderr.");
       }
-      if (purpose !== "worker") assert.ok(!f.events.includes("secret") && !f.events.includes("nurture"));
+      assert.ok(f.events.includes("nurture"));
+      if (purpose !== "worker") assert.ok(!f.events.includes("secret"));
     }
   }
   const activation = fixture();

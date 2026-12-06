@@ -466,13 +466,9 @@ export async function runKeepaliveAction(
 ): Promise<StationResult> {
   await requireStationManage();
   const startedAt = Date.now();
-  if (formData.get("purpose") === "miner") {
-    const summary = await runKeepalive({ purpose: "miner", deadlineAt: startedAt + 40_000 });
-    revalidatePath("/admin");
-    return { ok: summary.failed === 0, message: "Đã kiểm tra " + summary.checked + " kho Miner; " + summary.failed + " lỗi, " + summary.skipped + " mục chưa tới lượt. Không tạo commit nuôi." };
-  }
-  const summary = await runKeepalive({ purpose: "worker", deadlineAt: startedAt + 10_000 });
-  const companionSummary = await runCompanionNurture({ deadlineAt: startedAt + COMPANION_RUN_BUDGET_MS });
+  const purpose = formData.get("purpose") === "miner" ? "miner" : "worker";
+  const summary = await runKeepalive({ purpose, deadlineAt: startedAt + 10_000 });
+  const companionSummary = await runCompanionNurture({ purpose, deadlineAt: startedAt + COMPANION_RUN_BUDGET_MS });
   revalidatePath("/admin");
   revalidatePath("/admin/github/[owner]/[repo]", "page");
 

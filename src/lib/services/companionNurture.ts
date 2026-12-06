@@ -18,7 +18,7 @@ type NurtureTrace = Companion | PrimarySource;
 type NurtureTarget =
   | { kind: "primary"; repo: string; trace: PrimarySource }
   | { kind: "companion"; repo: string; trace: Companion };
-type Options = { deadlineAt?: number; stationSlug?: string };
+type Options = { deadlineAt?: number; stationSlug?: string; purpose?: Station["purpose"] };
 type Dependencies = {
   read: typeof getAppSettings;
   mutate: typeof mutateGithubState;
@@ -333,7 +333,7 @@ export function createCompanionEngine(deps: Dependencies = defaults) {
     const summary: CompanionNurtureSummary = { checked: 0, pushed: 0, completed: 0, failed: 0, skipped: 0, results: [] };
     const locked = await deps.lease("all-runners", async () => {
       const initial = await deps.read();
-      const stations = initial.githubStations.filter((s) => s.purpose === "worker" && s.enabled && s.dailyPushes > 0 && (!options.stationSlug || same(stationSlug(s), options.stationSlug)))
+      const stations = initial.githubStations.filter((s) => s.enabled && s.dailyPushes > 0 && (!options.purpose || s.purpose === options.purpose) && (!options.stationSlug || same(stationSlug(s), options.stationSlug)))
         .sort((a, b) => (Date.parse(a.nurtureLastRunAt ?? "") || 0) - (Date.parse(b.nurtureLastRunAt ?? "") || 0));
       for (const candidate of stations) {
         if (deadline - Date.now() < 10_000) { summary.skipped++; continue; }
@@ -343,7 +343,7 @@ export function createCompanionEngine(deps: Dependencies = defaults) {
           try {
             let all = await deps.read();
             let station = findStation(all, slug)!;
-            if (!station?.enabled || station.purpose !== "worker" || station.dailyPushes === 0) return;
+            if (!station?.enabled || station.dailyPushes === 0 || (options.purpose && station.purpose !== options.purpose)) return;
             await patchStation(slug, (row) => { row.nurtureLastRunAt = new Date().toISOString(); });
             if (station.nurturePending) { await recoverPending(station, deps.github(patOf(station), deadline)); all = await deps.read(); station = findStation(all, slug)!; }
             const deleting = station.companionRepos.find((c) => c.pendingDelete);
@@ -363,7 +363,7 @@ export function createCompanionEngine(deps: Dependencies = defaults) {
             // One due queue for both source-bearing primaries and companions.
             // Preserve the per-repo daily cap, but do not starve companions behind a busy primary.
             const targets: NurtureTarget[] = station.companionRepos.map((trace) => ({ kind: "companion", repo: trace.repo, trace }));
-            if (station.primarySource && !station.primaryDeferred) targets.push({ kind: "primary", repo: station.repo, trace: station.primarySource });
+            if (station.purpose === "worker" && station.primarySource && !station.primaryDeferred) targets.push({ kind: "primary", repo: station.repo, trace: station.primarySource });
             const target = targets.filter(({ trace }) => reviewDueAt(trace.nextDecisionAt, now) <= now
               && (trace.lastNurtureDay !== day || trace.pushesToday < station.dailyPushes))
               .sort((a, b) => reviewDueAt(a.trace.nextDecisionAt, now) - reviewDueAt(b.trace.nextDecisionAt, now))[0];

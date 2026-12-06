@@ -713,6 +713,65 @@ try {
     assert.deepEqual(h.plans.map((input) => input.station.repo), ["never-visited", "older-worker", "worker-main"]);
   });
 
+  for (const [purpose, primaryDeferred] of [["miner", false], ["miner", true], ["adViewer", false]] as const) {
+    await test("Miner companion creation and maintenance: " + purpose + ", deferred=" + primaryDeferred, async () => {
+      const h = harness({ station: { purpose, primaryDeferred, dailyPushes: 2 }, decisions: [
+        decision("create", "catalog-one"), decision("create", "catalog-two"), decision("create", "catalog-three"),
+        decision("commit", "catalog-one", { files: [{ path: "src/catalog.py", content: "def find_titles(titles, query):\n    return sorted(title for title in titles if query.lower() in title.lower())\n" }] }),
+      ] });
+      for (let count = 1; count <= 3; count++) {
+        const result = await h.engine.run({ stationSlug: SLUG });
+        assert.equal(result.failed, 0);
+        assert.equal(result.pushed, 1);
+        assert.equal(h.state().githubStations[0].companionRepos.length, count);
+      }
+      h.update(state => { state.githubStations[0].companionRepos[0].nextDecisionAt = null; });
+      const maintained = await h.engine.run({ stationSlug: SLUG });
+      assert.equal(maintained.failed, 0);
+      assert.equal(maintained.pushed, 1);
+      assert.equal(h.state().githubStations[0].companionRepos[0].pushesToday, 2);
+      h.update(state => { state.githubStations[0].companionRepos[0].nextDecisionAt = null; });
+      assert.equal((await h.engine.run()).pushed, 0, "The daily cap must stop extra model/source work.");
+      assert.equal(h.plans.length, 4);
+      assert.ok(h.state().githubStations[0].companionRepos.every(repo => repo.actionsDisabled));
+      assert.ok(h.events.every(event => event.slug !== SLUG), "Companion work must not write or disable the Miner primary.");
+      assert.deepEqual(h.leases.slice(0, 2), ["all-runners", SLUG]);
+    });
+  }
+  await test("Miner pause, disabled station and primary runtime remain outside companion work", async () => {
+    for (const paused of [{ dailyPushes: 0 }, { enabled: false }, { companionCountOverride: 0, primarySource: { managedBy: "ollama" } }]) {
+      const h = harness({ station: { purpose: "miner", ...paused } });
+      const result = await h.engine.run();
+      assert.equal(result.failed, 0);
+      assert.equal(h.plans.length, 0);
+      assert.equal(h.events.length, 0);
+    }
+    const h = harness({ station: { purpose: "miner" }, decisions: [decision("create")] });
+    h.setPlanHook(() => h.update(state => { state.githubStations[0].dailyPushes = 0; }));
+    assert.equal((await h.engine.run()).failed, 0);
+    assert.equal(h.mutations().length, 0);
+  });
+  await test("kind-scoped manual nurture and unfiltered cron include the correct stations", async () => {
+    const h = harness({ station: { purpose: "miner" },
+      otherStations: [stationFixture({ repo: "worker-other", workerId: "worker-other" })],
+      decisions: [decision("wait"), decision("wait"), decision("wait"), decision("wait")] });
+    await h.engine.run({ purpose: "worker" });
+    assert.deepEqual(h.plans.map(input => input.station.repo), ["worker-other"]);
+    await h.engine.run({ purpose: "miner" });
+    assert.deepEqual(h.plans.map(input => input.station.repo), ["worker-other", "worker-main"]);
+    h.update(state => { for (const row of state.githubStations) row.nurtureNextAt = null; });
+    const cron = await h.engine.run();
+    assert.equal(cron.failed, 0);
+    assert.equal(cron.checked, 2);
+    assert.deepEqual(h.plans.slice(-2).map(input => input.station.repo).sort(), ["worker-main", "worker-other"]);
+  });
+  await test("Miner creation respects Worker primary ownership on the same account", async () => {
+    const h = harness({ station: { purpose: "miner" }, otherStations: [stationFixture({ repo: "reserved-catalog" })],
+      decisions: [decision("create", "reserved-catalog")] });
+    assert.equal((await h.engine.run({ stationSlug: SLUG })).failed, 1);
+    assert.equal(h.counters.githubFactories, 0);
+    assert.equal(h.mutations().length, 0);
+  });
   await test("all lifecycle scenarios remain offline", async () => { assert.equal(attemptedNetwork, 0); });
 } finally {
   globalThis.fetch = previousFetch;

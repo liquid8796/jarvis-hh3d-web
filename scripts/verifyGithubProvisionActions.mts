@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { DEFAULT_DAILY_PUSHES } from "../src/lib/validation/githubStations";
 import { createHash } from "node:crypto";
 import { build } from "esbuild";
 import { createRequire } from "node:module";
@@ -19,7 +20,7 @@ const mocks: Record<string, string> = {
   "@/lib/services/companionState": "export const mutateGithubState = change => globalThis.__stationFixture.deps.mutate(change); export const acquireGithubAutoscaleLease = async () => { globalThis.__stationFixture.events.push('autoscale-lease'); return { release: async () => {} }; };",
   "@/lib/services/githubProvisioning": "export const provisionGithubStation = input => globalThis.__stationFixture.deps.provision(input); export const productionGithubProvisionDependencies = { whoami: (pat,budget) => globalThis.__stationFixture.deps.whoami(pat,budget) };",
   "@/lib/services/githubPrimaryDeletion": "export const deletePrimaryGithubAccountGroup = (slug,expectedGroup) => globalThis.__stationFixture.deps.deletePrimary(slug,expectedGroup);",
-  "@/lib/services/githubStations": "export const pingStationBySlug = slug => globalThis.__stationFixture.deps.ping(slug); export const runCompanionNurture = async () => ({}); export const runKeepalive = async () => ({});",
+  "@/lib/services/githubStations": "export const pingStationBySlug = slug => globalThis.__stationFixture.deps.ping(slug); export const runCompanionNurture = async options => { globalThis.__stationFixture.events.push('nurture-purpose:' + options.purpose); return {checked:1,pushed:1,completed:1,failed:0,skipped:0,results:[]}; }; export const runKeepalive = async options => { globalThis.__stationFixture.events.push('keepalive-purpose:' + options.purpose); return {checked:1,committed:0,failed:0,skipped:0,results:[]}; };",
   "@/lib/services/minerRepositorySync": "export const syncMinerRepository = slug => globalThis.__stationFixture.deps.publishMiner(slug);",
 };
 const bundle = await build({ entryPoints: [resolve(root, "src/app/actions/githubStations.ts")], bundle: true, write: false, platform: "node", format: "cjs", plugins: [{
@@ -33,7 +34,7 @@ const bundle = await build({ entryPoints: [resolve(root, "src/app/actions/github
 }] });
 type ActionResult = GithubStationFormResult & { deletedPrimaries?: number; retainedCompanions?: number; detached?: boolean };
 type Action = (previous: GithubStationFormResult | null, form: FormData) => Promise<ActionResult>;
-const module = { exports: {} as Record<"provisionGithubStationAction" | "updateGithubStationAction" | "saveGithubStationAction" | "deleteGithubStationAction" | "runGithubStationWorkflowAction" | "toggleGithubStationWorkflowAction" | "syncMinerRepositoryAction", Action> };
+const module = { exports: {} as Record<"provisionGithubStationAction" | "updateGithubStationAction" | "saveGithubStationAction" | "deleteGithubStationAction" | "runGithubStationWorkflowAction" | "toggleGithubStationWorkflowAction" | "syncMinerRepositoryAction" | "runKeepaliveAction", Action> };
 new Function("require", "module", "exports", bundle.outputFiles[0].text)(createRequire(import.meta.url), module, module.exports);
 const actions = module.exports;
 const pat = "offline-fixture-pat-never-log";
@@ -269,7 +270,7 @@ console.log("PASS: real guarded actions, account-wide primary deletion passthrou
   assert.equal(result.ok, true);
   assert.equal(f.normalized?.purpose, "miner");
   assert.equal(f.normalized?.workflowFile, "qrl-miner.yml");
-  assert.equal(f.normalized?.dailyPushes, 0);
+  assert.equal(f.normalized?.dailyPushes, DEFAULT_DAILY_PUSHES);
   assert.equal(f.normalized?.visibility, "private");
 }
 {
@@ -333,3 +334,27 @@ for (const bad of [{ minerWallet: wallet.slice(0, -1) + "f" }, { minerPool: "bad
 }
 delete (globalThis as typeof globalThis & { __stationFixture?: unknown }).__stationFixture;
 console.log("PASS: Miner form checksum validation, persisted config, legacy compatibility and explicit publish/retry boundary.");
+for (const purpose of ["worker", "miner"]) {
+  const f = fixture();
+  const result = await actions.runKeepaliveAction(null, form({ purpose }));
+  assert.equal(result.ok, true);
+  assert.ok(f.events.includes("keepalive-purpose:" + purpose));
+  assert.ok(f.events.includes("nurture-purpose:" + purpose));
+  assert.ok(!f.events.includes("nurture-purpose:" + (purpose === "miner" ? "worker" : "miner")));
+}
+for (const dailyPushes of ["0", "3", "24"]) {
+  const f = fixture();
+  assert.equal((await actions.provisionGithubStationAction(null, form({ pat, purpose: "miner", dailyPushes }))).ok, true);
+  assert.equal(f.normalized?.dailyPushes, Number(dailyPushes));
+}
+for (const dailyPushes of ["-1", "25", "1.5"]) {
+  fixture();
+  assert.equal((await actions.provisionGithubStationAction(null, form({ pat, purpose: "miner", dailyPushes }))).ok, false);
+}
+for (const dailyPushes of ["0", "4"]) {
+  const f = fixture("jarvis");
+  f.settings.githubStations[0].purpose = "miner";
+  assert.equal((await actions.updateGithubStationAction(null, form({ slug: "FixtureOwner/existing-repo", dailyPushes }))).ok, true);
+  assert.equal(f.settings.githubStations[0].dailyPushes, Number(dailyPushes));
+}
+console.log("PASS: Miner companion quota creation/edit/pause/bounds and kind-scoped manual nurture actions.");

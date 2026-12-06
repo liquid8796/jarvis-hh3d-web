@@ -99,7 +99,7 @@ export function normalizeGithubProvisionInput(
     pat: input.pat,
     repo,
     workflowFile,
-    dailyPushes: purpose === "miner" ? 0 : normalizedDailyPushes(input.dailyPushes),
+    dailyPushes: normalizedDailyPushes(input.dailyPushes),
     workerId: input.workerId?.trim() ?? "",
     purpose,
     ...(purpose === "miner" ? { minerConfig: normalizeMinerSettings(input.minerConfig) } : {}),

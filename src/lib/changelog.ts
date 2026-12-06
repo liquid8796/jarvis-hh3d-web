@@ -66,6 +66,15 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.288",
+    date: "2026-12-07",
+    lines: [
+      "Kho Miner mới tự tạo và chăm sóc repo phụ như kho Khôi Lỗi, cả khi hoãn tạo kho chính.",
+      "Bạn có thể đặt giới hạn lượt đẩy mỗi ngày cho repo phụ của Miner; đặt 0 để tạm dừng.",
+      "Nút Chạy vòng nuôi trong tab Miner xử lý các kho Miner và repo phụ tương ứng.",
+    ],
+  },
+  {
     version: "1.3.287",
     date: "2026-12-07",
     lines: [
@@ -470,15 +479,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
     lines: [
       "Câu Cá: chỉnh cách dự đoán thanh lực khi chạm hai đầu, tiếp tục canh icon cá vào giữa thanh.",
       "Nhật ký mỗi lượt cho biết đã kéo hay chưa, thời gian cá nằm trong thanh và tiến độ cao nhất để tìm lỗi còn lại.",
-    ],
-  },
-  {
-    version: "1.3.238",
-    date: "2026-11-06",
-    lines: [
-      "Câu Cá: sửa lỗi Khôi Lỗi nhận tín hiệu nhưng không giữ cần khi kéo cá.",
-      "Tự chuyển sang tab Trò chơi khi bảng mở ở Chiêu mộ, tránh kẹt không tìm thấy Câu Cá.",
-      "Nhật ký ghi nhận riêng lần bắt thành công của đúng tài khoản đang chạy.",
     ],
   },
 ];

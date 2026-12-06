@@ -306,11 +306,6 @@ export async function nurtureCompanionRepo(
   const day = nurtureDayKey(now);
   const target = station.dailyPushes;
   const dueNow = companionDueByNow(now, target, companion.repo);
-  if (station.purpose === "miner") {
-    return companionResult(station, companion, day, target, dueNow, {
-      ordinal: null, pushed: 0, ok: true, note: "Kho mã QRL không tạo commit nuôi tự động.",
-    });
-  }
   const nameComplaint = reviewCompanionRepos(station.repo, [companion.repo]);
   if (nameComplaint) {
     return companionResult(station, companion, day, target, dueNow, {
@@ -895,7 +890,7 @@ export type CompanionNurtureSummary = {
  * ngày. Route cron gọi cả hai nhưng báo cáo riêng, để một lỗi source ledger không nhuộm đỏ trạng
  * thái khôi lỗi chính và ngược lại.
  */
-export async function runCompanionNurture(options: { deadlineAt?: number } = {}): Promise<CompanionNurtureSummary> {
+export async function runCompanionNurture(options: { deadlineAt?: number; purpose?: "worker" | "miner" } = {}): Promise<CompanionNurtureSummary> {
   const { runLlmCompanionNurture } = await import("./companionNurture");
   return runLlmCompanionNurture(options);
 }

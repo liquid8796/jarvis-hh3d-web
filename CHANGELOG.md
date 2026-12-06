@@ -9,6 +9,13 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.288 — Miner companion creation and nurture parity (07/12/2026)
+
+- Run the shared companion engine after normal and deferred Miner registration and include Miner in scheduled nurture. Apply the same default daily push quota and bounds as Worker; preserve explicit zero and existing paused registrations.
+- Expose the daily quota and nurture status in Miner forms and scope manual nurture by repository kind. Retain cross-kind ownership checks, durable creation state, leases, per-repo limits and disabled Actions on companions.
+- Keep Miner primary runtime repositories outside AI maintenance targets; companion work remains on registered companion repositories.
+- Verify Miner/legacy creation, deferred operation, maintenance, quota pause/caps, cross-kind collisions and scope, provisioning, forms and responsive UI.
+
 ## 1.3.287 — Miner GitHub profile enrichment parity (07/12/2026)
 
 - Run the shared profile enrichment after initial Miner registration in both normal and deferred-primary provisioning, including the legacy adViewer kind. Preserve deferred-activation and multi-station account guards.

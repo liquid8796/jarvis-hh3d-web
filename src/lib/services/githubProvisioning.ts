@@ -344,7 +344,7 @@ export async function provisionGithubStation(input: GithubProvisionInput, deps: 
       step = "registry_register";
       await work(() => deps.registerDeferred!(ctx, local));
       registered = true;
-      try { if (ctx.purpose !== "miner") await work(() => deps.nurture(ctx)); }
+      try { await work(() => deps.nurture(ctx)); }
       catch { warnings.push("Đã đăng ký chế độ chỉ nuôi repo phụ; vòng tạo repo phụ bằng AI đã cấu hình sẽ tiếp tục ở cron kế."); }
       if (deps.enrichProfile) {
         try { warnings.push(...await work(() => deps.enrichProfile!(ctx))); }
@@ -354,7 +354,7 @@ export async function provisionGithubStation(input: GithubProvisionInput, deps: 
         ok: true,
         stage: "complete",
         slug: context.slug,
-        message: ctx.purpose === "miner" ? "Đã giữ chỗ kho Miner; repo mã QRL chưa được tạo." : "Đã đăng ký tài khoản để nuôi repo phụ; repo chính và workflow đang được tạm hoãn.",
+        message: ctx.purpose === "miner" ? "Đã giữ chỗ kho Miner và khởi tạo vòng nuôi repo phụ; repo mã QRL chưa được tạo." : "Đã đăng ký tài khoản để nuôi repo phụ; repo chính và workflow đang được tạm hoãn.",
         warnings,
       };
     } else {
@@ -392,7 +392,6 @@ export async function provisionGithubStation(input: GithubProvisionInput, deps: 
         [deps.ping, "Kho đã đăng ký; chưa xác minh được trạng thái workflow."],
         [deps.nurture, "Kho đã đăng ký; vòng tạo kho phụ bằng AI đã cấu hình cần chạy lại sau."],
       ] as const) {
-        if (ctx.purpose === "miner" && operation === deps.nurture) continue;
         try { await work(() => operation(ctx)); } catch { warnings.push(warning); }
       }
       if (!normalized.activateDeferredSlug && deps.enrichProfile) {
@@ -783,7 +782,7 @@ export const productionGithubProvisionDependencies: GithubProvisioningDependenci
   async deleteRepo(ctx) { if (references(await freshSettings(ctx), ctx)) throw Error("repository newly referenced"); const response = await request(ctx.pat, ctx, repoEndpoint(ctx), "DELETE"); await response.body?.cancel(); if (response.status !== 204) throw Error("delete failed"); },
   async dispatch(ctx) { const response = await request(ctx.pat, ctx, `${repoEndpoint(ctx)}/actions/workflows/${encodeURIComponent(ctx.workflowFile)}/dispatches`, "POST", { ref: "main" }); await response.body?.cancel(); if (response.status !== 204) throw Error("dispatch failed"); },
   async ping(ctx) { const { pingStationBySlug } = await import("./githubStations"); if (!(await pingStationBySlug(ctx.slug, false, { deadlineAt: ctx.deadlineAt, fresh: true })).ok) throw Error("ping failed"); },
-  async nurture(ctx) { if (ctx.purpose === "miner") return; const { runLlmCompanionNurture } = await import("./companionNurture"); remaining(ctx); const summary = await runLlmCompanionNurture({ stationSlug: ctx.slug, deadlineAt: ctx.deadlineAt }); if (summary.failed > 0) throw Error("nurture incomplete"); },
+  async nurture(ctx) { const { runLlmCompanionNurture } = await import("./companionNurture"); remaining(ctx); const summary = await runLlmCompanionNurture({ stationSlug: ctx.slug, deadlineAt: ctx.deadlineAt }); if (summary.failed > 0) throw Error("nurture incomplete"); },
   async dispose(prepared) { await removeGithubProvisioningTemp(prepared.directory); },
   recordFailure: recordProductionFailure,
 };

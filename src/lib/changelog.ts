@@ -66,6 +66,14 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.290",
+    date: "2026-12-07",
+    lines: [
+      "Nút Xóa chỉ xử lý kho đang chọn, giữ nguyên các kho khác cùng tài khoản.",
+      "Kho đang hoãn chỉ được gỡ khỏi sổ; hộp xác nhận ghi rõ tên kho và phạm vi thao tác.",
+    ],
+  },
+  {
     version: "1.3.289",
     date: "2026-12-07",
     lines: [
@@ -470,15 +478,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
       "Quest chưa đủ lượt ngày tiếp tục theo hồi chiêu riêng, không còn bị ép chờ 1 giờ sau mỗi vòng.",
       "Bí Cảnh hết lượt được kiểm lại mỗi giờ; gặp boss mới sẽ trở về hồi chiêu của Bí Cảnh.",
       "Hỷ Sự Đường giữ nhịp kiểm tra riêng, không bị thời gian chờ của hub kéo dài.",
-    ],
-  },
-  {
-    version: "1.3.240",
-    date: "2026-11-06",
-    lines: [
-      "Trò chuyện: thêm nút đính kèm và kéo thả file từ máy vào cửa sổ nhắn tin riêng hoặc phòng chat.",
-      "Xem trước, bỏ file hoặc thử tải lại trước khi gửi; tối đa 6 file mỗi tin, 8 MB mỗi file.",
-      "File gửi riêng chỉ người gửi và người nhận đã đăng nhập mới mở được.",
     ],
   },
 ];

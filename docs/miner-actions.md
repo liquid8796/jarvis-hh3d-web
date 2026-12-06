@@ -21,3 +21,7 @@ Each Miner repository has one operational workflow. New repositories default to
 
 The build emits `public/qrl-miner/runtime.tgz` and `version.json`; both are generated artifacts.
 No source-check workflow is generated. Local verification remains available with `npm run verify:miner`.
+
+Deletion applies only to the selected station. A deferred primary is removed from the registry
+without opening PATs or calling GitHub. Other primaries on the account and companion repositories
+are retained. Reload older admin pages before using the selected-station confirmation.

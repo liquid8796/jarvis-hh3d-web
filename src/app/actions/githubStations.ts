@@ -13,7 +13,7 @@ import { syncMinerRepository } from "@/lib/services/minerRepositorySync";
 import { acquireGithubAutoscaleLease, mutateGithubState } from "@/lib/services/companionState";
 import { provisionGithubStation, productionGithubProvisionDependencies } from "@/lib/services/githubProvisioning";
 import { createGithubStationFormHandlers, type GithubStationFormResult } from "@/lib/services/githubStationForms";
-import { deletePrimaryGithubAccountGroup } from "@/lib/services/githubPrimaryDeletion";
+import { deletePrimaryGithubStation } from "@/lib/services/githubPrimaryDeletion";
 import {
   MS_PER_DAY,
   SCHEDULE_DISABLE_DAYS,
@@ -428,8 +428,8 @@ export async function deleteGithubStationAction(
 ): Promise<StationResult> {
   await requireStationManage();
   const slug = String(formData.get("slug") ?? "").trim();
-  const expectedGroup = String(formData.get("expectedGroup") ?? "");
-  const result = await deletePrimaryGithubAccountGroup(slug, expectedGroup);
+  const expectedStation = String(formData.get("expectedStation") ?? "");
+  const result = await deletePrimaryGithubStation(slug, expectedStation);
   // Cache refresh cannot turn a completed remote + database deletion into a retry prompt.
   try { revalidatePath("/admin"); } catch { /* The next request reads the committed registry. */ }
   try { revalidatePath("/admin/github/[owner]/[repo]", "page"); } catch { /* Same committed registry. */ }

@@ -40,7 +40,7 @@ export async function acquireGithubProvisioningLease(slug: string, workerId: str
   ], deadlineAt, "Provisioning lease unavailable");
 }
 
-/** Freeze same-owner creation plus every primary/companion runner while deleting the account group. */
+/** Freeze same-owner creation plus the explicitly selected primary/companion runners. */
 export async function acquireGithubOwnerDeletionLease(
   owner: string,
   targets: readonly { slug: string; workerId: string }[],

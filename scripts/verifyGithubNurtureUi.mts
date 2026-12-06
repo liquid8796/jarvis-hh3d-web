@@ -8,6 +8,7 @@
  */
 import { build } from "esbuild";
 import assert from "node:assert/strict";
+import { githubPrimaryStationFingerprint } from "../src/lib/validation/githubPrimaryDeletion";
 import { DEFAULT_DAILY_PUSHES } from "../src/lib/validation/githubStations";
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
@@ -387,22 +388,27 @@ if (!process.argv.includes("--check")) {
       let minerDeletePrompt = "";
       page.once("dialog", async dialog => { minerDeletePrompt = dialog.message(); await dialog.dismiss(); });
       await minerPanel.getByRole("button", { name: "Xoá", exact: true }).click();
-      assert.ok(minerDeletePrompt.includes("2 REPO CHÍNH"), "Account-wide confirmation must include the hidden worker kind too.");
+      assert.ok(minerDeletePrompt.includes("sample-owner/qrl-repository"));
+      assert.ok(!minerDeletePrompt.includes("sample-owner/primary-repo"));
+      assert.match(minerDeletePrompt, /XÓA VĨNH VIỄN REPO CHÍNH/);
       await page.goto(origin + "/?view=miner-workspace&githubPanel=miner&minerDeferred=1");
       const deferredMinerForm = page.locator("#github-workspace-panel-miner form").filter({ has: page.getByRole("button", { name: "Xoá", exact: true }) });
-      const deferredGroup = await deferredMinerForm.locator('input[name="expectedGroup"]').inputValue();
-      assert.ok(deferredGroup.includes("sample-owner/primary-repo#101"));
-      assert.ok(deferredGroup.includes("sample-owner/qrl-repository#deferred:fixture-miner"));
+      const deferredGroup = await deferredMinerForm.locator('input[name="expectedStation"]').inputValue();
+      assert.equal(deferredGroup, githubPrimaryStationFingerprint({ owner:"sample-owner", repo:"qrl-repository", purpose:"miner", primaryDeferred:true, workerId:"fixture-miner" }));
+      assert.ok(!deferredGroup.includes("primary-repo"));
       const deferredWireGroup = await deferredMinerForm.evaluate(async element => {
         const body = new FormData(element as HTMLFormElement);
-        return String((await new Request(location.href, { method: "POST", body }).formData()).get("expectedGroup"));
+        return String((await new Request(location.href, { method: "POST", body }).formData()).get("expectedStation"));
       });
-      assert.equal(deferredWireGroup, deferredGroup.replace(/\n/g, "\r\n"), "Native browser multipart encoding changes line endings for the mixed Worker/deferred Miner confirmation.");
+      assert.equal(deferredWireGroup, deferredGroup, "Selected-row JSON confirmation survives native browser multipart encoding.");
       let deferredDeletePrompt = "";
       page.once("dialog", async dialog => { deferredDeletePrompt = dialog.message(); await dialog.dismiss(); });
       await deferredMinerForm.getByRole("button", { name: "Xoá", exact: true }).click();
-      assert.ok(deferredDeletePrompt.includes("chưa có repo chính trên GitHub"));
-      assert.ok(deferredDeletePrompt.includes("1 REPO CHÍNH"), "The existing account-wide contract counts only the materialized Worker, while retaining the deferred reservation in confirmation.");
+      assert.ok(deferredDeletePrompt.includes("chưa được tạo trên GitHub"));
+      assert.ok(deferredDeletePrompt.startsWith("GỠ KHO ĐANG HOÃN"));
+      assert.ok(deferredDeletePrompt.includes("sample-owner/qrl-repository"));
+      assert.ok(!deferredDeletePrompt.includes("sample-owner/primary-repo"));
+      assert.ok(!deferredDeletePrompt.includes("XÓA VĨNH VIỄN"));
       await page.goto(origin + "/?view=workspace");
       const stationTab = page.locator("#github-workspace-tab-stations");
       await stationTab.press("ArrowRight");
@@ -562,21 +568,24 @@ if (!process.argv.includes("--check")) {
         await dialog.dismiss();
       });
       await page.getByRole("button", { name: "Xoá", exact: true }).first().click();
-      assert.match(accountDeleteConfirmation, /XÓA VĨNH VIỄN 2 REPO CHÍNH/);
+      assert.match(accountDeleteConfirmation, /XÓA VĨNH VIỄN REPO CHÍNH/);
+      assert.ok(accountDeleteConfirmation.includes("sample-owner/primary-repo"));
+      assert.ok(!accountDeleteConfirmation.includes("second-primary"));
       assert.match(accountDeleteConfirmation, /sample-owner/);
-      assert.match(accountDeleteConfirmation, /5 repo phụ đã đăng ký sẽ được GIỮ NGUYÊN trên GitHub/);
+      assert.match(accountDeleteConfirmation, /3 repo phụ đã đăng ký sẽ được GIỮ NGUYÊN trên GitHub/);
       assert.match(accountDeleteConfirmation, /tài khoản không còn truy cập được/);
-      assert.match(accountDeleteConfirmation, /chỉ xoá các station khỏi sổ/);
+      assert.match(accountDeleteConfirmation, /chỉ gỡ kho đang chọn khỏi sổ/);
       const deleteForm = page.locator("form").filter({ has: page.getByRole("button", { name: "Xoá", exact: true }) }).first();
-      assert.equal(await deleteForm.locator('input[name="expectedGroup"]').count(), 1, "delete form must carry the stale-list fingerprint");
-      const expectedGroup = await deleteForm.locator('input[name="expectedGroup"]').inputValue();
-      assert.equal(expectedGroup, "sample-owner/primary-repo#101\nsample-owner/second-primary#102");
+      assert.equal(await deleteForm.locator('input[name="expectedStation"]').count(), 1, "delete form must carry the selected-row fingerprint");
+      const expectedStation = await deleteForm.locator('input[name="expectedStation"]').inputValue();
+      assert.equal(expectedStation, githubPrimaryStationFingerprint({ owner:"sample-owner", repo:"primary-repo", purpose:"worker", githubId:101, workerId:"github-sample" }));
+      assert.ok(!expectedStation.includes("second-primary"));
       const wireGroup = await deleteForm.evaluate(async element => {
-        return String((await new Request(location.href, { method: "POST", body: new FormData(element as HTMLFormElement) }).formData()).get("expectedGroup"));
+        return String((await new Request(location.href, { method: "POST", body: new FormData(element as HTMLFormElement) }).formData()).get("expectedStation"));
       });
-      assert.equal(wireGroup, expectedGroup.replace(/\n/g, "\r\n"));
+      assert.equal(wireGroup, expectedStation);
       const pingForm = page.locator("form").filter({ has: page.getByRole("button", { name: "Nuôi ngay", exact: true }) }).first();
-      assert.equal(await pingForm.locator('input[name="expectedGroup"]').count(), 0, "ping form must not accidentally own the deletion fingerprint");
+      assert.equal(await pingForm.locator('input[name="expectedStation"]').count(), 0, "ping form must not accidentally own the deletion fingerprint");
       assert.equal(await page.getByRole("button", { name: "Đang xoá kho chính…", exact: true }).count(), 0);
       assert.equal(await page.evaluate(() => (globalThis as typeof globalThis & { __fixtureSubmitted?: unknown }).__fixtureSubmitted ?? null), null);
       const deleteScreenshot = join(output, `primary-delete-confirm-cancel-${width}.png`);
@@ -661,7 +670,7 @@ if (!process.argv.includes("--check")) {
     console.log(JSON.stringify({ report, failures }, null, 2));
     await writeFile(join(output, "report.json"), JSON.stringify({ report, failures }, null, 2), "utf8");
     assert.deepEqual(failures, [], "Browser errors or horizontal overflow detected");
-    console.log("PASS: compact 390/1366 GitHub workspace; station/Ollama/key screenshots; keyboard and URL-persistent sub-tabs; modal create/edit defaults and pending states; account-wide primary and companion delete confirmation cancellation.");
+    console.log("PASS: compact 390/1366 GitHub workspace; station/Ollama/key screenshots; keyboard and URL-persistent sub-tabs; modal create/edit defaults and pending states; selected primary and companion delete confirmation cancellation.");
   } finally {
     await browser?.close();
     await new Promise<void>((resolve) => server.close(() => resolve()));

@@ -9,6 +9,13 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.290 — Selected GitHub primary deletion (07/12/2026)
+
+- Replace account-group deletion with a single selected-station plan and registry mutation. A deferred Miner is removed locally without opening PATs or sending GitHub requests, even when the owner has a live Worker.
+- Confirm only the selected row's versioned identity with one-line JSON. Reject old owner-group forms and changed selected identities while preserving unrelated concurrent sibling updates.
+- Keep remote ID verification, exact-target absence proof, same-owner credential fallback and durable retry checkpoints for a materialized primary. Other primaries and companion repositories are retained.
+- Update confirmation text and regression coverage for Worker/Miner isolation, suspended-account handling, stale forms, multipart transport, identity races and retries.
+
 ## 1.3.289 — GitHub deletion confirmation transport (07/12/2026)
 
 - Normalize multipart CRLF line endings before comparing the owner-group deletion confirmation. A Worker plus a newly deferred Miner previously produced a false stale-list error after the browser normalized the hidden field.

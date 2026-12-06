@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-/** Offline state-machine checks for account-wide primary deletion. No real DB, PAT, or network. */
+/** Offline state-machine checks for selected-primary deletion. No real DB, PAT, or network. */
 import assert from "node:assert/strict";
 import { appSettingsSchema, type AppSettings } from "../src/lib/services/settings";
 import {
-  deletePrimaryGithubAccountGroup,
+  deletePrimaryGithubStation,
   type GithubPrimaryDeletionDependencies,
 } from "../src/lib/services/githubPrimaryDeletion";
-import { githubPrimaryOwnerGroupFingerprint } from "../src/lib/validation/githubPrimaryDeletion";
+import { githubPrimaryStationFingerprint } from "../src/lib/validation/githubPrimaryDeletion";
 
 type Station = AppSettings["githubStations"][number];
 type RouteCall = { method: string; path: string; auth: string };
@@ -95,295 +95,212 @@ function fixture(options: {
   return { dependencies, calls, leases, deleted, state: () => structuredClone(state), repos };
 }
 
-const remove = (f: ReturnType<typeof fixture>, selectedSlug = "Owner/main-one", expectedGroup?: string) => {
-  const owner = selectedSlug.split("/")[0] ?? "";
-  return deletePrimaryGithubAccountGroup(
-    selectedSlug,
-    expectedGroup ?? githubPrimaryOwnerGroupFingerprint(f.state().githubStations, owner),
-    f.dependencies,
-  );
-};
-
+const selectedOf = (f: ReturnType<typeof fixture>, slug: string) =>
+  f.state().githubStations.find(row => (row.owner + "/" + row.repo).toLowerCase() === slug.toLowerCase())!;
+const remove = (f: ReturnType<typeof fixture>, slug = "Owner/main-one", expected?: string) =>
+  deletePrimaryGithubStation(slug, expected ?? (selectedOf(f, slug) ? githubPrimaryStationFingerprint(selectedOf(f, slug)) : "missing"), f.dependencies);
+const siblings = (f: ReturnType<typeof fixture>, slug = "Owner/main-one") =>
+  f.state().githubStations.filter(row => (row.owner + "/" + row.repo).toLowerCase() !== slug.toLowerCase());
 let passed = 0;
 async function check(name: string, run: () => Promise<void>) {
-  await run();
-  console.log(`ok ${++passed} - ${name}`);
+  await run(); console.log("ok " + ++passed + " - " + name);
 }
-
-await check("selected row deletes every same-owner primary and never requests companion or other-owner repos", async () => {
-  const f = fixture();
+await check("live deletion only deletes the selected repo and preserves sibling rows byte-for-byte", async () => {
+  const f = fixture(), before = siblings(f);
   const result = await remove(f, "OWNER/main-one");
-  assert.equal(result.ok, true);
-  assert.equal(result.matched, 2);
-  assert.equal(result.deleted, 2);
-  assert.deepEqual(f.state().githubStations.map((item) => `${item.owner}/${item.repo}`), ["Other/foreign"]);
-  assert.deepEqual([...f.deleted].sort(), ["owner/main-one", "owner/main-two"]);
-  const paths = f.calls.map((call) => call.path.toLowerCase());
-  for (const forbidden of ["companion-a", "companion-b", "companion-c", "foreign", "foreign-companion"]) {
-    assert.ok(!paths.some((path) => path.includes(forbidden)), `${forbidden} must never reach the selected account request plan`);
+  assert.equal(result.ok, true); assert.equal(result.matched, 1); assert.equal(result.deleted, 1);
+  assert.deepEqual(f.state().githubStations, before);
+  assert.deepEqual([...f.deleted], ["owner/main-one"]);
+  assert.deepEqual(f.leases[0], [{ slug: "Owner/main-one", workerId: "main-one" }]);
+  for (const name of ["main-two", "companion-a", "companion-b", "companion-c", "foreign"]) {
+    assert.ok(!f.calls.some(call => call.path.toLowerCase().includes(name)));
   }
-  assert.match(result.message, /3 repo phụ không nhận yêu cầu xóa/);
-});
-
-await check("deferred primary rows are removed from the register without ever reaching GitHub DELETE", async () => {
-  const live = station("Owner", "main-live", 101, "pat-a", ["companion-a"]);
-  const deferred = station("owner", "future-main", 102, "pat-b", ["companion-b"]);
-  deferred.primaryDeferred = true;
-  delete deferred.githubId;
-  const f = fixture({ stations: [live, deferred] });
-  const result = await remove(f, "Owner/future-main");
-  assert.equal(result.ok, true);
-  assert.equal(result.matched, 1, "only the materialized primary is a remote deletion target");
-  assert.deepEqual(f.leases[0].map(row=>row.slug.toLowerCase()).sort(), ["owner/future-main","owner/main-live"]);
-  assert.deepEqual([...f.deleted], ["owner/main-live"]);
-  assert.ok(!f.calls.some((call) => call.path.toLowerCase().includes("future-main")));
-  assert.equal(f.state().githubStations.length, 0, "both station rows leave the local register");
   assert.match(result.message, /2 repo phụ không nhận yêu cầu xóa/);
 });
-
-await check("multipart confirmation round-trip accepts a live Worker plus deferred Miner without a false stale-list error", async () => {
-  const live = station("Owner", "main-live", 101, "pat-a", ["companion-a"]);
-  const deferred = station("owner", "future-miner", 102, "pat-b", ["companion-b"]);
-  deferred.purpose = "miner";
-  deferred.workerId = "reserved-miner";
-  deferred.primaryDeferred = true;
-  delete deferred.githubId;
-  const f = fixture({ stations: [live, deferred] });
-  const expected = githubPrimaryOwnerGroupFingerprint(f.state().githubStations, "Owner");
-  const form = new FormData();
-  form.set("expectedGroup", expected);
-  const posted = await new Request("https://fixture.invalid/delete", { method: "POST", body: form }).formData();
-  const submitted = String(posted.get("expectedGroup"));
-  assert.equal(submitted, expected.replace(/\n/g, "\r\n"), "The actual multipart encoder converts confirmation line endings.");
-  const result = await remove(f, "Owner/future-miner", submitted);
-  assert.equal(result.ok, true, result.message);
-  assert.deepEqual([...f.deleted], ["owner/main-live"]);
-  assert.ok(!f.calls.some(call => call.path.toLowerCase().includes("future-miner")), "The deferred reservation must never become a GitHub DELETE target.");
+await check("deferred Miner removal preserves Worker hashmanifest and does not open PATs or call GitHub", async () => {
+  const worker = station("Owner", "hashmanifest", 101, "pat-a", ["worker-companion"]);
+  const miner = station("owner", "future-miner", 102, "revoked", ["miner-companion"]);
+  miner.purpose = "miner"; miner.primaryDeferred = true; delete miner.githubId;
+  const other = station("owner", "other-miner", 103, "pat-b"); other.purpose = "miner";
+  const f = fixture({ stations: [worker, miner, other], requestError: () => true });
+  const before = siblings(f, "Owner/future-miner"); let opened = 0;
+  f.dependencies.openPat = () => { opened++; throw Error("No credential access allowed"); };
+  const result = await remove(f, "Owner/future-miner");
+  assert.equal(result.ok, true); assert.equal(result.localOnly, true);
+  assert.equal(result.matched, 0); assert.equal(result.deleted, 0); assert.equal(result.alreadyAbsent, 0);
+  assert.equal(opened, 0); assert.equal(f.calls.length, 0); assert.equal(f.deleted.size, 0);
+  assert.deepEqual(f.state().githubStations, before);
+  assert.deepEqual(f.leases[0], [{ slug: "owner/future-miner", workerId: "future-miner" }]);
 });
-
-await check("multipart line-ending normalization still rejects stale and altered confirmation groups before mutation", async () => {
-  for (const change of [
-    (value: string) => value.split("\n")[0],
-    (value: string) => value.replace("#101", "#999"),
-    (value: string) => value + "\nowner/unconfirmed#999",
-  ]) {
-    const f = fixture();
-    const form = new FormData();
-    form.set("expectedGroup", change(githubPrimaryOwnerGroupFingerprint(f.state().githubStations, "Owner")));
-    const submitted = String((await new Request("https://fixture.invalid/delete", { method: "POST", body: form }).formData()).get("expectedGroup"));
-    const result = await remove(f, "Owner/main-one", submitted);
-    assert.equal(result.ok, false);
-    assert.match(result.message, /Danh sách repo chính.*thay đổi/);
-    assert.equal(f.calls.length, 0);
-    assert.equal(f.leases.length, 0);
-    assert.equal(f.deleted.size, 0);
-  }
+await check("selecting a live Worker does not remove a deferred Miner on the same account", async () => {
+  const worker = station("Owner", "main-one", 101, "pat-a");
+  const miner = station("owner", "future-miner", 102, "pat-b"); miner.purpose = "miner"; miner.primaryDeferred = true; delete miner.githubId;
+  const f = fixture({ stations: [worker, miner] });
+  assert.equal((await remove(f)).ok, true);
+  assert.deepEqual(f.state().githubStations, [miner]);
+  assert.ok(!f.calls.some(call => call.path.includes("future-miner")));
 });
-await check("deferred-only registration can be removed without GitHub or a usable PAT", async () => {
-  const deferred = station("Owner", "future-main", 102, "pat-revoked", ["companion-b"]);
-  deferred.primaryDeferred = true;
-  delete deferred.githubId;
-  const foreign = station("Other", "foreign", 201, "pat-other");
-  const f = fixture({ stations: [deferred, foreign], requestError: () => true });
-  const fingerprint = githubPrimaryOwnerGroupFingerprint(f.state().githubStations, "Owner");
-  assert.ok(fingerprint, "explicit confirmation for a deferred-only group must not be empty");
-  const result = await remove(f, "Owner/future-main");
-  assert.equal(result.ok, true);
-  assert.equal(result.localOnly, true);
-  assert.equal(result.matched, 0);
-  assert.equal(result.deleted, 0);
-  assert.equal(f.calls.length, 0);
-  assert.deepEqual(f.leases[0], [{slug: "Owner/future-main", workerId: "future-main"}]);
-  assert.deepEqual(f.state().githubStations.map(row => row.owner), ["Other"]);
-});
-
-await check("deferred removal retains explicit confirmation, busy-lock and fresh-group checks", async () => {
-  const deferred = station("Owner", "future-main", 102, "pat-a");
-  deferred.primaryDeferred = true;
-  delete deferred.githubId;
-  const missing = fixture({stations:[deferred]});
-  assert.equal((await remove(missing, "Owner/future-main", "")).ok, false);
-  assert.equal(missing.leases.length, 0);
-  const busy = fixture({stations:[deferred], busy:true});
-  assert.equal((await remove(busy,"Owner/future-main")).ok, false);
-  assert.equal(busy.state().githubStations.length, 1);
-  const changed = fixture({stations:[deferred], beforeMutate: (state) => {
-    state.githubStations[0].primaryDeferred = false;
-    state.githubStations[0].githubId = 999;
-  }});
-  const result = await remove(changed,"Owner/future-main");
-  assert.equal(result.ok,false);
-  assert.equal(result.stage,"register");
-  assert.equal(changed.calls.length,0);
-  assert.equal(changed.state().githubStations.length,1);
-});
-
-await check("missing, duplicate and primary-companion collision registers stop before GitHub", async () => {
-  for (const stations of [
-    [station("Owner", "one", 1, "pat")],
-    [station("Owner", "one", 1, "pat"), station("owner", "ONE", 2, "pat")],
-    [station("Owner", "one", 1, "pat", ["two"]), station("owner", "two", 2, "pat")],
-  ]) {
-    const f = fixture({ stations });
-    const selected = stations.length === 1 ? "Owner/missing" : "Owner/one";
-    const result = await remove(f, selected);
-    assert.equal(result.ok, false);
-    assert.equal(f.calls.length, 0);
-    assert.equal(f.state().githubStations.length, stations.length);
-  }
-});
-
-await check("a stale browser confirmation cannot adopt a primary added in another tab", async () => {
+await check("selected confirmation is one-line and survives native multipart round-trip", async () => {
   const f = fixture();
-  const result = await remove(f, "Owner/main-one", "owner/main-one");
-  assert.equal(result.ok, false);
-  assert.match(result.message, /Danh sách repo chính.*thay đổi/);
-  assert.equal(f.calls.length, 0);
+  const expected = githubPrimaryStationFingerprint(selectedOf(f, "Owner/main-one"));
+  assert.ok(!expected.includes("main-two") && !/[\r\n]/.test(expected));
+  const form = new FormData(); form.set("expectedStation", expected);
+  const submitted = String((await new Request("https://fixture.invalid/delete", { method: "POST", body: form }).formData()).get("expectedStation"));
+  assert.equal(submitted, expected);
+  assert.equal((await remove(f, "Owner/main-one", submitted)).ok, true);
+  assert.deepEqual([...f.deleted], ["owner/main-one"]);
+});
+await check("missing, wrong-row, changed-ID and old owner-group confirmations fail before lease or request", async () => {
+  const f = fixture();
+  const confirmations = ["", "owner/main-one#101", "owner/main-one#101\r\nowner/main-two#102",
+    githubPrimaryStationFingerprint(selectedOf(f, "Owner/main-two")),
+    githubPrimaryStationFingerprint({ ...selectedOf(f, "Owner/main-one"), githubId: 999 })];
+  for (const expected of confirmations) {
+    const test = fixture();
+    assert.equal((await remove(test, "Owner/main-one", expected)).ok, false);
+    assert.equal(test.calls.length, 0); assert.equal(test.leases.length, 0); assert.equal(test.deleted.size, 0);
+    assert.equal(test.state().githubStations.length, 3);
+  }
+});
+await check("busy locks and a selected row changing identity retain the registry", async () => {
+  const busy = fixture({ busy: true });
+  assert.equal((await remove(busy)).ok, false); assert.equal(busy.calls.length, 0);
+  const f = fixture();
+  const acquire = f.dependencies.acquireLease;
+  f.dependencies.acquireLease = async (...args) => {
+    const changed = f.state(); changed.githubStations[0].workerId = "replacement-worker";
+    f.dependencies.read = async () => changed;
+    return acquire(...args);
+  };
+  assert.equal((await remove(f)).ok, false); assert.equal(f.calls.length, 0);
   assert.equal(f.state().githubStations.length, 3);
 });
-
-await check("busy lease and changed target identity retain every row before deletion", async () => {
-  const busy = fixture({ busy: true });
-  assert.equal((await remove(busy)).ok, false);
-  assert.equal(busy.calls.length, 0);
-  const changed = fixture({ beforeMutate: (state, mutation) => { if (mutation === 3) state.githubStations[0].githubId = 999; } });
-  const result = await remove(changed);
-  assert.equal(result.ok, false);
-  assert.equal(result.stage, "register");
-  assert.equal(changed.state().githubStations.length, 3);
-  assert.equal(changed.deleted.size, 2, "remote completion stays visible for an idempotent retry");
+await check("deferred activation during removal is rejected without a remote request", async () => {
+  const miner = station("Owner", "future-miner", 102, "pat-a"); miner.purpose = "miner"; miner.primaryDeferred = true; delete miner.githubId;
+  const f = fixture({ stations: [miner], beforeMutate: state => { state.githubStations[0].primaryDeferred = false; state.githubStations[0].githubId = 999; } });
+  assert.equal((await remove(f, "Owner/future-miner")).ok, false);
+  assert.equal(f.calls.length, 0); assert.equal(f.state().githubStations.length, 1);
 });
-
-await check("ID or full-name mismatch stops the whole group before the first DELETE", async () => {
-  for (const mutate of [(repo: { id: number; full_name: string }) => { repo.id = 999; }, (repo: { id: number; full_name: string }) => { repo.full_name = "Owner/replacement"; }]) {
-    const f = fixture();
-    mutate(f.repos.get("owner/main-two")!);
-    const result = await remove(f);
-    assert.equal(result.ok, false);
-    assert.ok(!f.calls.some((call) => call.method === "DELETE"));
-    assert.equal(f.state().githubStations.length, 3);
+await check("unrelated sibling changes survive and do not invalidate the selected confirmation", async () => {
+  const f = fixture({ beforeMutate: (state, mutation) => {
+    state.githubStations[1].lastPingNote = "fresh sibling update";
+    if (mutation === 1) state.githubStations.push(station("owner", "added-later", 103, "pat-b"));
+  } });
+  assert.equal((await remove(f)).ok, true);
+  assert.deepEqual(f.state().githubStations.map(row => row.repo), ["main-two", "foreign", "added-later"]);
+  assert.equal(f.state().githubStations[0].lastPingNote, "fresh sibling update");
+  assert.ok(!f.calls.some(call => /main-two|added-later/.test(call.path)));
+});
+await check("missing, duplicate selected names and selected-primary companion collisions stop before GitHub", async () => {
+  for (const rows of [
+    [station("Owner", "other", 1, "pat-a")],
+    [station("Owner", "main-one", 1, "pat-a"), station("owner", "MAIN-ONE", 2, "pat-b")],
+    [station("Owner", "main-one", 1, "pat-a"), station("owner", "other", 2, "pat-b", ["main-one"])],
+  ]) {
+    const f = fixture({ stations: rows });
+    assert.equal((await remove(f)).ok, false); assert.equal(f.calls.length, 0);
+    assert.equal(f.state().githubStations.length, rows.length);
   }
-  const legacy = station("Owner", "legacy", 101, "pat-a");
-  delete legacy.githubId;
-  legacy.primaryDeleteVerifiedGithubId = 101;
-  const replaced = fixture({ stations: [legacy] });
-  replaced.repos.get("owner/legacy")!.id = 999;
-  const result = await remove(replaced, "Owner/legacy");
-  assert.equal(result.ok, false, "a durable checkpoint must protect a same-name replacement");
-  assert.ok(!replaced.calls.some((call) => call.method === "DELETE"));
 });
-
-await check("a restricted first PAT does not block a later owner PAT with delete permission", async () => {
+await check("ID or full-name mismatch on the selected remote prevents deletion", async () => {
+  for (const field of ["id", "full_name"]) {
+    const f = fixture(), repo = f.repos.get("owner/main-one")!;
+    if (field === "id") repo.id = 999; else repo.full_name = "Owner/replacement";
+    assert.equal((await remove(f)).ok, false);
+    assert.ok(!f.calls.some(call => call.method === "DELETE"));
+  }
+  const legacy = station("Owner", "legacy", 101, "pat-a"); delete legacy.githubId; legacy.primaryDeleteVerifiedGithubId = 101;
+  const f = fixture({ stations: [legacy] }); f.repos.get("owner/legacy")!.id = 999;
+  assert.equal((await remove(f, "Owner/legacy")).ok, false);
+  assert.ok(!f.calls.some(call => call.method === "DELETE"));
+});
+await check("an unrelated sibling remote mismatch is never probed", async () => {
+  const f = fixture(); f.repos.get("owner/main-two")!.id = 999;
+  assert.equal((await remove(f)).ok, true);
+  assert.ok(!f.calls.some(call => call.path.includes("main-two")));
+  assert.equal(f.state().githubStations[0].repo, "main-two");
+});
+await check("same-owner PAT fallback only authenticates the selected target", async () => {
   const f = fixture({ deleteStatus: { "owner/main-one": { "pat-a": 403, "pat-b": 204 } } });
-  const result = await remove(f);
-  assert.equal(result.ok, true);
-  const deletes = f.calls.filter((call) => call.method === "DELETE" && call.path.toLowerCase().endsWith("/main-one"));
-  assert.deepEqual(deletes.map((call) => call.auth), ["pat-a", "pat-b"]);
+  assert.equal((await remove(f)).ok, true);
+  assert.deepEqual(f.calls.filter(call => call.method === "DELETE").map(call => [call.path.toLowerCase(), call.auth]),
+    [["/repos/owner/main-one", "pat-a"], ["/repos/owner/main-one", "pat-b"]]);
+  const restricted = fixture({ visibleByPat: { "pat-a": ["owner/main-two"], "pat-b": ["owner/main-one"] } });
+  assert.equal((await remove(restricted)).ok, true);
+  assert.ok(!restricted.calls.some(call => call.path.includes("main-two")));
 });
-
-await check("a PAT restricted from one repo falls through to another matching owner PAT", async () => {
-  const f = fixture({ visibleByPat: { "pat-a": ["owner/main-one"], "pat-b": ["owner/main-one", "owner/main-two"] } });
-  const result = await remove(f);
-  assert.equal(result.ok, true);
-  const secondDeletes = f.calls.filter((call) => call.method === "DELETE" && call.path.toLowerCase().endsWith("/main-two"));
-  assert.deepEqual(secondDeletes.map((call) => call.auth), ["pat-b"]);
-});
-
-await check("explicit suspended or legally unavailable accounts detach locally without repository DELETE", async () => {
+await check("disabled accounts detach only the selected row", async () => {
   for (const setup of [
-    { identity: { "pat-a": { status: 403, message: "Your account has been suspended." }, "pat-b": { status: 401 } }, accountStatus: 200 },
-    { identity: { "pat-a": { status: 451 }, "pat-b": { status: 401 } }, accountStatus: 200 },
+    { identity: { "pat-a": { status: 403, message: "Your account has been suspended." }, "pat-b": { status: 401 } } },
+    { identity: { "pat-a": { status: 451 }, "pat-b": { status: 401 } } },
     { identity: { "pat-a": { status: 401 }, "pat-b": { status: 401 } }, accountStatus: 404 },
   ]) {
-    const f = fixture(setup);
+    const f = fixture(setup), before = siblings(f);
     const result = await remove(f);
-    assert.equal(result.ok, true);
-    assert.equal(result.localOnly, true);
-    assert.equal(f.state().githubStations.length, 1);
-    assert.ok(!f.calls.some((call) => call.method === "DELETE"));
+    assert.equal(result.ok, true); assert.equal(result.localOnly, true);
+    assert.deepEqual(f.state().githubStations, before);
+    assert.ok(!f.calls.some(call => call.method === "DELETE"));
   }
 });
-
-await check("a legal block reported during DELETE switches the remaining owner group to local-only removal", async () => {
-  const f = fixture({ deleteStatus: { "owner/main-one": { "pat-a": 451 } } });
-  const result = await remove(f);
-  assert.equal(result.ok, true);
-  assert.equal(result.localOnly, true);
-  assert.equal(f.state().githubStations.length, 1);
-  assert.equal(f.calls.filter((call) => call.method === "DELETE").length, 1);
+await check("a legal block during DELETE removes only the selected registry row", async () => {
+  const f = fixture({ deleteStatus: { "owner/main-one": { "pat-a": 451 } } }), before = siblings(f);
+  assert.equal((await remove(f)).ok, true);
+  assert.deepEqual(f.state().githubStations, before);
+  assert.equal(f.calls.filter(call => call.method === "DELETE").length, 1);
 });
-
-await check("revoked PAT for an existing account and ambiguous account failures retain the register", async () => {
-  const cases = [
+await check("revoked and ambiguous owner credentials retain the selected row and every sibling", async () => {
+  for (const setup of [
     { identity: { "pat-a": { status: 401 }, "pat-b": { status: 401 } }, accountStatus: 200 },
     { identity: { "pat-a": { status: 403, message: "API rate limit exceeded" }, "pat-b": { status: 401 } }, accountStatus: 404 },
     { identity: { "pat-a": { status: 500 }, "pat-b": { status: 401 } }, accountStatus: 404 },
-  ];
-  for (const setup of cases) {
-    const f = fixture(setup);
-    const result = await remove(f);
-    assert.equal(result.ok, false);
-    assert.equal(f.state().githubStations.length, 3);
-    assert.ok(!f.calls.some((call) => call.method === "DELETE"));
+    { identity: { "pat-a": { status: 403, message: "Your account has been suspended." }, "pat-b": { status: 500 } }, accountStatus: 404 },
+  ]) {
+    const f = fixture(setup), before = f.state().githubStations;
+    assert.equal((await remove(f)).ok, false);
+    assert.deepEqual(f.state().githubStations, before);
+    assert.ok(!f.calls.some(call => call.method === "DELETE"));
   }
-  const mixed = fixture({ identity: {
-    "pat-a": { status: 403, message: "Your account has been suspended." },
-    "pat-b": { status: 500 },
-  }, accountStatus: 404 });
-  const mixedResult = await remove(mixed);
-  assert.equal(mixedResult.ok, false, "ambiguous credentials must win over one suspension-looking response");
-  assert.equal(mixed.state().githubStations.length, 3);
 });
-
-await check("ambiguous repo reads cannot be converted to absence by a public 404", async () => {
-  const f = fixture({ repoStatus: { "owner/main-two": 500 } });
-  const result = await remove(f);
-  assert.equal(result.ok, false);
-  assert.ok(!f.calls.some((call) => call.method === "DELETE"));
+await check("ambiguous selected-repo reads cannot become absence through a public 404", async () => {
+  const f = fixture({ repoStatus: { "owner/main-one": 500 } });
+  assert.equal((await remove(f)).ok, false);
   assert.equal(f.state().githubStations.length, 3);
+  assert.ok(!f.calls.some(call => call.method === "DELETE"));
 });
-
-await check("full-scope owner PAT can clear an already absent primary, while opaque restricted access cannot", async () => {
-  const absent = fixture({ repoStatus: { "owner/main-two": 404 } });
-  const result = await remove(absent);
-  assert.equal(result.ok, true);
-  assert.equal(result.alreadyAbsent, 1);
-  const opaque = fixture({
-    identity: { "pat-a": { status: 200, login: "Owner" }, "pat-b": { status: 200, login: "Owner" } },
-    repoStatus: { "owner/main-two": 404 },
-  });
-  assert.equal((await remove(opaque)).ok, false);
-  assert.ok(!opaque.calls.some((call) => call.method === "DELETE"));
-});
-
-await check("DELETE success must be followed by proof that the exact repository disappeared", async () => {
-  const f = fixture({ keepAfterDelete: ["owner/main-two"] });
+await check("verified absence can remove one row but opaque restricted access cannot", async () => {
+  const f = fixture({ repoStatus: { "owner/main-one": 404 } }), before = siblings(f);
   const result = await remove(f);
-  assert.equal(result.ok, false);
-  assert.equal(result.deleted, 1);
-  assert.match(result.message, /đã xác nhận 1 repo bị xóa/);
+  assert.equal(result.ok, true); assert.equal(result.alreadyAbsent, 1); assert.equal(result.deleted, 0);
+  assert.deepEqual(f.state().githubStations, before);
+  const opaque = fixture({ identity: { "pat-a": { status: 200, login: "Owner" }, "pat-b": { status: 200, login: "Owner" } },
+    repoStatus: { "owner/main-one": 404 } });
+  assert.equal((await remove(opaque)).ok, false);
+  assert.ok(!opaque.calls.some(call => call.method === "DELETE"));
+});
+await check("DELETE acknowledgment without disappearance does not remove registry data", async () => {
+  const f = fixture({ keepAfterDelete: ["owner/main-one"] });
+  const result = await remove(f);
+  assert.equal(result.ok, false); assert.equal(result.deleted, 0);
+  assert.equal(f.state().githubStations.length, 3);
+  assert.equal(f.state().githubStations[0].primaryDeleteVerifiedGithubId, undefined);
+});
+await check("a verified deletion checkpoint supports retry after registry failure without affecting siblings", async () => {
+  const f = fixture({ beforeMutate: (_state, mutation) => { if (mutation === 2) throw Error("Simulated registry failure"); } });
+  const result = await remove(f);
+  assert.equal(result.ok, false); assert.equal(result.deleted, 1);
   assert.equal(f.state().githubStations.length, 3);
   assert.equal(f.state().githubStations[0].primaryDeleteVerifiedGithubId, 101);
-
-  const retry = fixture({
-    stations: f.state().githubStations,
-    identity: { "pat-a": { status: 200, login: "Owner" }, "pat-b": { status: 200, login: "Owner" }, "pat-other": { status: 200, login: "Other" } },
-    repoStatus: { "owner/main-one": 404 },
-  });
+  const retry = fixture({ stations: f.state().githubStations,
+    identity: { "pat-a": { status: 200, login: "Owner" }, "pat-b": { status: 200, login: "Owner" } },
+    repoStatus: { "owner/main-one": 404 } });
   const resumed = await remove(retry);
-  assert.equal(resumed.ok, true, "durable ID checkpoint must let a fine-grained PAT resume after partial deletion");
-  assert.equal(resumed.alreadyAbsent, 1);
-  assert.deepEqual(retry.state().githubStations.map((item) => item.owner), ["Other"]);
+  assert.equal(resumed.ok, true); assert.equal(resumed.alreadyAbsent, 1);
+  assert.deepEqual(retry.state().githubStations, siblings(f));
 });
-
-await check("transport failures and provider details remain private and keep the register", async () => {
-  const secret = "ghp_fixture_secret_must_not_escape";
-  const f = fixture({ requestError: (call) => call.path === "/user" && ["pat-a", "pat-b"].includes(call.auth) });
+await check("transport errors remain private and preserve all registry rows", async () => {
+  const f = fixture({ requestError: call => call.path === "/user" });
   const result = await remove(f);
-  assert.equal(result.ok, false);
-  assert.ok(!JSON.stringify(result).includes(secret));
+  assert.equal(result.ok, false); assert.equal(f.state().githubStations.length, 3);
   assert.ok(!JSON.stringify(result).includes("transport failure"));
-  assert.equal(f.state().githubStations.length, 3);
 });
-
-console.log(`Verified ${passed} account-wide primary GitHub deletion cases; all requests and state are injected.`);
+console.log("Verified " + passed + " selected-primary deletion cases; no real DB, PAT or GitHub requests.");

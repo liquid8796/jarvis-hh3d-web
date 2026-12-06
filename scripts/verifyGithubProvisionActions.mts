@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { githubPrimaryStationFingerprint } from "../src/lib/validation/githubPrimaryDeletion";
 import { DEFAULT_DAILY_PUSHES } from "../src/lib/validation/githubStations";
 import { createHash } from "node:crypto";
 import { build } from "esbuild";
@@ -19,7 +20,7 @@ const mocks: Record<string, string> = {
   "@/lib/services/settings": "export const getAppSettings = () => globalThis.__stationFixture.deps.getSettings();",
   "@/lib/services/companionState": "export const mutateGithubState = change => globalThis.__stationFixture.deps.mutate(change); export const acquireGithubAutoscaleLease = async () => { globalThis.__stationFixture.events.push('autoscale-lease'); return { release: async () => {} }; };",
   "@/lib/services/githubProvisioning": "export const provisionGithubStation = input => globalThis.__stationFixture.deps.provision(input); export const productionGithubProvisionDependencies = { whoami: (pat,budget) => globalThis.__stationFixture.deps.whoami(pat,budget) };",
-  "@/lib/services/githubPrimaryDeletion": "export const deletePrimaryGithubAccountGroup = (slug,expectedGroup) => globalThis.__stationFixture.deps.deletePrimary(slug,expectedGroup);",
+  "@/lib/services/githubPrimaryDeletion": "export const deletePrimaryGithubStation = (slug,expectedStation) => globalThis.__stationFixture.deps.deletePrimary(slug,expectedStation);",
   "@/lib/services/githubStations": "export const pingStationBySlug = slug => globalThis.__stationFixture.deps.ping(slug); export const runCompanionNurture = async options => { globalThis.__stationFixture.events.push('nurture-purpose:' + options.purpose); return {checked:1,pushed:1,completed:1,failed:0,skipped:0,results:[]}; }; export const runKeepalive = async options => { globalThis.__stationFixture.events.push('keepalive-purpose:' + options.purpose); return {checked:1,committed:0,failed:0,skipped:0,results:[]}; };",
   "@/lib/services/minerRepositorySync": "export const syncMinerRepository = slug => globalThis.__stationFixture.deps.publishMiner(slug);",
 };
@@ -32,7 +33,7 @@ const bundle = await build({ entryPoints: [resolve(root, "src/app/actions/github
     builder.onLoad({ filter: /.*/, namespace: "mock" }, ({ path }) => ({ contents: mocks[path], loader: "js" }));
   },
 }] });
-type ActionResult = GithubStationFormResult & { deletedPrimaries?: number; retainedCompanions?: number; detached?: boolean };
+type ActionResult = GithubStationFormResult & { deleted?: number; matched?: number; selectedSlug?: string; detached?: boolean };
 type Action = (previous: GithubStationFormResult | null, form: FormData) => Promise<ActionResult>;
 const module = { exports: {} as Record<"provisionGithubStationAction" | "updateGithubStationAction" | "saveGithubStationAction" | "deleteGithubStationAction" | "runGithubStationWorkflowAction" | "toggleGithubStationWorkflowAction" | "syncMinerRepositoryAction" | "runKeepaliveAction", Action> };
 new Function("require", "module", "exports", bundle.outputFiles[0].text)(createRequire(import.meta.url), module, module.exports);
@@ -81,9 +82,9 @@ function fixture(provisionedBy?: "jarvis", primaryDeferred = false) {
     ping: async () => { events.push("ping"); return { ok: true }; }, invalidate: () => {},
     publishMiner: async slug => { events.push("publish-miner:" + slug); return { ok: true, message: "Đã đồng bộ" }; },
   };
-  (f.deps as GithubStationFormDependencies & { deletePrimary: (slug: string, expectedGroup: string) => Promise<ActionResult> }).deletePrimary = async (slug, expectedGroup) => {
-    events.push(`delete-primary:${slug}:${expectedGroup}`);
-    return { ok: true, message: "Đã xoá nhóm repo chính.", deletedPrimaries: 2, retainedCompanions: 5 };
+  (f.deps as GithubStationFormDependencies & { deletePrimary: (slug: string, expectedStation: string) => Promise<ActionResult> }).deletePrimary = async (slug, expectedStation) => {
+    events.push(`delete-primary:${slug}:${expectedStation}`);
+    return { ok: true, message: "Đã xóa kho đang chọn.", deleted: 1, matched: 1, selectedSlug: slug };
   };
   (globalThis as typeof globalThis & { __stationFixture?: typeof f }).__stationFixture = f;
   return f;
@@ -102,14 +103,15 @@ for (const name of ["provisionGithubStationAction", "updateGithubStationAction",
 {
   const f = fixture(); f.allowed = false;
   await assert.rejects(() => actions.deleteGithubStationAction(null, form({ slug: "FixtureOwner/existing-repo" })));
-  assert.deepEqual(f.events, ["auth", "permission"], "delete must authorize before calling the account deletion service");
+  assert.deepEqual(f.events, ["auth", "permission"], "delete must authorize before calling the selected deletion service");
 }
 {
   const f = fixture();
-  const result = await actions.deleteGithubStationAction(null, form({ slug: "FixtureOwner/existing-repo", expectedGroup: "fixtureowner/existing-repo#42" }));
-  assert.deepEqual(result, { ok: true, message: "Đã xoá nhóm repo chính.", deletedPrimaries: 2, retainedCompanions: 5 });
+  const selected = githubPrimaryStationFingerprint(f.settings.githubStations[0]);
+  const result = await actions.deleteGithubStationAction(null, form({ slug: "FixtureOwner/existing-repo", expectedStation: selected }));
+  assert.deepEqual(result, { ok: true, message: "Đã xóa kho đang chọn.", deleted: 1, matched: 1, selectedSlug:"FixtureOwner/existing-repo" });
   assert.deepEqual(f.events, [
-    "auth", "permission", "delete-primary:FixtureOwner/existing-repo:fixtureowner/existing-repo#42",
+    "auth", "permission", "delete-primary:FixtureOwner/existing-repo:" + selected,
     "invalidate:/admin", "invalidate:/admin/github/[owner]/[repo]",
   ]);
 }
@@ -262,7 +264,7 @@ for (const change of [{ workerId: "forged-worker" }, { workflowFile: "different.
   assert.equal(f.settings.githubStations.length, 1); assert.ok(!f.events.includes("provision"));
 }
 delete (globalThis as typeof globalThis & { __stationFixture?: unknown }).__stationFixture;
-console.log("PASS: real guarded actions, account-wide primary deletion passthrough, four-field provisioning/defaults, owner inference, existing refusal, safe errors/warnings, immutable managed edits, legacy updates, fresh metadata and PAT owner validation (offline).");
+console.log("PASS: real guarded actions, selected primary deletion passthrough, four-field provisioning/defaults, owner inference, existing refusal, safe errors/warnings, immutable managed edits, legacy updates, fresh metadata and PAT owner validation (offline).");
 
 {
   const f = fixture();

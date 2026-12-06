@@ -29,7 +29,7 @@ import {
   DEFAULT_MINER_CONFIG,
   type CountdownLevel,
 } from "@/lib/validation/githubStations";
-import { githubPrimaryOwnerGroupFingerprint } from "@/lib/validation/githubPrimaryDeletion";
+import { githubPrimaryStationFingerprint } from "@/lib/validation/githubPrimaryDeletion";
 
 /**
  * Tab Kho GitHub — sổ tài khoản đang giữ khôi lỗi chạy trên Actions (deploy/github-actions.md §7).
@@ -348,14 +348,6 @@ export function GithubStationPanel({ stations: allStations, purpose = "worker" }
                 const companionIssues = station.companionRepos.filter(
                   (companion) => companion.lastPushOk === false || companion.pendingDelete,
                 ).length;
-                const accountStations = allStations.filter(
-                  (candidate) => candidate.owner.toLowerCase() === station.owner.toLowerCase(),
-                );
-                const activePrimaryCount = accountStations.filter((candidate) => !candidate.primaryDeferred).length;
-                const retainedCompanions = accountStations.reduce(
-                  (total, candidate) => total + candidate.companionRepos.length,
-                  0,
-                );
                 return (
                   <article
                     key={station.slug}
@@ -468,11 +460,14 @@ export function GithubStationPanel({ stations: allStations, purpose = "worker" }
                         action={deleteAction}
                         onSubmit={(e) => {
                           if (!confirm(
-                            (station.primaryDeferred ? "Kho được chọn đang hoãn, chưa có repo chính trên GitHub.\n\n" : isMiner ? "Xóa repo sẽ gỡ workflow vận hành Miner.\n\n" : "") +
-                            `XÓA VĨNH VIỄN ${activePrimaryCount} REPO CHÍNH của tài khoản GitHub「${station.owner}」?\n\n` +
-                              `${retainedCompanions} repo phụ đã đăng ký sẽ được GIỮ NGUYÊN trên GitHub.\n\n` +
-                              "Nếu tài khoản không còn truy cập được, chẳng hạn bị đình chỉ, hệ thống chỉ xoá " +
-                              "các station khỏi sổ.",
+                            station.primaryDeferred
+                              ? "GỠ KHO ĐANG HOÃN「" + station.slug + "」KHỎI SỔ?\n\n" +
+                                "Repo chính chưa được tạo trên GitHub. Thao tác chỉ gỡ đăng ký kho này.\n\n" +
+                                station.companionRepos.length + " repo phụ đã đăng ký được giữ nguyên trên GitHub."
+                              : "XÓA VĨNH VIỄN REPO CHÍNH「" + station.slug + "」?\n\n" +
+                                "Thao tác chỉ áp dụng cho kho đang chọn.\n\n" +
+                                station.companionRepos.length + " repo phụ đã đăng ký sẽ được GIỮ NGUYÊN trên GitHub.\n\n" +
+                                "Nếu tài khoản không còn truy cập được, hệ thống chỉ gỡ kho đang chọn khỏi sổ.",
                           )) {
                             e.preventDefault();
                             return;
@@ -483,8 +478,8 @@ export function GithubStationPanel({ stations: allStations, purpose = "worker" }
                         <input type="hidden" name="slug" value={station.slug} />
                         <input
                           type="hidden"
-                          name="expectedGroup"
-                          value={githubPrimaryOwnerGroupFingerprint(accountStations, station.owner)}
+                          name="expectedStation"
+                          value={githubPrimaryStationFingerprint(station)}
                         />
                         <button type="submit" className="btn btn-danger px-3 py-1.5 text-xs" disabled={deleting || syncing}>
                           {deleting && deletingSlug === station.slug ? "Đang xoá…" : "Xoá"}

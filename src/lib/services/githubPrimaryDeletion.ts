@@ -239,7 +239,9 @@ export async function deletePrimaryGithubAccountGroup(
   try {
     if (!selectedSlug.trim()) throw new SafeDeletionError("preflight", "Thiếu định danh kho GitHub cần xóa.");
     resolution = resolveGroup(await deps.read(deadlineAt), selectedSlug.trim());
-    if (!expectedGroup || resolution.fingerprint !== expectedGroup) {
+    // Multipart form encoding changes LF field values to CRLF. Compare the same row list,
+    // preserving identity/order/content checks rather than treating transport newlines as edits.
+    if (!expectedGroup || resolution.fingerprint !== expectedGroup.replace(/\r\n/g, "\n")) {
       throw new SafeDeletionError("preflight", "Danh sách repo chính của tài khoản đã thay đổi. Tải lại trang và xác nhận lại; chưa xóa gì.");
     }
     lease = await deps.acquireLease(

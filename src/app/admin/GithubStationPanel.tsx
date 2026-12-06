@@ -468,7 +468,7 @@ export function GithubStationPanel({ stations: allStations, purpose = "worker" }
                         action={deleteAction}
                         onSubmit={(e) => {
                           if (!confirm(
-                            (isMiner ? "Xóa repo sẽ gỡ workflow vận hành Miner.\n\n" : "") +
+                            (station.primaryDeferred ? "Kho được chọn đang hoãn, chưa có repo chính trên GitHub.\n\n" : isMiner ? "Xóa repo sẽ gỡ workflow vận hành Miner.\n\n" : "") +
                             `XÓA VĨNH VIỄN ${activePrimaryCount} REPO CHÍNH của tài khoản GitHub「${station.owner}」?\n\n` +
                               `${retainedCompanions} repo phụ đã đăng ký sẽ được GIỮ NGUYÊN trên GitHub.\n\n` +
                               "Nếu tài khoản không còn truy cập được, chẳng hạn bị đình chỉ, hệ thống chỉ xoá " +

@@ -66,6 +66,14 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.289",
+    date: "2026-12-07",
+    lines: [
+      "Sửa lỗi không xóa được kho GitHub đang hoãn khi cùng tài khoản có thêm kho khác.",
+      "Vẫn yêu cầu xác nhận lại nếu danh sách kho thực sự thay đổi.",
+    ],
+  },
+  {
     version: "1.3.288",
     date: "2026-12-07",
     lines: [
@@ -471,14 +479,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
       "Trò chuyện: thêm nút đính kèm và kéo thả file từ máy vào cửa sổ nhắn tin riêng hoặc phòng chat.",
       "Xem trước, bỏ file hoặc thử tải lại trước khi gửi; tối đa 6 file mỗi tin, 8 MB mỗi file.",
       "File gửi riêng chỉ người gửi và người nhận đã đăng nhập mới mở được.",
-    ],
-  },
-  {
-    version: "1.3.239",
-    date: "2026-11-06",
-    lines: [
-      "Câu Cá: chỉnh cách dự đoán thanh lực khi chạm hai đầu, tiếp tục canh icon cá vào giữa thanh.",
-      "Nhật ký mỗi lượt cho biết đã kéo hay chưa, thời gian cá nằm trong thanh và tiến độ cao nhất để tìm lỗi còn lại.",
     ],
   },
 ];

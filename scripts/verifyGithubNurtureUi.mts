@@ -131,7 +131,8 @@ const stationList = new URLSearchParams(location.search).get("deletion") === "1"
 ] : [station];
 if (view === "miner-workspace") stationList.push({
   ...station,purpose:"miner",slug:"sample-owner/qrl-repository",repo:"qrl-repository",
-  workerId:"fixture-miner",workflowFile:"miner.yml",githubId:102,companionRepos:[],
+  workerId:"fixture-miner",workflowFile:"miner.yml",githubId:params.get("minerDeferred") === "1" ? undefined : 102,companionRepos:[],
+  primaryDeferred:params.get("minerDeferred") === "1",
   minerConfig:{wallet:${JSON.stringify(minerWallet)},pool:"sg.qrl.herominers.com:1166",threads:4},
 });
 createRoot(document.getElementById("root")).render(
@@ -387,6 +388,21 @@ if (!process.argv.includes("--check")) {
       page.once("dialog", async dialog => { minerDeletePrompt = dialog.message(); await dialog.dismiss(); });
       await minerPanel.getByRole("button", { name: "Xoá", exact: true }).click();
       assert.ok(minerDeletePrompt.includes("2 REPO CHÍNH"), "Account-wide confirmation must include the hidden worker kind too.");
+      await page.goto(origin + "/?view=miner-workspace&githubPanel=miner&minerDeferred=1");
+      const deferredMinerForm = page.locator("#github-workspace-panel-miner form").filter({ has: page.getByRole("button", { name: "Xoá", exact: true }) });
+      const deferredGroup = await deferredMinerForm.locator('input[name="expectedGroup"]').inputValue();
+      assert.ok(deferredGroup.includes("sample-owner/primary-repo#101"));
+      assert.ok(deferredGroup.includes("sample-owner/qrl-repository#deferred:fixture-miner"));
+      const deferredWireGroup = await deferredMinerForm.evaluate(async element => {
+        const body = new FormData(element as HTMLFormElement);
+        return String((await new Request(location.href, { method: "POST", body }).formData()).get("expectedGroup"));
+      });
+      assert.equal(deferredWireGroup, deferredGroup.replace(/\n/g, "\r\n"), "Native browser multipart encoding changes line endings for the mixed Worker/deferred Miner confirmation.");
+      let deferredDeletePrompt = "";
+      page.once("dialog", async dialog => { deferredDeletePrompt = dialog.message(); await dialog.dismiss(); });
+      await deferredMinerForm.getByRole("button", { name: "Xoá", exact: true }).click();
+      assert.ok(deferredDeletePrompt.includes("chưa có repo chính trên GitHub"));
+      assert.ok(deferredDeletePrompt.includes("1 REPO CHÍNH"), "The existing account-wide contract counts only the materialized Worker, while retaining the deferred reservation in confirmation.");
       await page.goto(origin + "/?view=workspace");
       const stationTab = page.locator("#github-workspace-tab-stations");
       await stationTab.press("ArrowRight");
@@ -555,6 +571,10 @@ if (!process.argv.includes("--check")) {
       assert.equal(await deleteForm.locator('input[name="expectedGroup"]').count(), 1, "delete form must carry the stale-list fingerprint");
       const expectedGroup = await deleteForm.locator('input[name="expectedGroup"]').inputValue();
       assert.equal(expectedGroup, "sample-owner/primary-repo#101\nsample-owner/second-primary#102");
+      const wireGroup = await deleteForm.evaluate(async element => {
+        return String((await new Request(location.href, { method: "POST", body: new FormData(element as HTMLFormElement) }).formData()).get("expectedGroup"));
+      });
+      assert.equal(wireGroup, expectedGroup.replace(/\n/g, "\r\n"));
       const pingForm = page.locator("form").filter({ has: page.getByRole("button", { name: "Nuôi ngay", exact: true }) }).first();
       assert.equal(await pingForm.locator('input[name="expectedGroup"]').count(), 0, "ping form must not accidentally own the deletion fingerprint");
       assert.equal(await page.getByRole("button", { name: "Đang xoá kho chính…", exact: true }).count(), 0);

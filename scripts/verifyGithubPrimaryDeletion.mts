@@ -141,6 +141,44 @@ await check("deferred primary rows are removed from the register without ever re
   assert.match(result.message, /2 repo phụ không nhận yêu cầu xóa/);
 });
 
+await check("multipart confirmation round-trip accepts a live Worker plus deferred Miner without a false stale-list error", async () => {
+  const live = station("Owner", "main-live", 101, "pat-a", ["companion-a"]);
+  const deferred = station("owner", "future-miner", 102, "pat-b", ["companion-b"]);
+  deferred.purpose = "miner";
+  deferred.workerId = "reserved-miner";
+  deferred.primaryDeferred = true;
+  delete deferred.githubId;
+  const f = fixture({ stations: [live, deferred] });
+  const expected = githubPrimaryOwnerGroupFingerprint(f.state().githubStations, "Owner");
+  const form = new FormData();
+  form.set("expectedGroup", expected);
+  const posted = await new Request("https://fixture.invalid/delete", { method: "POST", body: form }).formData();
+  const submitted = String(posted.get("expectedGroup"));
+  assert.equal(submitted, expected.replace(/\n/g, "\r\n"), "The actual multipart encoder converts confirmation line endings.");
+  const result = await remove(f, "Owner/future-miner", submitted);
+  assert.equal(result.ok, true, result.message);
+  assert.deepEqual([...f.deleted], ["owner/main-live"]);
+  assert.ok(!f.calls.some(call => call.path.toLowerCase().includes("future-miner")), "The deferred reservation must never become a GitHub DELETE target.");
+});
+
+await check("multipart line-ending normalization still rejects stale and altered confirmation groups before mutation", async () => {
+  for (const change of [
+    (value: string) => value.split("\n")[0],
+    (value: string) => value.replace("#101", "#999"),
+    (value: string) => value + "\nowner/unconfirmed#999",
+  ]) {
+    const f = fixture();
+    const form = new FormData();
+    form.set("expectedGroup", change(githubPrimaryOwnerGroupFingerprint(f.state().githubStations, "Owner")));
+    const submitted = String((await new Request("https://fixture.invalid/delete", { method: "POST", body: form }).formData()).get("expectedGroup"));
+    const result = await remove(f, "Owner/main-one", submitted);
+    assert.equal(result.ok, false);
+    assert.match(result.message, /Danh sách repo chính.*thay đổi/);
+    assert.equal(f.calls.length, 0);
+    assert.equal(f.leases.length, 0);
+    assert.equal(f.deleted.size, 0);
+  }
+});
 await check("deferred-only registration can be removed without GitHub or a usable PAT", async () => {
   const deferred = station("Owner", "future-main", 102, "pat-revoked", ["companion-b"]);
   deferred.primaryDeferred = true;

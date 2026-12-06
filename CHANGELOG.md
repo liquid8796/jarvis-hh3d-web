@@ -9,6 +9,12 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.289 — GitHub deletion confirmation transport (07/12/2026)
+
+- Normalize multipart CRLF line endings before comparing the owner-group deletion confirmation. A Worker plus a newly deferred Miner previously produced a false stale-list error after the browser normalized the hidden field.
+- Preserve full account-group identity, stale-list, lock and ownership checks; deferred names remain local reservations and never become GitHub DELETE targets. Clarify deferred-primary confirmation text.
+- Reproduce the original failure with an encoded FormData round-trip, verify altered groups are rejected before mutation, and cover native browser multipart encoding for mixed Worker/Miner and multi-primary forms.
+
 ## 1.3.288 — Miner companion creation and nurture parity (07/12/2026)
 
 - Run the shared companion engine after normal and deferred Miner registration and include Miner in scheduled nurture. Apply the same default daily push quota and bounds as Worker; preserve explicit zero and existing paused registrations.

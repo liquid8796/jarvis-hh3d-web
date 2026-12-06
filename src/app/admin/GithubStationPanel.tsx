@@ -407,7 +407,7 @@ export function GithubStationPanel({ stations: allStations, purpose = "worker" }
                           type="submit"
                           className="btn btn-gold px-3 py-1.5 text-xs"
                           disabled={running || deleting || !station.enabled || station.primaryDeferred || station.manuallyPaused}
-                          title={isMiner ? "Chạy workflow vận hành QRL; không khởi động XMRig trên GitHub Actions." : station.primaryDeferred ? "Kho chính đang hoãn."
+                          title={isMiner ? "Khởi chạy workflow đào QRL trên GitHub Actions; tự tải runtime mới nhất." : station.primaryDeferred ? "Kho chính đang hoãn."
                             : station.manuallyPaused ? "Kho đã được bạn tạm dừng, hãy bật lại trước."
                             : station.workflowState.startsWith("disabled_") ? "Workflow đang tắt do điều phối; bấm để bật và chạy, ưu tiên trong tối đa 6 giờ."
                             : "Gửi lượt workflow_dispatch mới; bỏ qua queued cũ quá 60 giây, không hủy job đang chạy."}

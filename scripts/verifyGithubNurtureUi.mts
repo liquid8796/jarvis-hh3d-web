@@ -261,6 +261,7 @@ if (!process.argv.includes("--check")) {
             assert.equal(await panel.getByRole("link", { name: "Mở kho GitHub" }).getAttribute("href"), "https://github.com/sample-owner/qrl-repository");
             assert.ok((await page.locator("#github-workspace-tab-miner").innerText()).includes("1"));
             assert.equal(await panel.getByRole("button", { name: "Chạy Miner", exact: true }).count(), 1);
+            assert.ok((await panel.getByRole("button", { name: "Chạy Miner", exact: true }).getAttribute("title"))?.includes("Khởi chạy workflow đào QRL trên GitHub Actions"));
             assert.equal(await panel.getByRole("button", { name: "Tắt Miner", exact: true }).count(), 1);
             assert.ok((await panel.innerText()).includes("Miner chạy trực tiếp trên GitHub Actions"));
           } else {

@@ -66,6 +66,13 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.285",
+    date: "2026-12-06",
+    lines: [
+      "Sửa mô tả nút chạy Miner để khớp với chế độ đào trực tiếp trên GitHub Actions.",
+    ],
+  },
+  {
     version: "1.3.284",
     date: "2026-12-06",
     lines: [
@@ -473,15 +480,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
     lines: [
       "Câu Cá: bỏ khoảng chờ 30 giây giữa các lần kiểm tra khi chưa kéo cá, giúp Khôi Lỗi kịp giật lúc cá cắn câu.",
       "Giữ nguyên cách kéo cá, ngưỡng bán và giới hạn lượt câu; bổ sung kiểm thử trên trình duyệt thật.",
-    ],
-  },
-  {
-    version: "1.3.235",
-    date: "2026-11-06",
-    lines: [
-      "Đã sửa thời gian nghỉ của đàn: sau khi đi hết một vòng nhiệm vụ, đàn nghỉ ít nhất 1 giờ thay vì chỉ vài phút.",
-      "Giữ thời gian hồi chiêu dài hơn 1 giờ và các lịch hẹn quest riêng mà đạo hữu đã đặt.",
-      "Thu Đàn và các vòng bị gián đoạn vẫn hoạt động như trước; không tự dừng khôi lỗi đang làm nhiệm vụ.",
     ],
   },
 ];

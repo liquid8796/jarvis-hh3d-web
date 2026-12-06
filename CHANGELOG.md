@@ -9,6 +9,10 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.285 — Miner action description (06/12/2026)
+
+- Correct the Run Miner tooltip left over from source-only CI and assert the operational description in the responsive UI fixture.
+
 ## 1.3.284 — Operational QRL miner on GitHub Actions (06/12/2026)
 
 - Replace Miner source-check CI with one operational workflow: four-hour cron, manual dispatch, one active run, a 290-minute lifetime, bounded shutdown and guarded self-dispatch. Preserve existing registered workflow filenames.

@@ -30,7 +30,7 @@ import {
   parseDeviceMode,
   pickFingerprintProfile,
   resolveCustomDevice,
-} from "./adViewerFingerprint.mjs";
+} from "./minerFingerprint.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -147,14 +147,14 @@ process.on("uncaughtException", (err) => {
 
 const WEB_URL = (process.env.WEB_URL ?? "https://auto-hh3d.online").replace(/\/$/, "");
 const FALLBACK_URL = (process.env.WORKER_FALLBACK_URL ?? "").replace(/\/$/, "");
-const VIEWER_ID = process.env.AD_VIEWER_ID ?? "github-xem-qc";
+const VIEWER_ID = process.env.MINER_ID ?? "github-xem-qc";
 const rawLifetimeMin = process.argv.find((a) => a.startsWith("--max-lifetime-min="))?.split("=")[1];
 const rawLifetimeMs = process.argv.find((a) => a.startsWith("--max-lifetime-ms="))?.split("=")[1];
 const MAX_LIFETIME_MS = Math.max(
   60_000,
   rawLifetimeMin
     ? Number(rawLifetimeMin) * 60_000
-    : Number(rawLifetimeMs || process.env.AD_VIEWER_MAX_LIFETIME_MS || 17_400_000) || 17_400_000,
+    : Number(rawLifetimeMs || process.env.MINER_MAX_LIFETIME_MS || 17_400_000) || 17_400_000,
 );
 
 function getCliArg(flag) {
@@ -179,9 +179,9 @@ function parseRenderTimeoutConfig() {
     process.argv.find((a) => a.startsWith("--ad-render-timeout="))?.split("=")[1] ||
     "";
   const env =
-    process.env.AD_VIEWER_RENDER_TIMEOUT_MS ||
-    process.env.AD_VIEWER_RENDER_TIMEOUT ||
-    process.env.AD_VIEWER_AD_READY_TIMEOUT_MS ||
+    process.env.MINER_RENDER_TIMEOUT_MS ||
+    process.env.MINER_RENDER_TIMEOUT ||
+    process.env.MINER_AD_READY_TIMEOUT_MS ||
     "";
   const raw = (cli || env || "").trim().toLowerCase();
   if (!raw) {
@@ -214,8 +214,8 @@ function parseCycleTimeoutConfig(argv = process.argv, env = process.env) {
     argv.find((a) => a.startsWith("--cycle-timeout-ms="))?.split("=")[1] ||
     "";
   const envVal =
-    env.AD_VIEWER_CYCLE_TIMEOUT_MS ||
-    env.AD_VIEWER_CYCLE_TIMEOUT ||
+    env.MINER_CYCLE_TIMEOUT_MS ||
+    env.MINER_CYCLE_TIMEOUT ||
     "";
   const raw = (cli || envVal || "").trim().toLowerCase();
   if (!raw) {
@@ -245,7 +245,7 @@ const DELAY_MIN_MS = Math.max(
   1000,
   rawDelayMin
     ? Number(rawDelayMin) * 1000
-    : Number(rawDelayMinMs || process.env.AD_VIEWER_DELAY_MIN_MS || 5000) || 5000,
+    : Number(rawDelayMinMs || process.env.MINER_DELAY_MIN_MS || 5000) || 5000,
 );
 
 const rawDelayMax = process.argv.find((a) => a.startsWith("--delay-max="))?.split("=")[1];
@@ -254,11 +254,11 @@ const DELAY_MAX_MS = Math.max(
   DELAY_MIN_MS,
   rawDelayMax
     ? Number(rawDelayMax) * 1000
-    : Number(rawDelayMaxMs || process.env.AD_VIEWER_DELAY_MAX_MS || 10000) || 10000,
+    : Number(rawDelayMaxMs || process.env.MINER_DELAY_MAX_MS || 10000) || 10000,
 );
 
 const rawRecursive = process.argv.find((a) => a.startsWith("--max-recursive-clicks="))?.split("=")[1];
-const envRecursive = process.env.AD_VIEWER_MAX_RECURSIVE_CLICKS;
+const envRecursive = process.env.MINER_MAX_RECURSIVE_CLICKS;
 const parsedRecursive =
   rawRecursive !== undefined && rawRecursive !== ""
     ? Number(rawRecursive)
@@ -273,7 +273,7 @@ const rawClearCacheCycles =
   process.argv.find((a) => a.startsWith("--clear-cache-cycles="))?.split("=")[1] ||
   process.argv.find((a) => a.startsWith("--clean-cycles="))?.split("=")[1];
 const envClearCacheCycles =
-  process.env.AD_VIEWER_CLEAR_CACHE_CYCLES || process.env.AD_VIEWER_CLEAN_CYCLES;
+  process.env.MINER_CLEAR_CACHE_CYCLES || process.env.MINER_CLEAN_CYCLES;
 const parsedClearCacheCycles = Number(rawClearCacheCycles || envClearCacheCycles || 1);
 const CLEAR_CACHE_CYCLES = Math.max(
   0,
@@ -295,8 +295,8 @@ function parseInstanceCount(argv = process.argv, env = process.env) {
     getArg("--instances") ||
     getArg("--instance-count") ||
     getArg("--threads") ||
-    env.AD_VIEWER_INSTANCES ||
-    env.AD_VIEWER_INSTANCE_COUNT;
+    env.MINER_INSTANCES ||
+    env.MINER_INSTANCE_COUNT;
   const parsed = Number(raw || 1);
   return Math.max(1, Number.isNaN(parsed) ? 1 : Math.floor(parsed));
 }
@@ -307,10 +307,10 @@ const INSTANCE_COUNT = parseInstanceCount();
 // (CLEAR_CACHE_CYCLES chu kỳ): khách quay lại với cùng cookie mà đổi máy/trình duyệt mỗi vòng
 // là một dấu hiệu bất thường rõ hơn cả việc không đổi gì.
 const FINGERPRINT_ENABLED =
-  !process.argv.includes("--no-fingerprint") && process.env.AD_VIEWER_FINGERPRINT !== "0";
-const DEVICE_MODE = parseDeviceMode(getCliArg("--device") || process.env.AD_VIEWER_DEVICE);
-const BROWSER_SELECTION = parseBrowserList(getCliArg("--browsers") || getCliArg("--browser") || process.env.AD_VIEWER_BROWSERS);
-const rawMobileRatio = Number(getCliArg("--mobile-ratio") || process.env.AD_VIEWER_MOBILE_RATIO || 50);
+  !process.argv.includes("--no-fingerprint") && process.env.MINER_FINGERPRINT !== "0";
+const DEVICE_MODE = parseDeviceMode(getCliArg("--device") || process.env.MINER_DEVICE);
+const BROWSER_SELECTION = parseBrowserList(getCliArg("--browsers") || getCliArg("--browser") || process.env.MINER_BROWSERS);
+const rawMobileRatio = Number(getCliArg("--mobile-ratio") || process.env.MINER_MOBILE_RATIO || 50);
 const MOBILE_RATIO = Math.min(1, Math.max(0, (Number.isNaN(rawMobileRatio) ? 50 : rawMobileRatio) / 100));
 
 function parsePopunderRatio(input) {
@@ -321,7 +321,7 @@ function parsePopunderRatio(input) {
         getCliArg("--popunder-prob") ||
         getCliArg("--popunder-probability") ||
         getCliArg("--popunder-rate");
-  const env = input === undefined ? process.env.AD_VIEWER_POPUNDER_RATIO || process.env.AD_VIEWER_POPUNDER_PROB : "";
+  const env = input === undefined ? process.env.MINER_POPUNDER_RATIO || process.env.MINER_POPUNDER_PROB : "";
   const raw = (cli || env || "").trim().toLowerCase();
   if (!raw) return 0.8;
   const cleaned = raw.replace(/%/g, "").trim();
@@ -423,7 +423,7 @@ function parseTrafficSource(argv = process.argv, env = process.env) {
     argv.find((a) => a.startsWith("--referer="))?.split("=")[1] ||
     argv.find((a) => a.startsWith("--source="))?.split("=")[1];
 
-  const envVal = env.AD_VIEWER_TRAFFIC_SOURCE || env.AD_VIEWER_REFERRER || "";
+  const envVal = env.MINER_TRAFFIC_SOURCE || env.MINER_REFERRER || "";
   const raw = (cli || envVal || "none").trim().toLowerCase();
 
   if (raw === "all" || raw === "random" || raw === "any") return "all";
@@ -448,7 +448,7 @@ function parseTrafficRatio(argv = process.argv, env = process.env) {
     argv.find((a) => a.startsWith("--referrer-ratio="))?.split("=")[1] ||
     argv.find((a) => a.startsWith("--source-ratio="))?.split("=")[1];
 
-  const envVal = env.AD_VIEWER_TRAFFIC_RATIO || env.AD_VIEWER_REFERRER_RATIO || "";
+  const envVal = env.MINER_TRAFFIC_RATIO || env.MINER_REFERRER_RATIO || "";
   const raw = (cli || envVal || "").trim().toLowerCase();
   if (!raw) return 0.8;
   const cleaned = raw.replace(/%/g, "").trim();
@@ -524,7 +524,7 @@ function parseDeepEngagement(argv = process.argv, env = process.env) {
   if (argv.includes("--no-deep-engagement") || argv.includes("--no-deep-engage")) {
     return "none";
   }
-  const envVal = env.AD_VIEWER_DEEP_ENGAGEMENT || env.AD_VIEWER_EXTENDED_INTERACTION;
+  const envVal = env.MINER_DEEP_ENGAGEMENT || env.MINER_EXTENDED_INTERACTION;
   if (envVal !== undefined && envVal !== "") {
     const val = envVal.toLowerCase().trim();
     if (val === "none" || val === "0" || val === "false" || val === "off") return "none";
@@ -542,7 +542,7 @@ function parseDeepEngagementRatio(argv = process.argv, env = process.env) {
     argv.find((a) => a.startsWith("--deep-engagement-ratio="))?.split("=")[1] ||
     argv.find((a) => a.startsWith("--deep-engage-ratio="))?.split("=")[1] ||
     argv.find((a) => a.startsWith("--deep-ratio="))?.split("=")[1];
-  const envVal = env.AD_VIEWER_DEEP_ENGAGEMENT_RATIO || env.AD_VIEWER_DEEP_RATIO || "";
+  const envVal = env.MINER_DEEP_ENGAGEMENT_RATIO || env.MINER_DEEP_RATIO || "";
   const raw = (cli || envVal || "").trim().toLowerCase();
   if (!raw) return 0.7;
   const cleaned = raw.replace(/%/g, "").trim();
@@ -559,7 +559,7 @@ function parseScrollBeforeClick(argv = process.argv, env = process.env) {
   if (argv.includes("--scroll-before-click") || argv.includes("--scroll-before-ad")) {
     return true;
   }
-  const envVal = env.AD_VIEWER_SCROLL_BEFORE_CLICK ?? env.AD_VIEWER_SCROLL_BEFORE_AD;
+  const envVal = env.MINER_SCROLL_BEFORE_CLICK ?? env.MINER_SCROLL_BEFORE_AD;
   if (envVal !== undefined && envVal !== "") {
     return envVal === "1" || envVal.toLowerCase() === "true";
   }
@@ -583,7 +583,7 @@ function parsePostAdEngagement(argv = process.argv, env = process.env) {
   ) {
     return true;
   }
-  const envVal = env.AD_VIEWER_POST_AD_ENGAGEMENT ?? env.AD_VIEWER_POST_ENGAGEMENT;
+  const envVal = env.MINER_POST_AD_ENGAGEMENT ?? env.MINER_POST_ENGAGEMENT;
   if (envVal !== undefined && envVal !== "") {
     const val = envVal.toLowerCase().trim();
     return val === "1" || val === "true" || val === "yes" || val === "on";
@@ -595,7 +595,7 @@ function parseScrollSpeed(argv = process.argv, env = process.env) {
   const explicit =
     argv.find((a) => a.startsWith("--scroll-speed="))?.split("=")[1] ||
     getCliArg("--scroll-speed");
-  const envVal = env.AD_VIEWER_SCROLL_SPEED || "";
+  const envVal = env.MINER_SCROLL_SPEED || "";
   const raw = (explicit || envVal || "").trim().toLowerCase();
   if (raw === "normal" || raw === "slow") return "normal";
   if (raw === "turbo" || raw === "instant") return "turbo";
@@ -608,7 +608,7 @@ function parseScrollBottomDelay(argv = process.argv, env = process.env) {
     argv.find((a) => a.startsWith("--scroll-delay="))?.split("=")[1] ||
     getCliArg("--scroll-bottom-delay") ||
     getCliArg("--scroll-delay");
-  const envVal = env.AD_VIEWER_SCROLL_BOTTOM_DELAY || env.AD_VIEWER_SCROLL_DELAY || "";
+  const envVal = env.MINER_SCROLL_BOTTOM_DELAY || env.MINER_SCROLL_DELAY || "";
   const raw = (explicit || envVal || "").trim().toLowerCase();
   if (!raw) return 400; // 400ms thay vì 5000ms
   const num = Number(raw.replace("ms", ""));
@@ -624,20 +624,20 @@ const SCROLL_SPEED = parseScrollSpeed();
 const SCROLL_BOTTOM_DELAY = parseScrollBottomDelay();
 
 const rawPageTimeout = getCliArg("--page-timeout");
-const defaultPageTimeout = process.argv.some((a) => a.includes("proxy")) || process.env.AD_VIEWER_PROXY ? 35_000 : 25_000;
-const parsedPageTimeout = Number(rawPageTimeout || process.env.AD_VIEWER_PAGE_TIMEOUT_MS || defaultPageTimeout);
+const defaultPageTimeout = process.argv.some((a) => a.includes("proxy")) || process.env.MINER_PROXY ? 35_000 : 25_000;
+const parsedPageTimeout = Number(rawPageTimeout || process.env.MINER_PAGE_TIMEOUT_MS || defaultPageTimeout);
 const PAGE_GOTO_TIMEOUT_MS = Math.max(
   10_000,
   Number.isNaN(parsedPageTimeout) ? defaultPageTimeout : parsedPageTimeout,
 );
 const rawReadingTimeout = getCliArg("--reading-timeout");
-const parsedReadingTimeout = Number(rawReadingTimeout || process.env.AD_VIEWER_READING_TIMEOUT_MS || 3_000);
+const parsedReadingTimeout = Number(rawReadingTimeout || process.env.MINER_READING_TIMEOUT_MS || 3_000);
 const MAX_READING_BEFORE_CLICK_MS = Math.max(
   1_000,
   Number.isNaN(parsedReadingTimeout) ? 3_000 : parsedReadingTimeout,
 );
-const SELF_UPDATE = process.env.AD_VIEWER_SELF_UPDATE === "1";
-const ENABLE_DEV_MODE = process.env.AD_VIEWER_ENABLE_DEV_MODE !== "0";
+const SELF_UPDATE = process.env.MINER_SELF_UPDATE === "1";
+const ENABLE_DEV_MODE = process.env.MINER_ENABLE_DEV_MODE !== "0";
 
 const BANNER_SLOT_SELECTOR = ".adsterra-leaderboard";
 const BANNER_READY_SELECTOR = '.adsterra-leaderboard[data-status="ready"]';
@@ -652,7 +652,7 @@ const ADCASH_CONTAINER_SELECTOR =
 
 const rawClickMode = (
   process.argv.find((a) => a.startsWith("--click-mode="))?.split("=")[1] ||
-  process.env.AD_VIEWER_CLICK_MODE ||
+  process.env.MINER_CLICK_MODE ||
   ""
 ).toLowerCase();
 
@@ -675,8 +675,8 @@ function parseFocusPopunderSocial(cliArgs = process.argv, env = process.env) {
     cliArgs.includes("--no-native-click") ||
     cliArgs.includes("--no-native") ||
     cliArgs.includes("--focus-high-cpm") ||
-    env.AD_VIEWER_FOCUS_POPUNDER_SOCIAL === "1" ||
-    env.AD_VIEWER_NO_NATIVE === "1"
+    env.MINER_FOCUS_POPUNDER_SOCIAL === "1" ||
+    env.MINER_NO_NATIVE === "1"
   ) {
     return true;
   }
@@ -698,7 +698,7 @@ function parseAdNetwork(cliArgs = process.argv, env = process.env) {
     cliArgs.find((a) => a.startsWith("--ad-provider="))?.split("=")[1] ||
     cliArgs.find((a) => a.startsWith("--network="))?.split("=")[1] ||
     "";
-  const envVal = env.AD_VIEWER_AD_NETWORK || env.AD_VIEWER_AD_PROVIDER || env.AD_PROVIDER || "";
+  const envVal = env.MINER_AD_NETWORK || env.MINER_AD_PROVIDER || env.AD_PROVIDER || "";
   const raw = (cli || envVal || "").trim().toLowerCase();
   if (raw === "adcash") return "adcash";
   if (raw === "clickadu") return "clickadu";
@@ -717,7 +717,7 @@ function parseAntiDetectProxy(cliArgs = process.argv, env = process.env) {
   ) {
     return false;
   }
-  if (env.AD_VIEWER_ANTI_DETECT_PROXY === "0" || env.AD_VIEWER_ANTI_DETECT === "0") {
+  if (env.MINER_ANTI_DETECT_PROXY === "0" || env.MINER_ANTI_DETECT === "0") {
     return false;
   }
   if (
@@ -727,7 +727,7 @@ function parseAntiDetectProxy(cliArgs = process.argv, env = process.env) {
   ) {
     return true;
   }
-  if (env.AD_VIEWER_ANTI_DETECT_PROXY === "1" || env.AD_VIEWER_ANTI_DETECT === "1") {
+  if (env.MINER_ANTI_DETECT_PROXY === "1" || env.MINER_ANTI_DETECT === "1") {
     return true;
   }
   return true;
@@ -742,7 +742,7 @@ function parseAntiDetectVpn(cliArgs = process.argv, env = process.env) {
   ) {
     return false;
   }
-  if (env.AD_VIEWER_ANTI_DETECT_VPN === "0") {
+  if (env.MINER_ANTI_DETECT_VPN === "0") {
     return false;
   }
   if (
@@ -751,7 +751,7 @@ function parseAntiDetectVpn(cliArgs = process.argv, env = process.env) {
   ) {
     return true;
   }
-  if (env.AD_VIEWER_ANTI_DETECT_VPN === "1") {
+  if (env.MINER_ANTI_DETECT_VPN === "1") {
     return true;
   }
   return true;
@@ -802,11 +802,11 @@ function parseHoverConfig() {
   const cliHoverMinMs = getCliArg("--hover-min-ms");
   const cliHoverMaxMs = getCliArg("--hover-max-ms");
 
-  const envHover = process.env.AD_VIEWER_HOVER;
-  const envHoverSec = process.env.AD_VIEWER_HOVER_SEC;
-  const envHoverMs = process.env.AD_VIEWER_HOVER_MS;
-  const envHoverMinMs = process.env.AD_VIEWER_HOVER_MIN_MS;
-  const envHoverMaxMs = process.env.AD_VIEWER_HOVER_MAX_MS;
+  const envHover = process.env.MINER_HOVER;
+  const envHoverSec = process.env.MINER_HOVER_SEC;
+  const envHoverMs = process.env.MINER_HOVER_MS;
+  const envHoverMinMs = process.env.MINER_HOVER_MIN_MS;
+  const envHoverMaxMs = process.env.MINER_HOVER_MAX_MS;
 
   // 1. Min / Max rõ ràng
   const minRaw = cliHoverMinMs || envHoverMinMs;
@@ -898,33 +898,33 @@ function resolveHoverMs() {
 const USE_CANVAS_BLOCKER =
   process.argv.includes("--canvas-blocker") ||
   process.argv.includes("--with-canvas-blocker") ||
-  process.env.AD_VIEWER_CANVAS_BLOCKER === "1";
+  process.env.MINER_CANVAS_BLOCKER === "1";
 
 const PROXY_FILE = (
   getCliArg("--proxy-file") ||
-  process.env.AD_VIEWER_PROXY_FILE ||
+  process.env.MINER_PROXY_FILE ||
   ""
 ).trim();
 
 const DIRECT_PROXY = (
   getCliArg("--proxy") ||
-  process.env.AD_VIEWER_PROXY ||
+  process.env.MINER_PROXY ||
   ""
 ).trim();
 
 const ROTATE_URL = (
   getCliArg("--rotate-url") ||
-  process.env.AD_VIEWER_ROTATE_URL ||
+  process.env.MINER_ROTATE_URL ||
   ""
 ).trim();
 
 const NO_PROXY =
   process.argv.includes("--no-proxy") ||
-  process.env.AD_VIEWER_NO_PROXY === "1";
+  process.env.MINER_NO_PROXY === "1";
 
 const PROXY_SHUFFLE =
   process.argv.includes("--proxy-shuffle") ||
-  process.env.AD_VIEWER_PROXY_SHUFFLE === "1";
+  process.env.MINER_PROXY_SHUFFLE === "1";
 
 function rand(min, max) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -1055,17 +1055,17 @@ function isPhysicalClickMode(mode) {
 }
 
 /**
- * Gắn nhãn [AdViewer-Inst-$instanceId] vào tiêu đề cửa sổ / document.title
+ * Gắn nhãn [miner-Inst-$instanceId] vào tiêu đề cửa sổ / document.title
  * để winMouse.ps1 định vị chính xác cửa sổ tương ứng trên Windows Desktop.
  */
 async function tagInstancePage(page, instanceId = logContext.getStore()?.instanceId) {
   if (!page || !instanceId || instanceId <= 0) return;
-  const tag = `[AdViewer-Inst-${instanceId}]`;
+  const tag = `[miner-Inst-${instanceId}]`;
   try {
     await page.evaluate((t) => {
       try {
         if (!document.title.includes(t)) {
-          document.title = `${t} ${document.title || "AdViewer"}`;
+          document.title = `${t} ${document.title || "miner"}`;
         }
         let el = document.querySelector("title");
         if (el && !el.textContent.includes(t)) {
@@ -4544,7 +4544,7 @@ async function runOneCycle(
 
       // 6. Cố định tag instance trên tiêu đề trang, ngăn chặn các script trang web (như thông báo tin nhắn mới) xoá mất tag
       try {
-        const instTag = `[AdViewer-Inst-${instanceId}]`;
+        const instTag = `[miner-Inst-${instanceId}]`;
         let _docTitle = document.title || "";
         Object.defineProperty(document, "title", {
           configurable: true,
@@ -4564,7 +4564,7 @@ async function runOneCycle(
           },
         });
         if (!_docTitle.includes(instTag)) {
-          document.title = `${instTag} ${_docTitle || "AdViewer"}`;
+          document.title = `${instTag} ${_docTitle || "miner"}`;
         }
         setInterval(() => {
           try {
@@ -5773,7 +5773,7 @@ async function runInstanceLoop(instanceId, proxyManager, extPath, startTime) {
 const isDirectExecution =
   process.argv[1] &&
   (path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url)) ||
-    process.argv[1].endsWith("adViewer.mjs") ||
+    process.argv[1].endsWith("miner.mjs") ||
     process.argv[1].endsWith("ad-viewer.mjs"));
 
 if (isDirectExecution) {

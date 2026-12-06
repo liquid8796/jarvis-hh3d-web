@@ -86,7 +86,7 @@ export type GithubProvisioningDependencies = {
   generateWorkerId: (owner: string, repo: string, budget: GithubProvisionBudget, forbiddenNames: readonly string[]) => Promise<string>;
   listKhoiloiNames: (owner: string, budget: GithubProvisionBudget) => Promise<string[]>;
   whoami: (pat: string, budget: GithubProvisionBudget) => Promise<{ login: string; scopes: string | null }>;
-  checkScopes: (scopes: string | null) => Promise<void>;
+  checkScopes: (scopes: string | null, fineGrained?: boolean) => Promise<void>;
   localPreflight: (context: GithubProvisionContext) => Promise<Prepared>;
   checkSettings: (context: GithubProvisionContext, locked: boolean) => Promise<void>;
   checkWorker: (context: GithubProvisionContext, locked: boolean) => Promise<void>;
@@ -260,7 +260,7 @@ export async function provisionGithubStation(input: GithubProvisionInput, deps: 
     } catch (error) {
       safeFailureCode = "invalid_input";
       if (!input.pat || /\s/.test(input.pat)) {
-        safeMessage = "PAT trống hoặc chứa khoảng trắng/xuống dòng. Chép lại classic PAT rồi thử lại.";
+        safeMessage = "PAT trống hoặc chứa khoảng trắng/xuống dòng. Chép lại PAT rồi thử lại.";
       } else if (error instanceof Error && error.message.includes("workflowFile")) {
         safeMessage = "Tên tệp workflow phải là một basename kết thúc bằng .yml hoặc .yaml, không kèm đường dẫn.";
       } else if (error instanceof Error && error.message.includes("dailyPushes")) {
@@ -271,7 +271,7 @@ export async function provisionGithubStation(input: GithubProvisionInput, deps: 
     step = "github_identity";
     const identity = await work(() => deps.whoami(normalized.pat, budget));
     step = "github_scopes";
-    await work(() => deps.checkScopes(identity.scopes));
+    await work(() => deps.checkScopes(identity.scopes, normalized.pat.startsWith("github_pat_")));
     step = "registry_names";
     const khoiloiNames = await work(() => deps.listKhoiloiNames(identity.login, budget));
     if (normalized.generatedRepo) {
@@ -546,7 +546,7 @@ async function productionLocalPreflight(ctx: GithubProvisionContext, sourceMode:
       rethrowSafe(error, "server_configuration_missing");
     }
     const workerToken = process.env.WORKER_TOKEN?.trim() || "";
-    if ((!workerToken && ctx.purpose !== "adViewer") || !process.env.DATABASE_URL) throw new GithubProvisionSafeError("server_configuration_missing");
+    if ((!workerToken && ctx.purpose !== "miner") || !process.env.DATABASE_URL) throw new GithubProvisionSafeError("server_configuration_missing");
     const root = process.cwd();
     try { await run("git", ["--version"], { budget: ctx }); }
     catch (error) { rethrowSafe(error, "server_git_unavailable"); }
@@ -596,7 +596,15 @@ export const productionGithubProvisionDependencies: GithubProvisioningDependenci
       rethrowSafe(error, "github_identity_unavailable");
     }
   },
-  async checkScopes(scopes) {
+  async checkScopes(scopes, fineGrained) {
+    if (fineGrained) {
+      // Fine-grained PATs use repository/account permissions instead of OAuth scopes.
+      // Do not infer creation or deletion authority from a successful GET /user.
+      throw new GithubProvisionSafeError(
+        "github_scopes_missing",
+        "Đã nhận diện Fine-grained PAT. GitHub không cung cấp scope Classic để xác minh quyền rollback trước khi tạo kho. Luồng tạo mới hiện chưa hỗ trợ loại PAT này; chưa có repo nào được tạo.",
+      );
+    }
     const granted = new Set(scopes?.split(",").map(value => value.trim()));
     const missing = ["repo", "workflow", "delete_repo", "user"].filter(scope => !granted.has(scope));
     if (missing.length > 0) {
@@ -643,7 +651,7 @@ export const productionGithubProvisionDependencies: GithubProvisioningDependenci
     });
   },
   async setSecret(ctx, prepared) {
-    if (ctx.purpose === "adViewer" && !prepared.workerToken) return;
+    if (ctx.purpose === "miner" && !prepared.workerToken) return;
     await run("gh", ["secret", "set", "WORKER_TOKEN", "--repo", ctx.slug], { budget: ctx, input: prepared.workerToken, env: { ...process.env, GH_TOKEN: ctx.pat, GH_HOST: "github.com", GH_PROMPT_DISABLED: "1" } });
   },
   async register(ctx, prepared, proof) {

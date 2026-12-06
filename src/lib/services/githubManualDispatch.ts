@@ -3,7 +3,7 @@
  * NOT a reason to refuse a manual run. Never return the PAT to the browser.
  */
 export type ManualWorkflowStation = {
-  owner: string; repo: string; workflowFile: string; purpose: "worker" | "adViewer";
+  owner: string; repo: string; workflowFile: string; purpose: "worker" | "miner";
   enabled: boolean; primaryDeferred: boolean;
 };
 export type ManualWorkflowResult = {

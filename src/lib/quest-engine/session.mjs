@@ -12,6 +12,7 @@ import { prepareFishingSpot } from "./fishingSpot.mjs";
 import { createFishingSaleJournal } from "./fishingJournal.mjs";
 import { readFishingCatchBag } from "./fishingCatchDetails.mjs";
 import { FISHING_HOOK_SELECTOR, diagnoseFishingHookFailure } from "./fishingClickDiagnostics.mjs";
+import { FISHING_ENTRY_WARNING, captureLocalFishingEntry } from "./fishingEntryDiagnostics.mjs";
 
 /**
  * Bỏ dấu, hạ chữ thường, chỉ giữ chữ và số, cách nhau đúng một khoảng trắng.
@@ -525,6 +526,12 @@ export function createSession(page, options) {
           const source = `(() => { ${scheduled} ${timers} ${delivery} const v = (${fnOrSource}); return typeof v === "function" ? v() : v; })()`;
           const result = await page.evaluate(source);
           queue.splice(0, receipts.length);
+          if (fishTelemetryActive && typeof result === "string" && result.startsWith(FISHING_ENTRY_WARNING)) {
+            // Never delay a quest tick or send this local observation to its journal.
+            try {
+              void Promise.resolve((options.fishingEntryDiagnostic ?? captureLocalFishingEntry)(page)).catch(() => {});
+            } catch { /* Optional diagnostics cannot change the quest result. */ }
+          }
           return result;
         }
 

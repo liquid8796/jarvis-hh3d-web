@@ -209,7 +209,7 @@ type Station = {
   pat: string;
   enabled: boolean;
   primaryDeferred: boolean;
-  purpose: "worker" | "adViewer";
+  purpose: "worker" | "miner";
 };
 
 // pg thay neon-http (16/08/2026 — DB nay là Postgres local trên VM; neon() gặp 127.0.0.1

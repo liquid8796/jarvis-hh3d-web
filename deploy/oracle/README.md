@@ -188,7 +188,7 @@ Các khung giờ lặp hằng ngày theo giờ Việt Nam (UTC+7), định dạn
 chuyển sang trạng thái đối nghịch. Hỗ trợ khung qua nửa đêm. Trong khung dùng `public` hoặc `private`
 đã chọn; ngoài mọi khung dùng trạng thái còn lại. Tắt lịch giữ nguyên visibility đang có trên GitHub.
 
-Phạm vi là toàn bộ repo workflow đã đăng ký trong `githubStations`, cả worker và adViewer, kể cả mục
+Phạm vi là toàn bộ repo workflow đã đăng ký trong `githubStations`, cả worker và miner, kể cả mục
 tạm tắt nuôi kho. Repo có `primaryDeferred` và các `companionRepos` không thuộc lịch này. Mỗi lượt đọc
 visibility thật, kiểm tra định danh repo và workflow, chỉ PATCH repo lệch trạng thái, rồi GET để xác minh.
 PAT cần truy cập được repo private và quyền Administration: write; lỗi quyền, 404, chính sách tổ chức

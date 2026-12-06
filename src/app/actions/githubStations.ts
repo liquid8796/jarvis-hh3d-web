@@ -42,7 +42,7 @@ export type StationView = {
   githubId?: number;
   workflowFile: string;
   workerId: string;
-  purpose: "worker" | "adViewer";
+  purpose: "worker" | "miner";
   provisionedBy?: "jarvis";
   primaryDeferred: boolean;
   primaryVisibility: "public" | "private";

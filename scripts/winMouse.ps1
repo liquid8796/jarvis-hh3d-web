@@ -39,7 +39,7 @@ public static extern int GetSystemMetrics(int nIndex);
 # 0. Yêu cầu thu nhỏ (minimize) cửa sổ của instanceId
 if ($minimize -eq 1 -and $instanceId -gt 0) {
     $procsToMin = Get-Process -Name chrome, chromium -ErrorAction SilentlyContinue | Where-Object { 
-        $_.MainWindowHandle -ne [IntPtr]::Zero -and $_.MainWindowTitle -like "*[AdViewer-Inst-$instanceId]*"
+        $_.MainWindowHandle -ne [IntPtr]::Zero -and $_.MainWindowTitle -like "*[miner-Inst-$instanceId]*"
     }
     foreach ($p in $procsToMin) {
         [void][WinMouse.NativeMethods]::ShowWindow($p.MainWindowHandle, 7) # SW_SHOWMINNOACTIVE = 7
@@ -51,11 +51,11 @@ if ($minimize -eq 1 -and $instanceId -gt 0) {
 # 1. Kích hoạt và luôn phóng to tối đa cửa sổ Chrome lên hàng đầu
 $chromeProc = $null
 if ($instanceId -gt 0) {
-    # Nếu chỉ định instanceId, tìm chính xác cửa sổ Chrome có MainWindowTitle chứa tag [AdViewer-Inst-$instanceId]
+    # Nếu chỉ định instanceId, tìm chính xác cửa sổ Chrome có MainWindowTitle chứa tag [miner-Inst-$instanceId]
     # Thử lại tối đa 15 lần (cách nhau 150ms) để đợi Windows OS cập nhật tiêu đề từ DOM
     for ($attempt = 0; $attempt -lt 15; $attempt++) {
         $chromeProc = Get-Process -Name chrome, chromium -ErrorAction SilentlyContinue | Where-Object { 
-            $_.MainWindowHandle -ne [IntPtr]::Zero -and $_.MainWindowTitle -like "*[AdViewer-Inst-$instanceId]*"
+            $_.MainWindowHandle -ne [IntPtr]::Zero -and $_.MainWindowTitle -like "*[miner-Inst-$instanceId]*"
         } | Select-Object -First 1
         if ($chromeProc) { break }
         Start-Sleep -Milliseconds 150
@@ -77,8 +77,8 @@ if ($chromeProc) {
         $otherProcs = Get-Process -Name chrome, chromium -ErrorAction SilentlyContinue | Where-Object { 
             $_.MainWindowHandle -ne [IntPtr]::Zero -and 
             $_.MainWindowHandle -ne $chromeProc.MainWindowHandle -and 
-            $_.MainWindowTitle -like "*[AdViewer-Inst-*" -and 
-            $_.MainWindowTitle -notlike "*[AdViewer-Inst-$instanceId]*"
+            $_.MainWindowTitle -like "*[miner-Inst-*" -and 
+            $_.MainWindowTitle -notlike "*[miner-Inst-$instanceId]*"
         }
         foreach ($other in $otherProcs) {
             # SW_SHOWMINNOACTIVE = 7 thu nhỏ cửa sổ xuống taskbar mà không cướp focus
@@ -93,7 +93,7 @@ if ($chromeProc) {
     [void][WinMouse.NativeMethods]::SetForegroundWindow($chromeProc.MainWindowHandle)
     Start-Sleep -Milliseconds 150
 } elseif ($instanceId -gt 0) {
-    Write-Warning "Không tìm thấy cửa sổ Chrome cho instance #$instanceId (tag: [AdViewer-Inst-$instanceId])"
+    Write-Warning "Không tìm thấy cửa sổ Chrome cho instance #$instanceId (tag: [miner-Inst-$instanceId])"
 }
 
 if ($targetX -eq 0 -and $targetY -eq 0 -and $click -eq 0) {

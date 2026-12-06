@@ -102,7 +102,7 @@ export async function runGithubVisibilitySchedule(overrides: Partial<GithubVisib
     result.desiredVisibility = desiredGithubVisibility(initial.githubVisibilitySchedule, deps.now());
     if (result.desiredVisibility === null) return { ...result, disabled: true, message: "Lịch visibility đang tắt; giữ nguyên trạng thái hiện tại của các repo." };
 
-    // enabled controls nurturing, not ownership. Both worker and adViewer repos are included.
+    // enabled controls nurturing, not ownership. Both worker and miner repos are included.
     const groups = new Map<string, Station[]>();
     for (const station of initial.githubStations) {
       if (station.primaryDeferred) { result.skipped++; continue; }

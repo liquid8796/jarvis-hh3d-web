@@ -169,9 +169,9 @@ assert.deepEqual(planGithubPromotionHistory("default-only", null), {
 
 {
   const h = harness();
-  h.state.githubStations[0]!.purpose = "adViewer";
+  h.state.githubStations[0]!.purpose = "miner";
   h.deps.preparePayload = async (st) => {
-    assert.equal(st.purpose, "adViewer");
+    assert.equal(st.purpose, "miner");
     return {
       files: new Map([[".github/workflows/" + st.workflowFile, Buffer.from("xem-qc")]]),
       workerToken: "",
@@ -180,8 +180,8 @@ assert.deepEqual(planGithubPromotionHistory("default-only", null), {
   };
   const result = await promoteGithubCompanionToPrimary(owner + "/" + oldRepo, nextRepo, h.deps);
   assert.equal(result.ok, true);
-  assert.equal(h.events.some(e => e.startsWith("secret:")), false, "adViewer without worker token skips secret");
-  assert.equal(h.state.githubStations[0]!.purpose, "adViewer", "promoted station preserves purpose adViewer");
+  assert.equal(h.events.some(e => e.startsWith("secret:")), false, "miner without worker token skips secret");
+  assert.equal(h.state.githubStations[0]!.purpose, "miner", "promoted station preserves purpose miner");
 }
 
 console.log("PASS: GitHub companion promotion swaps roles, handles deferred primary, checks identity, and restores the old primary on registry failure.");

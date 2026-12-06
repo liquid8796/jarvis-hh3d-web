@@ -225,9 +225,9 @@ async function collectFiles(root: string): Promise<Map<string, Buffer>> {
 }
 
 async function prepareProductionPayload(station: Station, deadlineAt: number): Promise<PreparedPayload> {
-  const isAdViewer = station.purpose === "adViewer";
+  const isMiner = station.purpose === "miner";
   const workerToken = process.env.WORKER_TOKEN?.trim() || "";
-  if (!workerToken && !isAdViewer) throw new Error("worker-token-missing");
+  if (!workerToken && !isMiner) throw new Error("worker-token-missing");
   const directory = await mkdtemp(path.join(await realpath(tmpdir()), "github-promotion-"));
   try {
     await runChild(process.execPath, [path.join(process.cwd(), "scripts", "githubProvisioningPayload.mjs")], {

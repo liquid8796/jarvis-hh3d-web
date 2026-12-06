@@ -278,6 +278,22 @@ for (const scope of [null, "", "repo, workflow", "repo, workflow, delete_repo", 
   );
 }
 await productionGithubProvisionDependencies.checkScopes("repo, workflow, delete_repo, user");
+await assert.rejects(
+  productionGithubProvisionDependencies.checkScopes(null, true),
+  (error: unknown) => error instanceof GithubProvisionSafeError &&
+    error.code === "github_scopes_missing" &&
+    /Fine-grained PAT/.test(error.safeMessage ?? ""),
+);
+{
+  const f = fixture();
+  f.deps.whoami = async () => ({ login: "Owner", scopes: null });
+  f.deps.checkScopes = productionGithubProvisionDependencies.checkScopes;
+  const result = await provisionGithubStation({ ...input, pat: "github_pat_fixture_value" }, f.deps);
+  assert.equal(result.ok, false);
+  assert.equal(result.stage, "preflight");
+  assert.match(result.message, /Fine-grained PAT/);
+  assert.ok(!f.events.includes("create"));
+}
 {
   const originalFetch = globalThis.fetch;
   try {

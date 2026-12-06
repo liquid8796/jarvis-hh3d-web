@@ -110,10 +110,10 @@ test("daily Vietnam time is start-inclusive/end-exclusive with overnight windows
   assert.equal(desiredGithubVisibility(schedule, NaN), null);
 });
 
-test("scope includes paused nurture and adViewer primary repos, never deferred primaries or companions", async () => {
+test("scope includes paused nurture and miner primary repos, never deferred primaries or companions", async () => {
   const h = harness([
     station("alice", "worker", { enabled: false, companionRepos: [{ repo: "source" } as Station["companionRepos"][number]] }),
-    station("bob", "ads", { purpose: "adViewer" }),
+    station("bob", "ads", { purpose: "miner" }),
     station("carol", "pending", { primaryDeferred: true }),
   ]);
   h.remote.get("bob/ads")!.info.private = false;

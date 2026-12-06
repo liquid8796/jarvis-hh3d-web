@@ -25,11 +25,11 @@ assert.equal(adcashEnabled("auto-hh3d.online", { NODE_ENV: "development" }), fal
 assert.equal(adcashEnabled("auto-hh3d.online", { NODE_ENV: "production", ADCASH_DISABLED: "1" }), false);
 
 // 3. Kiểm tra mã nguồn gắn thẻ trên giao diện web
-const [layout, headGate, bodyGate, adViewer, adcashCss, clientAds] = await Promise.all([
+const [layout, headGate, bodyGate, miner, adcashCss, clientAds] = await Promise.all([
   read("src/app/layout.tsx"),
   read("src/components/AdcashAds.tsx"),
   read("src/components/AdcashAds.tsx"),
-  read("scripts/adViewer.mjs"),
+  read("scripts/miner.mjs"),
   read("src/app/adcash.css"),
   read("src/components/adcash/AdcashClientAds.tsx"),
 ]);
@@ -51,9 +51,9 @@ assert.doesNotMatch(bodyGate, /adcash-banner-728x90/, "AdcashAds must NOT contai
 assert.match(adcashCss, /\.adcash-container/, "adcash.css must define .adcash-container");
 assert.match(clientAds, /id="adcash-ad-container"/, "clientAds must define #adcash-ad-container for AutoTag");
 
-// 5. Kiểm tra adViewer nhận diện AutoTag duy nhất
-assert.match(adViewer, /qmnntqoxdc/, "adViewer must recognize AutoTag qmnntqoxdc");
-assert.match(adViewer, /ADCASH_CONTAINER_SELECTOR/, "adViewer must define ADCASH_CONTAINER_SELECTOR");
-assert.doesNotMatch(adViewer, /adcash-banner-160x600-left/, "adViewer must not depend on removed manual banner IDs");
+// 5. Kiểm tra miner nhận diện AutoTag duy nhất
+assert.match(miner, /qmnntqoxdc/, "miner must recognize AutoTag qmnntqoxdc");
+assert.match(miner, /ADCASH_CONTAINER_SELECTOR/, "miner must define ADCASH_CONTAINER_SELECTOR");
+assert.doesNotMatch(miner, /adcash-banner-160x600-left/, "miner must not depend on removed manual banner IDs");
 
 console.log("PASS: Cấu hình Adcash duy nhất AutoTag (qmnntqoxdc) đã được kiểm chứng chuẩn xác.");

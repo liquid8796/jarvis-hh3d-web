@@ -5,7 +5,7 @@ import path from "node:path";
 const root = path.join(import.meta.dirname, "..");
 const read = (relative: string) => readFileSync(path.join(root, relative), "utf8");
 
-const runtime = read("scripts/adViewer.mjs");
+const runtime = read("scripts/miner.mjs");
 
 assert.match(runtime, /\.adsterra-leaderboard\[data-status="ready"\]/);
 assert.match(runtime, /\.adsterra-native\[data-status="ready"\]/);
@@ -57,7 +57,7 @@ assert.match(runtime, /identityWindowStart/, "a new device/browser identity must
 assert.match(runtime, /context\.on\("page", onFingerprintPage\)/, "popup tabs must inherit the cycle's fingerprint");
 assert.match(runtime, /browser && fingerprintProfile/, "CDP connection must be dropped so stale identities stop injecting");
 // @ts-ignore
-const fpMod = await import("./adViewerFingerprint.mjs");
+const fpMod = await import("./minerFingerprint.mjs");
 let seed = 7;
 const rng = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
 const seen = { desktop: 0, mobile: 0, browsers: new Set<string>() };
@@ -115,7 +115,7 @@ const {
   parseTrafficRatio,
   resolveTrafficReferrer,
   TRAFFIC_SOURCES,
-} = await import("./adViewer.mjs");
+} = await import("./miner.mjs");
 const p1 = parseProxyItem("103.152.112.5:8080@liquid:secret123");
 assert.equal(p1?.server, "http://103.152.112.5:8080");
 assert.equal(p1?.username, "liquid");
@@ -134,12 +134,12 @@ assert.equal(p3?.password, "secret123");
 const dummyEnv = {} as NodeJS.ProcessEnv;
 
 // ---- Anti-Detect Proxy & Bảo vệ Proxy cố định (Direct Proxy Protection) ----
-assert.equal(parseAntiDetectProxy(["node", "adViewer.mjs"], dummyEnv), true);
-assert.equal(parseAntiDetectProxy(["node", "adViewer.mjs", "--no-anti-detect-proxy"], dummyEnv), false);
-assert.equal(parseAntiDetectProxy(["node", "adViewer.mjs", "--no-antidetect-proxy"], dummyEnv), false);
-assert.equal(parseAntiDetectProxy(["node", "adViewer.mjs", "--no-anti-detect"], dummyEnv), false);
-assert.equal(parseAntiDetectProxy(["node", "adViewer.mjs"], { ...dummyEnv, AD_VIEWER_ANTI_DETECT_PROXY: "0" }), false);
-assert.equal(parseAntiDetectProxy(["node", "adViewer.mjs", "--anti-detect-proxy"], dummyEnv), true);
+assert.equal(parseAntiDetectProxy(["node", "miner.mjs"], dummyEnv), true);
+assert.equal(parseAntiDetectProxy(["node", "miner.mjs", "--no-anti-detect-proxy"], dummyEnv), false);
+assert.equal(parseAntiDetectProxy(["node", "miner.mjs", "--no-antidetect-proxy"], dummyEnv), false);
+assert.equal(parseAntiDetectProxy(["node", "miner.mjs", "--no-anti-detect"], dummyEnv), false);
+assert.equal(parseAntiDetectProxy(["node", "miner.mjs"], { ...dummyEnv, MINER_ANTI_DETECT_PROXY: "0" }), false);
+assert.equal(parseAntiDetectProxy(["node", "miner.mjs", "--anti-detect-proxy"], dummyEnv), true);
 
 const fixedPm = new ProxyManager({ directProxy: "103.88.234.239:40019", antiDetectProxy: false });
 fixedPm.init();
@@ -262,11 +262,11 @@ assert.match(runtime, /IS_EXPLICIT_HEADLESS \? 3000 : 8000/, "ad-viewer must sho
 assert.equal(SOCIAL_BAR_KEY, "977a66f06e979e2830ee60ed1fa88533");
 assert.match(SOCIAL_BAR_SELECTOR, /container-/);
 assert.match(runtime, /--disable-popup-blocking/, "ad-viewer must pass --disable-popup-blocking to prevent headless Chromium from suppressing popunders");
-assert.equal(parseFocusPopunderSocial(["node", "adViewer.mjs", "--headless"], dummyEnv), true, "headless mode must enable focus popunder+social by default");
-assert.equal(parseFocusPopunderSocial(["node", "adViewer.mjs", "--focus-popunder-social"], dummyEnv), true);
-assert.equal(parseFocusPopunderSocial(["node", "adViewer.mjs", "--no-native-click"], dummyEnv), true);
-assert.equal(parseFocusPopunderSocial(["node", "adViewer.mjs", "--headless", "--with-native"], dummyEnv), false);
-assert.equal(parseFocusPopunderSocial(["node", "adViewer.mjs", "--head"], dummyEnv), false);
+assert.equal(parseFocusPopunderSocial(["node", "miner.mjs", "--headless"], dummyEnv), true, "headless mode must enable focus popunder+social by default");
+assert.equal(parseFocusPopunderSocial(["node", "miner.mjs", "--focus-popunder-social"], dummyEnv), true);
+assert.equal(parseFocusPopunderSocial(["node", "miner.mjs", "--no-native-click"], dummyEnv), true);
+assert.equal(parseFocusPopunderSocial(["node", "miner.mjs", "--headless", "--with-native"], dummyEnv), false);
+assert.equal(parseFocusPopunderSocial(["node", "miner.mjs", "--head"], dummyEnv), false);
 
 assert.match(runtime, /if \(!FOCUS_POPUNDER_SOCIAL\) \{\s*await page\.locator\("\.adsterra-stack"\)\.scrollIntoViewIfNeeded\(\)/, "ad-viewer must avoid scrolling to .adsterra-stack when FOCUS_POPUNDER_SOCIAL is active");
 assert.match(runtime, /if \(!FOCUS_POPUNDER_SOCIAL\) \{\s*try \{\s*const nativeSelector = isForceClick/, "ad-viewer must exclude native ads from candidates when FOCUS_POPUNDER_SOCIAL is active");
@@ -277,15 +277,15 @@ assert.match(batContent, /\[16\] Trong tam dinh dang quang cao/, "run-ad-viewer.
 assert.match(batContent, /ARG_AD_FOCUS=--focus-popunder-social/, "run-ad-viewer.bat must set ARG_AD_FOCUS to --focus-popunder-social");
 
 // ---- Lựa chọn Nhà Mạng Quảng Cáo (Ad Network: Adcash, Clickadu, Adsterra, All) ----
-assert.equal(parseAdNetwork(["node", "adViewer.mjs"], dummyEnv), "adcash", "ad-network must default to adcash");
-assert.equal(parseAdNetwork(["node", "adViewer.mjs", "--ad-network=adcash"], dummyEnv), "adcash");
-assert.equal(parseAdNetwork(["node", "adViewer.mjs", "--ad-network=adsterra"], dummyEnv), "adsterra");
-assert.equal(parseAdNetwork(["node", "adViewer.mjs", "--ad-network=clickadu"], dummyEnv), "clickadu");
-assert.equal(parseAdNetwork(["node", "adViewer.mjs", "--ad-network=all"], dummyEnv), "all");
-assert.equal(parseAdNetwork(["node", "adViewer.mjs", "--network=adcash"], dummyEnv), "adcash");
-assert.equal(parseAdNetwork(["node", "adViewer.mjs"], { AD_PROVIDER: "adcash" } as any), "adcash");
-assert.equal(parseAdNetwork(["node", "adViewer.mjs"], { AD_PROVIDER: "adsterra" } as any), "adsterra");
-assert.equal(parseAdNetwork(["node", "adViewer.mjs"], { AD_PROVIDER: "clickadu" } as any), "clickadu");
+assert.equal(parseAdNetwork(["node", "miner.mjs"], dummyEnv), "adcash", "ad-network must default to adcash");
+assert.equal(parseAdNetwork(["node", "miner.mjs", "--ad-network=adcash"], dummyEnv), "adcash");
+assert.equal(parseAdNetwork(["node", "miner.mjs", "--ad-network=adsterra"], dummyEnv), "adsterra");
+assert.equal(parseAdNetwork(["node", "miner.mjs", "--ad-network=clickadu"], dummyEnv), "clickadu");
+assert.equal(parseAdNetwork(["node", "miner.mjs", "--ad-network=all"], dummyEnv), "all");
+assert.equal(parseAdNetwork(["node", "miner.mjs", "--network=adcash"], dummyEnv), "adcash");
+assert.equal(parseAdNetwork(["node", "miner.mjs"], { AD_PROVIDER: "adcash" } as any), "adcash");
+assert.equal(parseAdNetwork(["node", "miner.mjs"], { AD_PROVIDER: "adsterra" } as any), "adsterra");
+assert.equal(parseAdNetwork(["node", "miner.mjs"], { AD_PROVIDER: "clickadu" } as any), "clickadu");
 
 assert.match(batContent, /\[14\] Nha mang quang cao muc tieu/, "run-ad-viewer.bat must offer option [14] for ad network");
 assert.match(batContent, /ARG_AD_NETWORK=--ad-network=adcash/, "run-ad-viewer.bat must default to adcash");
@@ -298,20 +298,20 @@ assert.match(batContent, /FINAL_ARGS=.*ARG_ANTI_DETECT_PROXY/, "FINAL_ARGS must 
 assert.match(batContent, /:skip_anti_detect_proxy/, "run-ad-viewer.bat must skip Anti-Detect Proxy when direct IP is selected");
 
 // ---- Nguon luu luong truy cap (Traffic Source: Google, Facebook, Instagram, TikTok, X, ChatGPT, All, None) ----
-assert.equal(parseTrafficSource(["node", "adViewer.mjs"], dummyEnv), "none", "traffic source must default to none");
-assert.equal(parseTrafficSource(["node", "adViewer.mjs", "--traffic-source=all"], dummyEnv), "all");
-assert.equal(parseTrafficSource(["node", "adViewer.mjs", "--traffic-source=google"], dummyEnv), "google");
-assert.equal(parseTrafficSource(["node", "adViewer.mjs", "--traffic-source=facebook"], dummyEnv), "facebook");
-assert.equal(parseTrafficSource(["node", "adViewer.mjs", "--traffic-source=instagram"], dummyEnv), "instagram");
-assert.equal(parseTrafficSource(["node", "adViewer.mjs", "--traffic-source=tiktok"], dummyEnv), "tiktok");
-assert.equal(parseTrafficSource(["node", "adViewer.mjs", "--traffic-source=x"], dummyEnv), "x");
-assert.equal(parseTrafficSource(["node", "adViewer.mjs", "--traffic-source=chatgpt"], dummyEnv), "chatgpt");
-assert.equal(parseTrafficSource(["node", "adViewer.mjs", "--traffic-source=none"], dummyEnv), "none");
+assert.equal(parseTrafficSource(["node", "miner.mjs"], dummyEnv), "none", "traffic source must default to none");
+assert.equal(parseTrafficSource(["node", "miner.mjs", "--traffic-source=all"], dummyEnv), "all");
+assert.equal(parseTrafficSource(["node", "miner.mjs", "--traffic-source=google"], dummyEnv), "google");
+assert.equal(parseTrafficSource(["node", "miner.mjs", "--traffic-source=facebook"], dummyEnv), "facebook");
+assert.equal(parseTrafficSource(["node", "miner.mjs", "--traffic-source=instagram"], dummyEnv), "instagram");
+assert.equal(parseTrafficSource(["node", "miner.mjs", "--traffic-source=tiktok"], dummyEnv), "tiktok");
+assert.equal(parseTrafficSource(["node", "miner.mjs", "--traffic-source=x"], dummyEnv), "x");
+assert.equal(parseTrafficSource(["node", "miner.mjs", "--traffic-source=chatgpt"], dummyEnv), "chatgpt");
+assert.equal(parseTrafficSource(["node", "miner.mjs", "--traffic-source=none"], dummyEnv), "none");
 
-assert.equal(parseTrafficRatio(["node", "adViewer.mjs"], dummyEnv), 0.8, "traffic ratio must default to 0.8");
-assert.equal(parseTrafficRatio(["node", "adViewer.mjs", "--traffic-ratio=80"], dummyEnv), 0.8);
-assert.equal(parseTrafficRatio(["node", "adViewer.mjs", "--traffic-ratio=100%"], dummyEnv), 1.0);
-assert.equal(parseTrafficRatio(["node", "adViewer.mjs", "--traffic-ratio=0.5"], dummyEnv), 0.5);
+assert.equal(parseTrafficRatio(["node", "miner.mjs"], dummyEnv), 0.8, "traffic ratio must default to 0.8");
+assert.equal(parseTrafficRatio(["node", "miner.mjs", "--traffic-ratio=80"], dummyEnv), 0.8);
+assert.equal(parseTrafficRatio(["node", "miner.mjs", "--traffic-ratio=100%"], dummyEnv), 1.0);
+assert.equal(parseTrafficRatio(["node", "miner.mjs", "--traffic-ratio=0.5"], dummyEnv), 0.5);
 
 const directRef = resolveTrafficReferrer("none", 1.0);
 assert.equal(directRef.active, false);

@@ -11,7 +11,7 @@ export type GithubProvisionInput = {
   repo?: string;
   workflowFile?: string;
   dailyPushes?: string | number;
-  purpose?: "worker" | "adViewer";
+  purpose?: "worker" | "miner";
   /** Visibility of the primary GitHub repository. Defaults to public for backward compatibility. */
   visibility?: GithubRepoVisibility | string;
   /** Chỉ đăng ký tài khoản + nuôi repo phụ; repo chính/workflow chờ user mở lại sau. */
@@ -31,7 +31,7 @@ export type NormalizedGithubProvisionInput = {
   dailyPushes: number;
   /** Filled after the owner and repository name are known. */
   workerId: string;
-  purpose?: "worker" | "adViewer";
+  purpose?: "worker" | "miner";
   generatedRepo: boolean;
   visibility: GithubRepoVisibility;
   deferPrimary: boolean;
@@ -93,7 +93,7 @@ export function normalizeGithubProvisionInput(
     workflowFile,
     dailyPushes: normalizedDailyPushes(input.dailyPushes),
     workerId: input.workerId?.trim() ?? "",
-    purpose: input.purpose === "adViewer" ? "adViewer" : "worker",
+    purpose: input.purpose === "miner" ? "miner" : "worker",
     generatedRepo,
     visibility: normalizeGithubRepoVisibility(input.visibility),
     deferPrimary: input.deferPrimary === true,

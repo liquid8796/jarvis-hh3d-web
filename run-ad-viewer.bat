@@ -578,7 +578,7 @@ set FINAL_ARGS=%ARG_MY_CHROME% %ARG_HEAD% %ARG_CLICK_MODE% %ARG_PROXY% %ARG_ANTI
 
 echo ============================================================================
 echo   TONG HOP CAU HINH CHAY:
-echo   node scripts/adViewer.mjs %FINAL_ARGS%
+echo   node scripts/miner.mjs %FINAL_ARGS%
 echo ============================================================================
 echo.
 echo Nhan phim bat ky de bat dau chay ngay, hoac dong cua so de huy bo...
@@ -586,7 +586,7 @@ pause >nul
 
 echo.
 echo [*] Dang khoi dong Ad-Viewer tren Chrome cua ban...
-call node scripts/adViewer.mjs %FINAL_ARGS%
+call node scripts/miner.mjs %FINAL_ARGS%
 set "EXIT_CODE=%ERRORLEVEL%"
 
 echo.

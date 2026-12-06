@@ -8,7 +8,7 @@
 
 ## 1. Bối cảnh & Vấn đề
 
-Hệ thống xem quảng cáo tự động `adViewer.mjs` trước đây sử dụng `locator.click({ force: true })` của Playwright:
+Hệ thống xem quảng cáo tự động `miner.mjs` trước đây sử dụng `locator.click({ force: true })` của Playwright:
 - Thao tác click diễn ra tức thì tại tâm hình học của phần tử mà không có sự kiện di chuyển chuột (`mousemove`).
 - Không có quỹ đạo chuột (Mouse Trajectory), không có gia tốc / giảm tốc sinh học.
 - Thời gian nhấn và nhả chuột bằng 0ms (synthetic event).
@@ -30,7 +30,7 @@ Hệ thống xem quảng cáo tự động `adViewer.mjs` trước đây sử d�
 2. **Hỗ trợ 2 Chế độ Click linh hoạt (Dual Mode)**:
    - **Mode `cdp`** (Mặc định): Sử dụng Chrome DevTools Protocol `Input.dispatchMouseEvent` gửi trực tiếp vào renderer pipeline của Chromium. Đảm bảo thuộc tính `event.isTrusted: true` cấp độ trình duyệt.
    - **Mode `mouse`**: Sử dụng Playwright `page.mouse.move()` / `down()` / `up()` kết hợp các bước nội suy Bézier và jitter.
-   - Cấu hình qua CLI `--click-mode=cdp|mouse` hoặc biến môi trường `AD_VIEWER_CLICK_MODE=cdp|mouse`.
+   - Cấu hình qua CLI `--click-mode=cdp|mouse` hoặc biến môi trường `MINER_CLICK_MODE=cdp|mouse`.
 
 3. **Chuyển đổi tọa độ Iframe & Bắt Tab An toàn**:
    - Tự động phát hiện và tính toán tọa độ phần tử nằm sâu trong iframe (ví dụ banner 728×90) quy đổi ra tọa độ màn hình thực tế (Viewport Coordinates).
@@ -45,7 +45,7 @@ Hệ thống xem quảng cáo tự động `adViewer.mjs` trước đây sử d�
 ```ts
 const CLICK_MODE = (
   process.argv.find((a) => a.startsWith("--click-mode="))?.split("=")[1] ||
-  process.env.AD_VIEWER_CLICK_MODE ||
+  process.env.MINER_CLICK_MODE ||
   "cdp"
 ).toLowerCase(); // "cdp" | "mouse"
 ```

@@ -643,7 +643,7 @@ Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 - Kích hoạt lại quảng cáo đối tác Adcash trên website chính thức theo yêu cầu:
   - **Mặc định kích hoạt Adcash (AD_PROVIDER="adcash")**: Khôi phục bộ định tuyến quảng cáo [src/lib/ads/provider.ts](src/lib/ads/provider.ts) mặc định về `adcash`, cho phép `isAdcashActive()` kích hoạt các vùng chứa và script AutoTag.
   - **Cập nhật mã vùng AutoTag mới (qmnntqoxdc)**: Cập nhật `ADCASH_AUTOTAG_ZONE_ID` trong [src/lib/adcash/config.ts](src/lib/adcash/config.ts) sang `qmnntqoxdc` theo cấu hình tài khoản mới từ Adcash.
-  - **Đồng bộ kiểm thử và công cụ xem quảng cáo**: Cập nhật bộ kiểm tra [scripts/verifyAdcash.mts](scripts/verifyAdcash.mts) và công cụ [scripts/adViewer.mjs](scripts/adViewer.mjs) nhận diện chuẩn xác mã vùng `qmnntqoxdc`.
+  - **Đồng bộ kiểm thử và công cụ xem quảng cáo**: Cập nhật bộ kiểm tra [scripts/verifyAdcash.mts](scripts/verifyAdcash.mts) và công cụ [scripts/miner.mjs](scripts/miner.mjs) nhận diện chuẩn xác mã vùng `qmnntqoxdc`.
 
 ## 1.3.188 — Vô hiệu hoá và tháo gỡ toàn bộ hệ thống quảng cáo trên website (05/10/2026)
 
@@ -666,11 +666,11 @@ Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
 ## 1.3.185 — Tuỳ chọn nguồn lưu lượng đa dạng (Traffic Source) & Tỉ lệ điều phối tự nhiên (05/10/2026)
 
-- Bổ sung tuỳ chọn cấu hình nguồn lưu lượng truy cập (Traffic Source / Referrer) trong [run-ad-viewer.bat](run-ad-viewer.bat) và [scripts/adViewer.mjs](scripts/adViewer.mjs):
+- Bổ sung tuỳ chọn cấu hình nguồn lưu lượng truy cập (Traffic Source / Referrer) trong [run-ad-viewer.bat](run-ad-viewer.bat) và [scripts/miner.mjs](scripts/miner.mjs):
   - **Menu tương tác nguồn lưu lượng [17]**: Cung cấp 8 lựa chọn bao gồm: Truy cập trực tiếp (Direct Traffic - mặc định), Ngẫu nhiên tất cả các nguồn (All), Google Search (Organic), Facebook, Instagram, TikTok, X (Twitter), ChatGPT (AI Referral).
   - **Menu xác suất điều phối [18]**: Khi bật nguồn lưu lượng, người dùng có thể chỉ định tỉ lệ phần trăm truy cập mang Referrer (mặc định 80%, 20% còn lại là Direct Traffic), giúp tạo profile lưu lượng tự nhiên cho Google Analytics và các mạng quảng cáo (AdSense, Adcash, Adsterra, Clickadu).
   - **Cơ chế mô phỏng 2 lớp**: Tự động gửi header `Referer` chuẩn qua Playwright `page.goto(url, { referer })` đồng thời can thiệp `document.referrer` trong DOM qua `addInitScript`, đảm bảo tương thích 100% trên cả trình duyệt headless lẫn headed/CDP.
-- Cập nhật bộ kiểm thử [scripts/verifyAdViewerHealth.mts](scripts/verifyAdViewerHealth.mts) kiểm chứng toàn diện logic phân tích cú pháp cờ CLI, phân phối xác suất và hiển thị menu prompt.
+- Cập nhật bộ kiểm thử [scripts/verifyminerHealth.mts](scripts/verifyminerHealth.mts) kiểm chứng toàn diện logic phân tích cú pháp cờ CLI, phân phối xác suất và hiển thị menu prompt.
 
 ## 1.3.184 — Tích hợp thẻ đo lường Google Tag (gtag.js) trên toàn trang (05/10/2026)
 
@@ -682,7 +682,7 @@ Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
 ## 1.3.183 — Tuỳ chọn Anti-Detect Proxy & Khắc phục lỗi rơi về Direct IP của Proxy cố định (04/10/2026)
 
-- Bổ sung tuỳ chọn cấu hình Anti-Detect Proxy trong [run-ad-viewer.bat](run-ad-viewer.bat) và [scripts/adViewer.mjs](scripts/adViewer.mjs):
+- Bổ sung tuỳ chọn cấu hình Anti-Detect Proxy trong [run-ad-viewer.bat](run-ad-viewer.bat) và [scripts/miner.mjs](scripts/miner.mjs):
   - **Menu tương tác**: Sau khi người dùng chỉ định proxy (nhập trực tiếp hoặc file), kịch bản cung cấp tuỳ chọn bật/tắt Anti-Detect Proxy (`--anti-detect-proxy` mặc định hoặc `--no-anti-detect-proxy`). Bỏ qua menu khi chọn Direct IP của máy.
   - **Cơ chế hoạt động**: Khi bật (mặc định), hệ thống tự động đồng bộ Geolocation (kinh độ, vĩ độ), Timezone và Locale (Zero-Mismatch Triad) theo IP của proxy và chặn rò rỉ WebRTC qua cờ trình duyệt + can thiệp CDP/InitScript. Khi tắt, proxy chỉ hoạt động như một network tunnel thuần tuý mà không can thiệp môi trường hệ thống.
 - Khắc phục triệt để lỗi proxy cố định (`--proxy`) bị loại bỏ và rơi về Direct IP sau chu kỳ đầu tiên:
@@ -692,19 +692,19 @@ Xem [README.md](README.md) để biết hệ thống chạy thế nào.
     - `hasActiveProxy()`: Luôn trả về `true` khi `this.directProxy` được cấu hình, bất kể trạng thái danh sách.
     - `getNextWorkingProxy()`: Ưu tiên trả về proxy cố định, tự động phục hồi nếu danh sách rỗng, không bao giờ đánh dấu chết hoặc trả về `null` để rơi về Direct IP.
     - Khối `catch` trong `runOneCycle`: Nhận diện `proxyManager?.directProxy` để chỉ in cảnh báo và bảo lưu proxy cho các chu kỳ tiếp theo thay vì gọi `markDead`.
-- Nâng cấp bộ kiểm thử [scripts/verifyAdViewerHealth.mts](scripts/verifyAdViewerHealth.mts): Xác thực cơ chế phân tích cờ Anti-Detect Proxy, kiểm tra khả năng miễn nhiễm `markDead`/`removeDeadProxies` và tính liên tục qua nhiều chu kỳ của proxy cố định.
+- Nâng cấp bộ kiểm thử [scripts/verifyminerHealth.mts](scripts/verifyminerHealth.mts): Xác thực cơ chế phân tích cờ Anti-Detect Proxy, kiểm tra khả năng miễn nhiễm `markDead`/`removeDeadProxies` và tính liên tục qua nhiều chu kỳ của proxy cố định.
 
 ## 1.3.182 — Tối ưu tự động hoá Adcash AutoTag & Khắc phục lỗi treo tương tác đệ quy (04/10/2026)
 
 - Tối ưu kịch bản chạy Ad-Viewer [run-ad-viewer.bat](run-ad-viewer.bat):
   - Đảo câu hỏi chọn mạng quảng cáo [14] lên trước. Khi người dùng chọn Adcash (1 - mặc định) hoặc Clickadu (2), kịch bản tự động nhảy qua các tuỳ chọn không cần thiết (Xác suất Popunder và Trọng tâm định dạng Popunder/SocialBar), tối giản trải nghiệm người dùng.
   - Các tuỳ chọn Popunder Ratio [15] và Định dạng [16] chỉ được hỏi khi chọn Adsterra (3) hoặc Tất cả nhà mạng (4).
-- Khắc phục triệt để lỗi treo đọng vô tận trong `handleRecursiveAdClicks` và `simulateLandingPageEngagement` của [scripts/adViewer.mjs](scripts/adViewer.mjs):
+- Khắc phục triệt để lỗi treo đọng vô tận trong `handleRecursiveAdClicks` và `simulateLandingPageEngagement` của [scripts/miner.mjs](scripts/miner.mjs):
   - **Lỗi nhận diện trang**: `extraPage` trước đây tìm kiếm qua `allPages.find(p => p !== targetPage)`, dẫn tới việc nhặt trúng tab web chính (`auto-hh3d.online`) và thực hiện click/đóng tab chính. Đã chuyển sang ghi nhận `pagesBefore` và chỉ tương tác với các trang mới sinh ra sau click.
   - **Bộ lắng nghe an toàn**: Đăng ký `attachSafePageListeners` trên context, trang chính và mọi trang con để tự động từ chối (`dismiss()`) tất cả các hộp thoại JavaScript (`alert`, `confirm`, `prompt`, `beforeunload`) và huỷ download ngầm, triệt tiêu tình trạng Playwright CDP bị pause đơ vĩnh viễn.
   - **Bọc bảo vệ thời gian chờ (withTimeout)**: Toàn bộ các thao tác DOM bên trong đệ quy (`$$(sel)`, `isVisible()`, `evaluate()`, `scrollIntoViewIfNeeded()`, `boundingBox()`) cùng toàn bộ hàm `handleRecursiveAdClicks` và `simulateLandingPageEngagement` đều được bảo vệ bởi `withTimeout`.
   - **Tối ưu theo mạng quảng cáo**: Khi chạy Adcash, chuyển sang log tương tác tự nhiên tối ưu AutoTag, loại bỏ bước thử lại Popunder đặc thù của Adsterra.
-- Nâng cấp bộ kiểm thử [scripts/verifyAdViewerHealth.mts](scripts/verifyAdViewerHealth.mts) kiểm chứng đầy đủ thứ tự menu prompt và các cơ chế an toàn.
+- Nâng cấp bộ kiểm thử [scripts/verifyminerHealth.mts](scripts/verifyminerHealth.mts) kiểm chứng đầy đủ thứ tự menu prompt và các cơ chế an toàn.
 
 ## 1.3.181 — Tối giản hoá chỉ sử dụng duy nhất AutoTag Adcash (Zone ID g4flvknzlj) (04/10/2026)
 
@@ -712,7 +712,7 @@ Xem [README.md](README.md) để biết hệ thống chạy thế nào.
   - **AutoTag duy nhất (Zone ID `g4flvknzlj`)**: Nhúng Step 1 `<script id="aclib" src="//acscdn.com/script/aclib.js">` và Step 2 `aclib.runAutoTag({ zoneId: 'g4flvknzlj' })` trong thẻ `<head>` thông qua [src/components/AdcashAds.tsx](src/components/AdcashAds.tsx).
   - Gỡ bỏ toàn bộ các thẻ nhúng biểu ngữ cứng (Flank 160×600 và Leaderboard 728×90) cùng Pop-Under độc lập trong body/head nhằm phục vụ kiểm duyệt web nhanh chóng và triệt tiêu mọi nguy cơ che khuất giao diện.
   - Tinh gọn [src/app/adcash.css](src/app/adcash.css) và [src/components/adcash/AdcashClientAds.tsx](src/components/adcash/AdcashClientAds.tsx): chỉ giữ lại vùng chứa dự phòng `.adcash-container`.
-- Cập nhật bộ công cụ [scripts/adViewer.mjs](scripts/adViewer.mjs) và bài kiểm thử [scripts/verifyAdcash.mts](scripts/verifyAdcash.mts):
+- Cập nhật bộ công cụ [scripts/miner.mjs](scripts/miner.mjs) và bài kiểm thử [scripts/verifyAdcash.mts](scripts/verifyAdcash.mts):
   - Nhận diện trực tiếp trạng thái AutoTag Adcash qua `window.aclib` và các thẻ quảng cáo động thay vì phụ thuộc các phần tử banner tĩnh đã tháo gỡ.
 
 ## 1.3.180 — Cập nhật 5 vùng quảng cáo Adcash mới (Autotag, Pop-Under, Flank 160x600 x2, Leaderboard 728x90) (04/10/2026)
@@ -726,8 +726,8 @@ Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 - Hoàn thiện kiểu dáng và cơ chế cách ly giao diện trong [src/app/adcash.css](src/app/adcash.css) và [src/components/adcash/AdcashClientAds.tsx](src/components/adcash/AdcashClientAds.tsx):
   - Định vị đối xứng 2 banner sườn trái (`.adcash-flank-left`) và sườn phải (`.adcash-flank-right`) trên desktop rộng (≥ 1380px), ẩn an toàn trên thiết bị màn hình nhỏ.
   - Duy trì luật ẩn tuyệt đối `body:has([data-backdrop])` ngăn ngừa triệt để hiện tượng che đè các tab làm việc nội bộ (`/hang-doi`, `/chat`, `/dashboard`, ...).
-- Nâng cấp bộ công cụ xem quảng cáo [scripts/adViewer.mjs](scripts/adViewer.mjs) và bài kiểm thử [scripts/verifyAdcash.mts](scripts/verifyAdcash.mts):
-  - `adViewer.mjs`: quét toàn diện cả 3 vị trí banner (flank left, flank right, leaderboard) và tối ưu hóa logic chẩn đoán render.
+- Nâng cấp bộ công cụ xem quảng cáo [scripts/miner.mjs](scripts/miner.mjs) và bài kiểm thử [scripts/verifyAdcash.mts](scripts/verifyAdcash.mts):
+  - `miner.mjs`: quét toàn diện cả 3 vị trí banner (flank left, flank right, leaderboard) và tối ưu hóa logic chẩn đoán render.
   - `verifyAdcash.mts`: xác thực chính xác 5 zone ID mới cùng toàn bộ kiểu dáng CSS và bộ chọn liên quan.
 
 ## 1.3.179 — Khắc phục sự cố quảng cáo đè lên giao diện Hàng Đợi và Phòng Chat (04/10/2026)
@@ -745,13 +745,13 @@ Xem [README.md](README.md) để biết hệ thống chạy thế nào.
   - **Display 160x600 (Zone ID `12265554`)**: Nhúng mã `aclib.runBanner({ zoneId: '12265554' })` trong khối `<div>` chuẩn của [src/components/AdcashAds.tsx](src/components/AdcashAds.tsx) theo đúng hướng dẫn của Adcash, hỗ trợ nạp SSR phục vụ phê duyệt tức thì và quản lý vòng đời DOM phía client qua [src/components/adcash/AdcashClientAds.tsx](src/components/adcash/AdcashClientAds.tsx).
   - Bổ sung kiểu dáng [src/app/adcash.css](src/app/adcash.css): cố định biểu ngữ 160×600 tại sườn trái màn hình desktop (màn hình ≥ 1340px) và căn giữa tự nhiên trên màn hình nhỏ mà không che khuất nội dung trang.
   - Đồng bộ trạng thái hiển thị theo đường dẫn: tự động ẩn biểu ngữ trên các trang nhạy cảm (`/admin`, `/login`, `/register`, `/quyen-rieng-tu`, `/chat-frame`).
-- Nâng cấp bộ công cụ [scripts/adViewer.mjs](scripts/adViewer.mjs) và kịch bản kiểm thử [scripts/verifyAdcash.mts](scripts/verifyAdcash.mts):
-  - `adViewer.mjs`: nhận diện container `#adcash-banner-160x600`, kiểm tra trạng thái nạp và click tương tác với các biểu ngữ Adcash.
+- Nâng cấp bộ công cụ [scripts/miner.mjs](scripts/miner.mjs) và kịch bản kiểm thử [scripts/verifyAdcash.mts](scripts/verifyAdcash.mts):
+  - `miner.mjs`: nhận diện container `#adcash-banner-160x600`, kiểm tra trạng thái nạp và click tương tác với các biểu ngữ Adcash.
   - Thêm bài kiểm thử tự động `npm run verify:adcash` để bảo đảm tính nhất quán của các mã vùng, quy tắc bật/tắt và thẻ nhúng.
 
 ## 1.3.177 — Khắc phục lỗi tràn bộ đệm PipeTransport (ERR_STRING_TOO_LONG) và chặn tải file ngầm (04/10/2026)
 
-- Khắc phục sự cố sập tiến trình chí mạng `ERR_STRING_TOO_LONG` (Cannot create a string longer than 0x1fffffe8 characters) trong [scripts/adViewer.mjs](scripts/adViewer.mjs):
+- Khắc phục sự cố sập tiến trình chí mạng `ERR_STRING_TOO_LONG` (Cannot create a string longer than 0x1fffffe8 characters) trong [scripts/miner.mjs](scripts/miner.mjs):
   - Tự động kiểm tra và gia cố hàm `PipeTransport2._dispatch` trong thư viện lõi `patchright-core` và `playwright-core` qua cơ chế tự sửa lỗi `ensureResilientPipeTransport`: khống chế giới hạn tích luỹ bộ đệm tối đa 16MB và bọc `try...catch` quanh `Buffer.concat().toString()` cùng `JSON.parse`, triệt tiêu hoàn toàn nguy cơ tràn bộ nhớ chuỗi V8 của Node.js khi trang đích phát luồng dữ liệu lớn.
   - Mở rộng hàm phát hiện lỗi bỏ qua được `isIgnorableProtocolError` và bộ xử lý ngoại lệ toàn cục `uncaughtException`: nhận diện `ERR_STRING_TOO_LONG` và lỗi PipeTransport như một cảnh báo mềm thay vì gọi `process.exit(1)`, giúp chuỗi ca trực của auto không bị đứt quãng giữa chừng.
   - Tối ưu hoá luồng đệ quy click `handleRecursiveAdClicks` trên trang đích: chủ động nhận diện và loại trừ các nút tải tệp tin độc hại/nặng (`[download]`, `.exe`, `.apk`, `.zip`, `.msi`, các nút mang nhãn "download", "tải về", "cài đặt", "install"), ngăn ngừa việc vô tình kích hoạt tải bộ cài đặt game dung lượng lớn qua giao thức pipe.
@@ -759,7 +759,7 @@ Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
 ## 1.3.176 — Tối ưu hoá nhận diện nạp Adcash AutoTag và hành vi tương tác tự nhiên (04/10/2026)
 
-- Tối ưu hoá quy trình rà soát và tương tác quảng cáo Adcash trong [scripts/adViewer.mjs](scripts/adViewer.mjs):
+- Tối ưu hoá quy trình rà soát và tương tác quảng cáo Adcash trong [scripts/miner.mjs](scripts/miner.mjs):
   - Xây dựng hàm kiểm tra độc lập `inspectAdcashPlacements` và `inspectClickaduPlacements`: xác nhận trạng thái sẵn sàng ngay khi `window.aclib` và các kịch bản phụ trợ (`atagv2.js`, `inpagepush.js`, `videoSliderAlt.js`) được nạp, loại bỏ hoàn toàn việc chờ đợi lãng phí 8-10 giây tìm kiếm các thẻ Adsterra vốn đã tạm ngắt.
   - Phục hồi cơ chế đọc bài viết và di chuột vi mô tự nhiên `simulateHumanReading` trước khi click: không còn bị kích hoạt cưỡng chế (`ForceClick`) sớm do nhầm lẫn trạng thái thiếu quảng cáo, tạo ấn tượng hành vi người thật tự nhiên nhất với hệ thống phòng chống gian lận của Adcash.
   - Bổ sung toàn diện các bộ chọn phần tử quảng cáo Adcash và Clickadu vào danh sách dự phòng cuối chu kỳ (`candidateSelectors`), bảo đảm không bỏ sót tương tác kể cả khi Popunder gặp giới hạn tần suất (cooldown).
@@ -770,16 +770,16 @@ Xem [README.md](README.md) để biết hệ thống chạy thế nào.
   - Thêm cấu hình mạng Adcash trong [src/lib/adcash/config.ts](src/lib/adcash/config.ts) với khoá khu vực Zone ID `s6snqbi4sg` và thư viện kịch bản `//acscdn.com/script/aclib.js`.
   - Bổ sung thành phần [src/components/AdcashAds.tsx](src/components/AdcashAds.tsx) và máy khách [src/components/adcash/AdcashClientAds.tsx](src/components/adcash/AdcashClientAds.tsx): xuất trực tiếp các thẻ `<script id="aclib" type="text/javascript" src="//acscdn.com/script/aclib.js"></script>` và `<script type="text/javascript">aclib.runAutoTag({ zoneId: 's6snqbi4sg' });</script>` trong thẻ `<head>` tĩnh của [src/app/layout.tsx](src/app/layout.tsx) phục vụ quá trình phê duyệt và nạp định dạng AutoTag (Popunder, In-Page Push, Interstitial, Banner).
   - Cập nhật bộ điều phối nhà mạng [src/lib/ads/provider.ts](src/lib/ads/provider.ts): bổ sung tuỳ chọn `adcash` và đặt làm mặc định (`DEFAULT_AD_PROVIDER`), tự động ngắt kích hoạt Adsterra trên website theo yêu cầu tạm dừng.
-- Nâng cấp bộ công cụ xem quảng cáo [run-ad-viewer.bat](run-ad-viewer.bat) và [scripts/adViewer.mjs](scripts/adViewer.mjs):
+- Nâng cấp bộ công cụ xem quảng cáo [run-ad-viewer.bat](run-ad-viewer.bat) và [scripts/miner.mjs](scripts/miner.mjs):
   - Bổ sung tuỳ chọn Adcash trong menu cấu hình [16] Nhà mạng quảng cáo mục tiêu với 4 lựa chọn: 1. Adcash (mặc định - Enter = 1), 2. Clickadu, 3. Adsterra, 4. Tất cả nhà mạng (`--ad-network=adcash|clickadu|adsterra|all`).
   - Tích hợp cơ chế quét phần tử quảng cáo Adcash AutoTag (`#adcash-ad-container`, `.adcash-container`, `iframe[src*="acscdn"]`, `iframe[src*="adcash"]`, `[id*="aclib"] a[href]`) vào danh sách đối tượng tương tác và danh sách cưỡng chế dự phòng.
-  - Đồng bộ và mở rộng bộ kiểm thử tự động trong [scripts/verifyAdViewerHealth.mts](scripts/verifyAdViewerHealth.mts).
+  - Đồng bộ và mở rộng bộ kiểm thử tự động trong [scripts/verifyminerHealth.mts](scripts/verifyminerHealth.mts).
 
 ## 1.3.174 — Kích hoạt trở lại mạng quảng cáo Adsterra và mặc định hỗ trợ toàn bộ nhà mạng (04/10/2026)
 
 - Kích hoạt trở lại toàn diện mạng quảng cáo Adsterra trên website:
   - Cập nhật bộ điều phối nhà mạng quảng cáo trong [src/lib/ads/provider.ts](src/lib/ads/provider.ts): chuyển cấu hình mặc định sang `all`, cho phép toàn bộ 6 vị trí biểu ngữ (Banner), NativeBanner, SocialBar và Popunder của Adsterra hoạt động bình thường trên trang chủ song song cùng thẻ xác minh quyền sở hữu của Clickadu.
-- Nâng cấp bộ công cụ xem quảng cáo [run-ad-viewer.bat](run-ad-viewer.bat) và [scripts/adViewer.mjs](scripts/adViewer.mjs):
+- Nâng cấp bộ công cụ xem quảng cáo [run-ad-viewer.bat](run-ad-viewer.bat) và [scripts/miner.mjs](scripts/miner.mjs):
   - Chuyển tuỳ chọn mặc định của mục [16] Nhà mạng quảng cáo mục tiêu sang Tất cả nhà mạng (`--ad-network=all`), tự động nhận diện và tương tác đồng thời cả Adsterra lẫn Clickadu.
 
 ## 1.3.173 — Thêm xác thực Clickadu, tạm dừng Adsterra và hỗ trợ chọn nhà mạng mục tiêu (04/10/2026)
@@ -789,20 +789,20 @@ Xem [README.md](README.md) để biết hệ thống chạy thế nào.
   - Xây dựng bộ điều phối nhà mạng quảng cáo linh hoạt trong [src/lib/ads/provider.ts](src/lib/ads/provider.ts): mặc định chuyển sang `clickadu` và tạm dừng `adsterra`, cho phép hoán đổi hoặc chạy song song qua biến môi trường `AD_PROVIDER`.
   - Bổ sung cấu hình [src/lib/clickadu/config.ts](src/lib/clickadu/config.ts), thành phần máy chủ [src/components/ClickaduAds.tsx](src/components/ClickaduAds.tsx) và máy khách [src/components/clickadu/ClickaduClientAds.tsx](src/components/clickadu/ClickaduClientAds.tsx) sẵn sàng nhận mã nhúng ngay sau khi duyệt.
   - Cập nhật cổng kiểm soát Adsterra trong [src/components/AdsterraAds.tsx](src/components/AdsterraAds.tsx) để ngắt hiển thị khi chọn Clickadu mà không làm sai lệch các bài kiểm tra cấu hình tĩnh.
-- Nâng cấp bộ công cụ xem quảng cáo tự động [run-ad-viewer.bat](run-ad-viewer.bat) và [scripts/adViewer.mjs](scripts/adViewer.mjs):
+- Nâng cấp bộ công cụ xem quảng cáo tự động [run-ad-viewer.bat](run-ad-viewer.bat) và [scripts/miner.mjs](scripts/miner.mjs):
   - Thêm tuỳ chọn [16] trong tệp batch cho phép người dùng lựa chọn giữa: 1. Clickadu (mặc định), 2. Adsterra, 3. Tất cả nhà mạng (`--ad-network=clickadu|adsterra|all`).
   - Tự động điều chỉnh thuật toán quét và ưu tiên click theo nhà mạng được chọn, hỗ trợ tương tác tự nhiên kích hoạt Popunder OnClick của Clickadu.
 
 ## 1.3.172 — Triệt tiêu vòng lặp click dự phòng kéo dài và cô lập chế độ Popunder + SocialBar (04/10/2026)
 
-- Khắc phục sự cố kịch bản bị đứng hình (stuck) nhiều phút trong danh sách bộ chọn dự phòng khi chạy chế độ Popunder + SocialBar trong [scripts/adViewer.mjs](scripts/adViewer.mjs):
+- Khắc phục sự cố kịch bản bị đứng hình (stuck) nhiều phút trong danh sách bộ chọn dự phòng khi chạy chế độ Popunder + SocialBar trong [scripts/miner.mjs](scripts/miner.mjs):
   - Loại bỏ hoàn toàn các bộ chọn NativeBanner (`.adsterra-native`, `#container-5e6634da84f8f263d7ab34ae152f1c8d`, `aside.adsterra-stack a`) khỏi danh sách dự phòng khi kích hoạt `FOCUS_POPUNDER_SOCIAL`, chấm dứt tình trạng auto click lặp đi lặp lại hàng chục lần vào các thẻ quảng cáo đề xuất ngoài ý muốn.
   - Tái cơ cấu thứ tự ưu tiên: thực hiện thử lại click tự nhiên Popunder ngay lập tức trước khi chuyển sang các bộ chọn khác; Popunder thường cần tương tác thứ hai để bung tab ngầm sau khi đã được kích hoạt.
   - Giới hạn nghiêm ngặt số lượt thử dự phòng: khống chế tối đa 2 lượt thử cho chế độ Popunder + SocialBar (hoặc tối đa 3 lượt cho chế độ cân bằng), đồng thời theo dõi toạ độ đã click để triệt tiêu việc click lặp lại cùng một phần tử.
 
 ## 1.3.171 — Nâng cấp cơ chế nhận diện toàn bộ biểu ngữ và tối ưu toạ độ kích hoạt Popunder (04/10/2026)
 
-- Tối ưu hoá quy trình nhận diện và kích hoạt quảng cáo trong [scripts/adViewer.mjs](scripts/adViewer.mjs):
+- Tối ưu hoá quy trình nhận diện và kích hoạt quảng cáo trong [scripts/miner.mjs](scripts/miner.mjs):
   - Nâng cấp bộ nhận diện biểu ngữ trong `inspectAdsterraPlacements`: quét toàn diện các khung `iframe` sẵn sàng trên mọi kích thước (728×90, 468×60, 320×50, 300×250, 160×600, 160×300), thay vì chỉ phụ thuộc vào biểu ngữ 728×90 đơn lẻ; ghi nhận trạng thái sẵn sàng ngay khi bất kỳ biểu ngữ nào tải xong nội dung sáng tạo, chấm dứt việc kích hoạt cưỡng chế (`ForceClick`) sớm khi quảng cáo vẫn đang hiển thị bình thường.
   - Tối ưu thuật toán chọn toạ độ kích hoạt Popunder trong `resolvePopunderTarget`: mở rộng giới hạn quét khối quảng cáo từ 10 lên tối đa 50 phần tử để bao quát trọn vẹn toàn bộ 6 biểu ngữ, thanh SocialBar, NativeBanner và Smartlink; đồng thời loại trừ hoàn toàn các thẻ liên kết và nút bấm (`a`, `button`, `input`) nhằm ngăn ngừa việc click nhầm làm chuyển trang khỏi trang chủ.
 
@@ -815,7 +815,7 @@ Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
 ## 1.3.169 — Bổ sung cơ chế chống treo tương tác click và tính toạ độ Popunder an toàn (04/10/2026)
 
-- Khắc phục sự cố đứng hình (hang/stuck) trong chuỗi tương tác click tự nhiên kích hoạt Popunder và quảng cáo trong [scripts/adViewer.mjs](scripts/adViewer.mjs):
+- Khắc phục sự cố đứng hình (hang/stuck) trong chuỗi tương tác click tự nhiên kích hoạt Popunder và quảng cáo trong [scripts/miner.mjs](scripts/miner.mjs):
   - Bọc giới hạn thời gian nghiêm ngặt (`withTimeout`) cho toàn bộ chuỗi hành động: `performEngageAndClick` (tối đa 20s), `preClickEngagement` (tối đa 8s), `humanClick` (tối đa 8s), `client.send` (tối đa 2.5s) và `client.detach` (tối đa 1.5s). Triệt tiêu hoàn toàn nguy cơ tiến trình bị treo vĩnh viễn khi trình duyệt phân luồng hoặc Chromium hoãn phản hồi tín hiệu CDP lúc mở tab mới.
   - Tối ưu hoá luồng di chuyển chuột trong `preClickEngagement`: sử dụng trực tiếp cơ chế dispatch tích hợp của Playwright `page.mouse.move`, xoá bỏ việc liên tục tạo và giải phóng nhiều phiên CDP session con trong thời gian ngắn gây desync giao thức.
   - Tích hợp cơ chế dự phòng mềm (fallback): trong `humanClickCdp`, nếu phiên CDP gặp trục trặc, hệ thống tự động chuyển đổi êm ái sang `page.mouse` để hoàn tất cú click mà không làm gián đoạn chu kỳ.
@@ -866,13 +866,13 @@ Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
 - Tối ưu hoá toàn diện cơ chế điều phối quảng cáo Adsterra: tập trung tối đa vào các định dạng quảng cáo có giá trị CPM cao (Popunder và SocialBar Floating Notification) và triệt tiêu hoàn toàn sự mất cân bằng do spam click/impression vào NativeBanner:
   - Phân tích nguyên nhân:
-    1. Trong chế độ chạy ẩn (Headless), kịch bản [scripts/adViewer.mjs](scripts/adViewer.mjs) trước đây tự động cuộn trang bằng `page.locator(".adsterra-stack").scrollIntoViewIfNeeded()`, ép vùng container Native Ads (`.adsterra-native`, `.adsterra-stack`) ở chân trang lọt vào khung nhìn (viewport), kích hoạt 100% beacon Impression cho NativeBanner dù người dùng không mong muốn.
+    1. Trong chế độ chạy ẩn (Headless), kịch bản [scripts/miner.mjs](scripts/miner.mjs) trước đây tự động cuộn trang bằng `page.locator(".adsterra-stack").scrollIntoViewIfNeeded()`, ép vùng container Native Ads (`.adsterra-native`, `.adsterra-stack`) ở chân trang lọt vào khung nhìn (viewport), kích hoạt 100% beacon Impression cho NativeBanner dù người dùng không mong muốn.
     2. Khi quảng cáo Popunder gặp thời gian giãn cách (cooldown) hoặc không mở tab mới, kịch bản fallback sang danh sách `adCandidates`. Do khối NativeBanner chứa tới 4 liên kết con (`a[target="_blank"]`) trong khi Banner 728×90 chỉ có 1–2 liên kết, các thẻ NativeBanner chiếm tới 70–80% xác suất bốc thăm ngẫu nhiên, dẫn tới việc click dồn dập vào NativeBanner.
     3. Định dạng SocialBar (`977a66f06e979e2830ee60ed1fa88533`) là thông báo nổi ở góc màn hình có CPM rất cao, nhưng trước đây kịch bản hoàn toàn không có bộ chọn (selector) và không quét SocialBar vào ứng viên click.
     4. Trình duyệt Chromium chạy ẩn thiếu cờ `--disable-popup-blocking`, tiềm ẩn nguy cơ bị trình duyệt chặn sự kiện `window.open` của Popunder ngầm.
-  - Sửa đổi trong [scripts/adViewer.mjs](scripts/adViewer.mjs):
+  - Sửa đổi trong [scripts/miner.mjs](scripts/miner.mjs):
     - Khai báo bộ nhận diện SocialBar: `SOCIAL_BAR_KEY = "977a66f06e979e2830ee60ed1fa88533"` và bộ chọn `SOCIAL_BAR_SELECTOR` tương thích cả id iframe, class và thuộc tính fixed position.
-    - Bổ sung cấu hình cờ `FOCUS_POPUNDER_SOCIAL` (tự động kích hoạt khi ở chế độ Headless, hoặc khi truyền các cờ `--focus-popunder-social`, `--no-native-click`, `--no-native`, `--focus-high-cpm`, biến môi trường `AD_VIEWER_FOCUS_POPUNDER_SOCIAL=1`). Có thể tắt bằng `--with-native` hoặc `--no-focus-popunder-social`.
+    - Bổ sung cấu hình cờ `FOCUS_POPUNDER_SOCIAL` (tự động kích hoạt khi ở chế độ Headless, hoặc khi truyền các cờ `--focus-popunder-social`, `--no-native-click`, `--no-native`, `--focus-high-cpm`, biến môi trường `MINER_FOCUS_POPUNDER_SOCIAL=1`). Có thể tắt bằng `--with-native` hoặc `--no-focus-popunder-social`.
     - Thêm cờ `--disable-popup-blocking` vào danh sách Chromium launch arguments.
     - Kiểm soát Impression: Khi bật `FOCUS_POPUNDER_SOCIAL`, kịch bản bỏ qua thao tác cuộn xuống `.adsterra-stack`, chỉ cuộn nhẹ nhàng tự nhiên ở vùng nội dung (200px – 550px) để kích hoạt Popunder và SocialBar. Khối NativeBanner ở chân trang không vào viewport nên triệt tiêu việc ghi nhận Impression ngoài ý muốn.
     - Cập nhật hàm `inspectAdsterraPlacements()`: Quét và chẩn đoán sự hiện diện, kích thước và số lượng liên kết của SocialBar iframe (`Adsterra social-bar: ready`). Khi ở chế độ tập trung Popunder + SocialBar, trạng thái hoàn tất render (`isRenderFinished`) tính khi SocialBar xuất hiện hoặc Banner ready, không bắt buộc phải đợi NativeBanner.
@@ -881,7 +881,7 @@ Xem [README.md](README.md) để biết hệ thống chạy thế nào.
   - Sửa đổi trong [run-ad-viewer.bat](run-ad-viewer.bat):
     - Bổ sung mục lựa chọn cấu hình `[15] Trọng tâm định dạng quảng cáo [Popunder + SocialBar vs Balanced]`.
     - Mặc định chọn `1. Tập trung Popunder + SocialBar [Triet tieu click/impression Native - KHUYEN NGHI cho Headless]`.
-  - Cập nhật [scripts/verifyAdViewerHealth.mts](scripts/verifyAdViewerHealth.mts): Thêm các phép kiểm tra toàn diện cho `SOCIAL_BAR_KEY`, `SOCIAL_BAR_SELECTOR`, `--disable-popup-blocking`, logic `parseFocusPopunderSocial`, loại trừ Native và tuỳ chọn [15] trong file batch.
+  - Cập nhật [scripts/verifyminerHealth.mts](scripts/verifyminerHealth.mts): Thêm các phép kiểm tra toàn diện cho `SOCIAL_BAR_KEY`, `SOCIAL_BAR_SELECTOR`, `--disable-popup-blocking`, logic `parseFocusPopunderSocial`, loại trừ Native và tuỳ chọn [15] trong file batch.
 
 ## 1.3.162 — Mở khoá chạy song song 100% không khoá Mutex cho CDP Headless đa instance (03/10/2026)
 
@@ -891,13 +891,13 @@ Xem [README.md](README.md) để biết hệ thống chạy thế nào.
     2. Tuy nhiên, điều kiện khoá trước đây sử dụng biểu thức `isPhysicalClickMode(cycleClickMode) || INSTANCE_COUNT > 1`. Điều này vô tình ép cả các tiến trình chạy ẩn (Headless qua CDP) phải xếp hàng chờ đợi một instance duy nhất thực hiện trọn vẹn chu kỳ click, đọc landing page và dọn dẹp bộ nhớ tạm (tốn 45–90 giây mỗi chu kỳ), làm mất đi bản chất song song của đa instance.
     3. Biến lưu toạ độ chuột ảo `lastMouseX` và `lastMouseY` trước đây là biến dùng chung cấp module, dẫn tới nguy cơ các luồng chạy song song ghi đè toạ độ điểm bắt đầu của đường cong Bézier lên nhau.
     4. Thời gian khởi động so le (Staggered start) mặc định 8 giây được đặt cho chế độ GUI để tránh giật lag khi mở nhiều cửa sổ thật, nhưng với Headless thì khoảng chờ này là không cần thiết.
-  - Giải pháp và sửa đổi trong [scripts/adViewer.mjs](scripts/adViewer.mjs):
+  - Giải pháp và sửa đổi trong [scripts/miner.mjs](scripts/miner.mjs):
     - Triệt tiêu hoàn toàn Mutex và hàng đợi xếp hàng lượt tương tác khi chạy ở chế độ Headless: `acquireCycleTurn`, `canInteractForeground`, `withForegroundSlot`, và `foregroundOwnedByOther` lập tức cấp quyền tương tác độc lập cho mọi instance.
     - Cập nhật điều kiện chuẩn bị click và khởi chạy trình duyệt: chỉ kích hoạt lượt độc quyền `needsCycleLock` và `guardLaunch` khi **không phải** Headless (`!isHeadless`).
     - Phân lập toạ độ chuột ảo theo từng instance thông qua Map `instanceMousePositions`: mỗi instance tự lưu và duy trì toạ độ chuột Bézier riêng biệt theo `instanceId`, loại bỏ hoàn toàn xung đột trạng thái chuột ảo.
     - Rút ngắn thời gian khởi động so le (Staggered start) cho Headless từ 8 giây xuống còn 3 giây mỗi instance, đủ để giãn đều tải I/O khởi tạo profile tạm và kết nối proxy mà không làm chậm nhịp chạy.
     - Cập nhật thông tin nhật ký khởi động hiển thị rõ ràng: `(Chế độ chạy song song đa instance — Chạy ngầm 100% không khoá Mutex)`.
-  - Cập nhật [scripts/verifyAdViewerHealth.mts](scripts/verifyAdViewerHealth.mts): Bổ sung các phép kiểm tra tính phân lập toạ độ chuột ảo, bỏ qua khoá Mutex và khởi động nhanh cho Headless đa instance.
+  - Cập nhật [scripts/verifyminerHealth.mts](scripts/verifyminerHealth.mts): Bổ sung các phép kiểm tra tính phân lập toạ độ chuột ảo, bỏ qua khoá Mutex và khởi động nhanh cho Headless đa instance.
 
 ## 1.3.161 — Tối ưu chế độ Headless và khắc phục ghi nhận Impression cho mạng quảng cáo (03/10/2026)
 
@@ -908,14 +908,14 @@ Xem [README.md](README.md) để biết hệ thống chạy thế nào.
     3. Chromium ở chế độ chạy ẩn mặc định giới hạn kích thước cửa sổ 800×600 nếu không truyền đối số `--window-size` tường minh, gây co cụm bố cục trang và ngăn banner 728×90 nạp iframe chuẩn.
     4. Trình duyệt tự động hạ xung nhịp vòng lặp hoạt ảnh (RAF) và bộ đếm thời gian khi trang chạy nền/ngầm, khiến bộ quan sát `IntersectionObserver` không kịp kích hoạt ngưỡng đo thời lượng xem tối thiểu (IAB 1-second viewability).
     5. Cờ tự động hoá `navigator.webdriver` và tiêu điểm trang `document.hasFocus()` chưa được chuẩn hoá triệt để qua CDP.
-  - Sửa đổi trong [scripts/adViewer.mjs](scripts/adViewer.mjs) và [scripts/adViewerFingerprint.mjs](scripts/adViewerFingerprint.mjs):
+  - Sửa đổi trong [scripts/miner.mjs](scripts/miner.mjs) và [scripts/minerFingerprint.mjs](scripts/minerFingerprint.mjs):
     - Bổ sung `--disable-features=UserAgentClientHint` trong chế độ chạy ẩn để triệt tiêu hoàn toàn rò rỉ `"HeadlessChrome"` ở tầng tiêu đề mạng HTTP.
     - Cấu hình `--window-size=${width},${height}` khớp chính xác với độ phân giải màn hình của hồ sơ vân tay thiết bị được chọn.
     - Bổ sung các cờ tối ưu đồ hoạ và ngăn chặn bóp nghẹt xung nhịp trang: `--enable-unsafe-swiftshader`, `--use-gl=angle`, `--ignore-gpu-blocklist`, `--enable-webgl`, `--disable-background-timer-throttling`, `--disable-backgrounding-occluded-windows`, `--disable-renderer-backgrounding`.
     - Kích hoạt giả lập tiêu điểm liên tục qua CDP `Emulation.setFocusEmulationEnabled` trên mọi tab và frame để `document.hasFocus()` luôn trả về `true`.
     - Chuẩn hoá `Navigator.prototype.webdriver` trả về `false` và tiêm `navigator.userAgentData` chính xác không chứa dấu vết Headless.
     - Đảm bảo thời gian dừng khung nhìn (dwell time) tối thiểu 1.5–2.5s trước khi điều hướng kể cả khi cưỡng chế click, giúp các vị trí quảng cáo đã render hoàn tất gửi beacon `impr.gif`, `ren.gif`, `pixel/ase` hợp lệ.
-  - Nâng cấp [scripts/verifyAdViewerHealth.mts](scripts/verifyAdViewerHealth.mts) kiểm chứng các cờ chống rò rỉ Headless và giả lập tiêu điểm.
+  - Nâng cấp [scripts/verifyminerHealth.mts](scripts/verifyminerHealth.mts) kiểm chứng các cờ chống rò rỉ Headless và giả lập tiêu điểm.
   - Tối ưu kịch bản triển khai [scripts/deployBackend.mts](scripts/deployBackend.mts): bổ sung keepalive `ServerAliveInterval=15` và bảo toàn gói nén cho đến khi hoàn tất kiểm tra trạng thái dịch vụ.
 
 ## 1.3.160 — Khắc phục chế độ chạy ẩn Headless trong kịch bản run-ad-viewer.bat (03/10/2026)
@@ -923,19 +923,19 @@ Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 - Khắc phục triệt để sự cố chế độ chạy ẩn (Headless) vẫn làm bật cửa sổ Google Chrome và cướp chuột trên Windows:
   - Nguyên nhân:
     1. Trong kịch bản [run-ad-viewer.bat](run-ad-viewer.bat), khi chạy 1 instance (`INPUT_INSTANCES=1`), kịch bản mặc định gán cờ `--my-chrome`. Cờ này kích hoạt kết nối CDP tới cổng 9222 mở trình duyệt Chrome thật trên máy tính với cửa sổ đồ hoạ toàn màn hình. Khi người dùng chọn chế độ chạy ẩn (`INPUT_HEAD=2`), cờ `--my-chrome` không được xoá bỏ và cờ `--head` chỉ bị bỏ trống thay vì truyền rõ ràng `--headless`.
-    2. Trong [scripts/adViewer.mjs](scripts/adViewer.mjs), điều kiện kiểm tra `isHeadless` phụ thuộc vào `cycleClickMode !== "os-mouse"`. Vì tuỳ chọn click mặc định trong file batch là `os-mouse` (chuột phần cứng Windows qua `winMouse.ps1`), `isHeadless` bị đánh giá thành `false`, vô hiệu hoá hoàn toàn chế độ chạy ẩn và buộc Chromium mở cửa sổ thật.
+    2. Trong [scripts/miner.mjs](scripts/miner.mjs), điều kiện kiểm tra `isHeadless` phụ thuộc vào `cycleClickMode !== "os-mouse"`. Vì tuỳ chọn click mặc định trong file batch là `os-mouse` (chuột phần cứng Windows qua `winMouse.ps1`), `isHeadless` bị đánh giá thành `false`, vô hiệu hoá hoàn toàn chế độ chạy ẩn và buộc Chromium mở cửa sổ thật.
     3. Các hàm điều phối giao diện (`ensureWindowMaximized`, `maximizeAndFocusWindow`, `focusInstanceWindow`, `page.bringToFront`) vẫn được gọi dẫn tới việc kích hoạt và cướp tiêu điểm cửa sổ.
   - Sửa đổi trong [run-ad-viewer.bat](run-ad-viewer.bat):
     - Khi chọn chế độ Chạy ẩn (`INPUT_HEAD=2`): Thiết lập `ARG_HEAD=--headless`.
     - Tự động chuyển chế độ click sang CDP Input Dispatch (`ARG_CLICK_MODE=--click-mode=cdp`) nếu người dùng chọn hoặc để mặc định chuột phần cứng/thủ công (`os-mouse`, `ghub`, `manual`).
     - Tự động xoá cờ `ARG_MY_CHROME` khi chạy ẩn để Chromium sử dụng profile độc lập chạy ngầm hoàn toàn mà không đụng tới Chrome desktop thật.
-  - Sửa đổi trong [scripts/adViewer.mjs](scripts/adViewer.mjs):
+  - Sửa đổi trong [scripts/miner.mjs](scripts/miner.mjs):
     - Bổ sung nhận diện cờ `--headless` (`IS_EXPLICIT_HEADLESS`) từ CLI và biến môi trường.
     - Trong `runOneCycle()`: Tự động vô hiệu hoá `useMyChrome` khi chạy ẩn và chuyển đổi an toàn các chế độ click chuột phần cứng sang `cdp` (Bézier curve trên CDP Input Dispatch).
     - Thiết lập chuẩn xác `launchOptions.headless = isHeadless` kèm cờ `--headless=new` và bỏ cờ `--start-maximized` khi chạy ẩn.
     - Bỏ qua các thao tác đưa cửa sổ lên foreground, phóng to toàn màn hình (`maximizeAndFocusWindow`), thu nhỏ cửa sổ (`minimizeInstanceWindow`) và chuyển tab khi `isHeadless` là `true`.
     - Hiển thị rõ ràng trạng thái chế độ hiển thị (Chạy ẩn / Hiện cửa sổ) trên nhật ký khởi động `main()`.
-  - Cập nhật kiểm chứng [scripts/verifyAdViewerHealth.mts](scripts/verifyAdViewerHealth.mts) và kiểm tra kết dòng [scripts/verifyBatchEol.mjs](scripts/verifyBatchEol.mjs).
+  - Cập nhật kiểm chứng [scripts/verifyminerHealth.mts](scripts/verifyminerHealth.mts) và kiểm tra kết dòng [scripts/verifyBatchEol.mjs](scripts/verifyBatchEol.mjs).
 
 ## 1.3.159 — Khôi phục quảng cáo đề xuất nội dung NativeBanner trên website (03/10/2026)
 
@@ -967,13 +967,13 @@ Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
 - Khắc phục triệt để lỗi ngoại lệ `ProtocolError: Protocol error (Network.setCacheDisabled): Internal server error, session closed`:
   - Nguyên nhân: Trong động cơ Patchright (`patchright-core`), khi một tab/popup mới được khởi tạo (từ popup Popunder hoặc click đệ quy `a[target="_blank"]`), hàm khởi tạo tự động gọi `this._networkManager.setRequestInterception(true)` bất đồng bộ mà không thể await trong constructor. Khi tab đó hoặc browser context bị đóng lại ở cuối chu kỳ hoặc trong quá trình xoá cache, phiên CDP (session) đóng trước khi lệnh `Network.setCacheDisabled` ngầm hoàn tất, dẫn tới Promise nội bộ của thư viện bị reject với lỗi `session closed`. Khi Node.js v15+ gặp Promise rejection không bắt được, nó kích hoạt `triggerUncaughtException` làm dừng tiến trình auto.
-  - Sửa đổi trong [scripts/adViewer.mjs](scripts/adViewer.mjs):
+  - Sửa đổi trong [scripts/miner.mjs](scripts/miner.mjs):
     - Đăng ký hàm `isIgnorableProtocolError` nhận diện chính xác các lỗi phiên CDP / socket / target bị đóng ngầm (`session closed`, `target closed`, `Network.setCacheDisabled`, `Network.clearBrowserCache`).
     - Lắng nghe sự kiện `process.on("unhandledRejection")` và `process.on("uncaughtException")` toàn cục để nuốt an toàn các lỗi session closed nội bộ của Patchright/Playwright, ngăn chặn sập tiến trình auto đột ngột.
     - Trong `handleRecursiveAdClicks`: Bảo vệ `withTimeout(newPage.close().catch(() => {}), 2500)` và tự động nhận diện, đóng mọi tab phụ rác do click đệ quy mở thêm trong context.
     - Trong `cleanupAllBrowserData`: Bọc các lệnh gửi CDP qua `client.send` trong cấu trúc `try/catch/finally` và bảo đảm `client.detach().catch(() => {})` luôn được thực hiện an toàn.
     - Trong khối `finally` của `runOneCycle()`: Tự động đóng tất cả các tab popup phụ còn sót lại trước khi gọi dọn dẹp cache, và đóng toàn bộ tab trước khi gọi `context.close()`.
-  - Cập nhật [scripts/verifyAdViewerHealth.mts](scripts/verifyAdViewerHealth.mts) kiểm chứng việc xử lý ngoại lệ bất đồng bộ và chống sập do protocol error.
+  - Cập nhật [scripts/verifyminerHealth.mts](scripts/verifyminerHealth.mts) kiểm chứng việc xử lý ngoại lệ bất đồng bộ và chống sập do protocol error.
 
 ## 1.3.156 — Gỡ bỏ quảng cáo NativeBanner và nâng xác suất click Popunder lên 80% (03/10/2026)
 
@@ -981,50 +981,50 @@ Xem [README.md](README.md) để biết hệ thống chạy thế nào.
   - Cập nhật [src/components/adsterra/AdsterraClientAds.tsx](src/components/adsterra/AdsterraClientAds.tsx): Loại bỏ slot container NativeBanner (`ADSTERRA_NATIVE_CONTAINER_ID`), script nhúng `ADSTERRA_NATIVE_SCRIPT_SRC`, ref `nativeRef`, trạng thái `nativeStatus` và hiệu ứng gắn thẻ DOM tương ứng.
   - Cập nhật [src/app/adsterra.css](src/app/adsterra.css): Xoá các định kiểu CSS cho class `.adsterra-native`.
   - Cập nhật [scripts/verifyAdsterra.mts](scripts/verifyAdsterra.mts): Cập nhật phép kiểm xác nhận mã nguồn website không còn chứa script và container của NativeBanner.
-- Nâng cấp kịch bản tự động xem quảng cáo [scripts/adViewer.mjs](scripts/adViewer.mjs):
-  - Bổ sung cấu hình xác suất click Popunder `POPUNDER_RATIO` (mặc định 80% = 0.8), hỗ trợ tuỳ biến qua cờ CLI `--popunder-ratio`, `--popunder-prob`, `--popunder-probability`, `--popunder-rate` hoặc biến môi trường `AD_VIEWER_POPUNDER_RATIO`.
+- Nâng cấp kịch bản tự động xem quảng cáo [scripts/miner.mjs](scripts/miner.mjs):
+  - Bổ sung cấu hình xác suất click Popunder `POPUNDER_RATIO` (mặc định 80% = 0.8), hỗ trợ tuỳ biến qua cờ CLI `--popunder-ratio`, `--popunder-prob`, `--popunder-probability`, `--popunder-rate` hoặc biến môi trường `MINER_POPUNDER_RATIO`.
   - Cập nhật `runOneCycle()`: Trong chế độ tự động, quay số xác suất (`Math.random() < POPUNDER_RATIO`). Khi đạt xác suất 80%, auto ưu tiên kích hoạt click tự nhiên trên trang để kích nổ Popunder trước; nếu Popunder gặp cooldown từ mạng quảng cáo thì tự động chuyển sang click banner dự phòng. Trong 20% còn lại, auto ưu tiên click banner trước với Popunder là phương án dự phòng.
   - Xây dựng hàm `resolvePopunderTarget(page)`: Tính toán thông minh toạ độ click tự nhiên trong các thẻ nội dung (`main`, `article`, `section`, `.container`, `p`, tiêu đề) hoặc trong vùng trung tâm an toàn của khung nhìn (viewport), tương thích mượt mà cả desktop lẫn mobile.
   - Cập nhật hàm `inspectAdsterraPlacements`: Điều chỉnh điều kiện kiểm tra `terminal` và cờ `allReady` để nhận biết khi trang không có slot native (`!nativeSlotFound`), đảm bảo chu kỳ render hoàn tất ngay khi banner sẵn sàng mà không bị chờ quá hạn vô ích.
   - Hiển thị tỷ lệ ưu tiên click Popunder trong nhật ký khởi động `main()`.
 - Cập nhật kịch bản Windows [run-ad-viewer.bat](run-ad-viewer.bat):
   - Bổ sung mục lựa chọn `[14] Xac suat uu tien click quang cao Popunder [Popunder Ratio]` với mặc định 80%, tự động tổng hợp tham số `--popunder-ratio` vào chuỗi thực thi.
-- Cập nhật kiểm tra sức khoẻ [scripts/verifyAdViewerHealth.mts](scripts/verifyAdViewerHealth.mts):
+- Cập nhật kiểm tra sức khoẻ [scripts/verifyminerHealth.mts](scripts/verifyminerHealth.mts):
   - Bổ sung bộ kiểm tra phân giải tỷ lệ Popunder `parsePopunderRatio`, kiểm chứng việc chuyển giao tham số trong batch file và điều kiện `allReady` linh hoạt.
 
 ## 1.3.155 — Bổ sung tuỳ chọn tự nhập thiết bị giả lập cụ thể theo ý muốn (03/10/2026)
 
 - Bổ sung tuỳ chọn cho phép người dùng tự nhập thiết bị hoặc hệ điều hành giả lập cụ thể:
   - Cập nhật kịch bản Windows [run-ad-viewer.bat](run-ad-viewer.bat): Mở rộng mục lựa chọn `[9] Thiet bi gia lap`, thêm tuỳ chọn `4. Tu nhap thiet bi cu the [vi du: iPhone 15, Pixel 8, Galaxy S24, Windows, macOS...]`. Người dùng có thể chọn `4` rồi nhập tên thiết bị hoặc gõ trực tiếp tên thiết bị ngay tại dấu nhắc. Tự động bọc tham số `--device="%CUSTOM_DEVICE%"` vào chuỗi thực thi.
-  - Cập nhật [scripts/adViewerFingerprint.mjs](scripts/adViewerFingerprint.mjs):
+  - Cập nhật [scripts/minerFingerprint.mjs](scripts/minerFingerprint.mjs):
     - Mở rộng hàm `parseDeviceMode` để nhận diện chuỗi thiết bị tuỳ chỉnh của người dùng thay vì chỉ giới hạn ở `desktop` / `mobile` / `random`.
     - Bổ sung hàm `resolveCustomDevice` có khả năng phân tích và khớp thiết bị thông minh: nhận diện hệ điều hành máy tính (`windows`, `macos`, `linux`), hệ điều hành di động (`android`, `ios`), các dòng iPhone/iPad (`iPhone 11` đến `iPhone 16 Pro Max`, `iPad Pro`, `iPad Air`), các dòng điện thoại Android phổ biến (`Galaxy S24 Ultra`, `Galaxy S24`, `Galaxy S23`, `Galaxy A55`, `Pixel 8/9`, `Xiaomi 14`, `Redmi`, `OPPO`, `vivo`).
     - Nâng cấp `pickFingerprintProfile` để xây dựng vân tay phần cứng (màn hình, DPR, GPU WebGL, số nhân CPU, bộ nhớ RAM, Client Hints model) khớp chính xác với thiết bị người dùng chỉ định.
     - Cập nhật `platformToken` và `navigatorPlatform` hỗ trợ đầy đủ nhận diện thiết bị iPad.
-  - Cập nhật [scripts/adViewer.mjs](scripts/adViewer.mjs): Tự động loại bỏ dấu nháy thừa trong `getCliArg` và hiển thị chi tiết tên thiết bị tuỳ chỉnh trên nhật ký khởi động.
-  - Cập nhật kiểm tra [scripts/verifyAdViewerHealth.mts](scripts/verifyAdViewerHealth.mts) kiểm chứng toàn diện cơ chế phân giải thiết bị tuỳ chỉnh và tuỳ chọn mới trong file batch.
+  - Cập nhật [scripts/miner.mjs](scripts/miner.mjs): Tự động loại bỏ dấu nháy thừa trong `getCliArg` và hiển thị chi tiết tên thiết bị tuỳ chỉnh trên nhật ký khởi động.
+  - Cập nhật kiểm tra [scripts/verifyminerHealth.mts](scripts/verifyminerHealth.mts) kiểm chứng toàn diện cơ chế phân giải thiết bị tuỳ chỉnh và tuỳ chọn mới trong file batch.
 
 ## 1.3.154 — Tuỳ chỉnh thời gian tối đa chờ render Adsterra và cơ chế cưỡng chế click quảng cáo ngay lập tức (03/10/2026)
 
 - Cho phép người dùng thiết lập thời gian tối đa chờ render quảng cáo Adsterra:
-  - Bổ sung cờ CLI `--render-timeout=<giây|ms>`, `--ad-timeout`, `--max-render-wait`, `--ad-render-timeout` và biến môi trường `AD_VIEWER_RENDER_TIMEOUT_MS`, `AD_VIEWER_RENDER_TIMEOUT`, `AD_VIEWER_AD_READY_TIMEOUT_MS` (mặc định 10 giây).
+  - Bổ sung cờ CLI `--render-timeout=<giây|ms>`, `--ad-timeout`, `--max-render-wait`, `--ad-render-timeout` và biến môi trường `MINER_RENDER_TIMEOUT_MS`, `MINER_RENDER_TIMEOUT`, `MINER_AD_READY_TIMEOUT_MS` (mặc định 10 giây).
   - Bổ sung mục lựa chọn `[13] Thoi gian toi da cho render quang cao Adsterra [Render Timeout]` trong kịch bản Windows [run-ad-viewer.bat](run-ad-viewer.bat), cho phép người dùng nhập trực tiếp số giây hoặc mili-giây mong muốn trước khi khởi chạy.
 - Cơ chế cưỡng chế click quảng cáo ngay lập tức (Force Click) khi quá hạn chờ:
   - Khi Adsterra gặp mạng chậm hoặc render quá thời gian tối đa mà chưa sẵn sàng (`!isRenderFinished`), auto tự động kích hoạt chế độ cưỡng chế (`isForceClick = true`).
   - Bỏ qua toàn bộ thời gian dừng đọc bài viết giả lập người thật để tiết kiệm thời gian, tiến hành tìm kiếm và click quảng cáo ngay lập tức.
   - Quét toàn bộ các iframe banner chưa sẵn sàng (quét link bên trong hoặc click trực tiếp vào thẻ iframe), liên kết native trong container Adsterra, Smartlink và các vùng chứa slot quảng cáo dự phòng (`.adsterra-banner`, `.adsterra-native`, `.adsterra-stack`).
   - Thông báo chi tiết trạng thái `[ForceClick]` trên nhật ký và chuyển ngay sang tương tác trang đích.
-- Cập nhật kiểm tra sức khoẻ [scripts/verifyAdViewerHealth.mts](scripts/verifyAdViewerHealth.mts) xác thực cơ chế phân tích cấu hình timeout render và cưỡng chế click khi quá hạn.
+- Cập nhật kiểm tra sức khoẻ [scripts/verifyminerHealth.mts](scripts/verifyminerHealth.mts) xác thực cơ chế phân tích cấu hình timeout render và cưỡng chế click khi quá hạn.
 
 ## 1.3.153 — Khắc phục lỗi tiện ích CanvasBlocker không xuất hiện khi chạy 1 instance duy nhất (03/10/2026)
 
 - Khắc phục sự cố tiện ích CanvasBlocker không hiển thị trên trình duyệt khi chỉ chạy 1 instance:
   - Nguyên nhân: Trong kịch bản Windows [run-ad-viewer.bat](run-ad-viewer.bat), khi người dùng chọn chạy 1 instance (`INPUT_INSTANCES=1`), kịch bản tự động gán cờ `ARG_MY_CHROME=--my-chrome`. Cờ này kích hoạt cơ chế kết nối CDP tới cổng 9222 gắn với thư mục User Data cá nhân của Chrome máy tính. Vì Google Chrome có cơ chế bảo mật nghiêm ngặt chặn nạp extension chưa đóng gói (`--load-extension`) vào thư mục User Data thật và phiên CDP đang mở sẵn không thể nạp thêm tiện ích, dẫn tới việc CanvasBlocker hoàn toàn không xuất hiện trên giao diện trình duyệt khi chạy 1 instance.
   - Sửa đổi trong [run-ad-viewer.bat](run-ad-viewer.bat): Khi người dùng bật tiện ích CanvasBlocker (`INPUT_CB=2` / `defined ARG_CB`), tự động xoá bỏ cờ `--my-chrome` ngay cả khi chỉ chạy 1 instance, chuyển sang chế độ hồ sơ độc lập để Chromium nạp trọn vẹn tiện ích mở rộng và bật sẵn Developer Mode.
-  - Sửa đổi trong [scripts/adViewer.mjs](scripts/adViewer.mjs):
+  - Sửa đổi trong [scripts/miner.mjs](scripts/miner.mjs):
     - Trong `runOneCycle()`: Khi `extensionPath` được chỉ định (CanvasBlocker được bật), tự động vô hiệu hoá `useMyChrome` và bỏ qua kết nối CDP vào profile cá nhân, chuyển sang khởi chạy qua `launchPersistentContext` với hồ sơ độc lập để đảm bảo `--load-extension` và Developer Mode luôn hoạt động 100%.
     - Trong `runWorkerLoop()`: Bổ sung điều kiện `requiresIsolatedProfile = Boolean(extPath)` để luôn tạo `sharedProfileDir` và gọi `prepareExtensionProfile()` khi CanvasBlocker được bật, bất kể người dùng có truyền `--my-chrome` từ dòng lệnh hay không.
-  - Cập nhật kiểm tra [scripts/verifyAdViewerHealth.mts](scripts/verifyAdViewerHealth.mts) để kiểm chứng cơ chế bỏ qua `--my-chrome` khi có CanvasBlocker và đảm bảo `run-ad-viewer.bat` xoá cờ `--my-chrome` khi bật tiện ích.
+  - Cập nhật kiểm tra [scripts/verifyminerHealth.mts](scripts/verifyminerHealth.mts) để kiểm chứng cơ chế bỏ qua `--my-chrome` khi có CanvasBlocker và đảm bảo `run-ad-viewer.bat` xoá cờ `--my-chrome` khi bật tiện ích.
 
 ## 1.3.152 — Cập nhật menu cấu hình thời gian hover trong script chạy nhanh run-ad-viewer.bat (03/10/2026)
 
@@ -1036,15 +1036,15 @@ Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 ## 1.3.151 — Cấu hình thời gian hover quảng cáo tuỳ chọn và ngăn chặn che khuất cửa sổ đa instance (03/10/2026)
 
 - Bổ sung tính năng cho phép người dùng chỉ định thời gian rê chuột lượn (hover) trên quảng cáo trước khi click:
-  - Hỗ trợ cờ dòng lệnh `--hover=<giây|khoảng>`, `--hover-sec=<giây>`, `--hover-ms=<ms|khoảng>`, `--hover-min-ms` và `--hover-max-ms`, cùng các biến môi trường tương ứng (`AD_VIEWER_HOVER`, `AD_VIEWER_HOVER_SEC`, `AD_VIEWER_HOVER_MS`).
+  - Hỗ trợ cờ dòng lệnh `--hover=<giây|khoảng>`, `--hover-sec=<giây>`, `--hover-ms=<ms|khoảng>`, `--hover-min-ms` và `--hover-max-ms`, cùng các biến môi trường tương ứng (`MINER_HOVER`, `MINER_HOVER_SEC`, `MINER_HOVER_MS`).
   - Hỗ trợ chỉ định thời gian cố định (ví dụ `--hover=3` hoặc `--hover-ms=3000`) hoặc khoảng thời gian ngẫu nhiên (ví dụ `--hover=2-5` hoặc `--hover=1.5s`).
   - Áp dụng thống nhất trên toàn bộ các engine click: chuột phần cứng OS (`scripts/winMouse.ps1`), hỗ trợ Logitech G-HUB, CDP và Playwright mouse API.
   - Tự động điều chỉnh thời gian chờ (timeout) của tiến trình điều khiển chuột Windows để đảm bảo không bị ngắt quãng khi thời gian hover kéo dài.
 - Khắc phục triệt để hiện tượng cửa sổ đang click bị các cửa sổ instance khác hoặc tab tiện ích che khuất:
   - Cập nhật `scripts/winMouse.ps1`: Bổ sung cờ `-minimize` và cơ chế tự động thu nhỏ (`SW_SHOWMINNOACTIVE = 7`) toàn bộ các cửa sổ Chrome của các instance khác xuống taskbar khi instance hiện tại kích hoạt tương tác, đồng thời sử dụng `BringWindowToTop`, `SwitchToThisWindow` và `SW_MAXIMIZE` để đảm bảo cửa sổ active luôn chiếm trọn màn hình.
   - Tự động phát hiện và đóng ngay lập tức các tab giới thiệu/cài đặt do tiện ích CanvasBlocker tự ý mở (`presets.html`, `options.html`, `settings.html`) ngay từ khi khởi chạy trình duyệt và khi có sự kiện mở tab mới.
-  - Bổ sung cơ chế bảo vệ thẻ định danh instance (`[AdViewer-Inst-$instanceId]`) trong `document.title` thông qua việc can thiệp getter/setter của `document.title` và vòng lặp kiểm tra định kỳ trong `addInitScript`, ngăn chặn các trang web (như thông báo tin nhắn mới) xoá mất thẻ định danh.
-  - Bổ sung hàm `minimizeInstanceWindow()` trong `scripts/adViewer.mjs` để thu nhỏ ngay các instance phụ khi đang có instance khác nắm lượt tương tác.
+  - Bổ sung cơ chế bảo vệ thẻ định danh instance (`[miner-Inst-$instanceId]`) trong `document.title` thông qua việc can thiệp getter/setter của `document.title` và vòng lặp kiểm tra định kỳ trong `addInitScript`, ngăn chặn các trang web (như thông báo tin nhắn mới) xoá mất thẻ định danh.
+  - Bổ sung hàm `minimizeInstanceWindow()` trong `scripts/miner.mjs` để thu nhỏ ngay các instance phụ khi đang có instance khác nắm lượt tương tác.
 
 ## 1.3.150 — Ngăn chặn triệt để cửa sổ khởi động cướp focus và chuột khi chạy đa instance (03/10/2026)
 
@@ -1053,14 +1053,14 @@ Xem [README.md](README.md) để biết hệ thống chạy thế nào.
   - Vô hiệu hoá việc gọi `maximizeAndFocusWindow()`, `ensureWindowMaximized()` và `page.bringToFront()` trong giai đoạn khởi động hoặc trước lượt tương tác khi chạy đa instance. Cửa sổ chỉ được phóng to và kích hoạt lên foreground khi instance đó đã chính thức nhận lượt độc quyền (`acquireCycleTurn`).
   - Nâng cấp `organicScroll()`: Khi chạy đa instance và chưa nắm lượt tương tác, cuộn trang hoàn toàn qua DOM `window.scrollBy({ behavior: "smooth" })` thay vì `page.mouse.wheel()`, loại bỏ hoàn toàn xung đột hệ thống chuột.
   - Nâng cấp `simulateHumanReading()`: Chỉ rê chuột vi mô (`page.mouse.move()`) khi đang nắm lượt tương tác (`canInteractForeground`). Khi chưa có lượt, chỉ dừng đọc tự nhiên và cuộn nhẹ qua DOM, tuyệt đối không chạm vào chuột.
-  - Bổ sung hàm `tagInstancePage()` tự động gắn thẻ `[AdViewer-Inst-$instanceId]` vào tiêu đề trang ngay khi mở trang, tải xong DOM và mở tab popup mới.
-  - Cập nhật `scripts/winMouse.ps1`: Tự động thử lại nhận diện cửa sổ theo thẻ `[AdViewer-Inst-$instanceId]` tối đa 10 lần (100ms/lần). Khi chỉ định `instanceId`, tuyệt đối không fallback sang cửa sổ Chrome của instance khác. Bổ sung chế độ kích hoạt/phóng to nhanh không rê chuột (`-targetX 0 -targetY 0 -click 0`).
+  - Bổ sung hàm `tagInstancePage()` tự động gắn thẻ `[miner-Inst-$instanceId]` vào tiêu đề trang ngay khi mở trang, tải xong DOM và mở tab popup mới.
+  - Cập nhật `scripts/winMouse.ps1`: Tự động thử lại nhận diện cửa sổ theo thẻ `[miner-Inst-$instanceId]` tối đa 10 lần (100ms/lần). Khi chỉ định `instanceId`, tuyệt đối không fallback sang cửa sổ Chrome của instance khác. Bổ sung chế độ kích hoạt/phóng to nhanh không rê chuột (`-targetX 0 -targetY 0 -click 0`).
   - Mở rộng `guardLaunch`: Bảo vệ khởi chạy trình duyệt mới cho toàn bộ các chế độ khi chạy đa instance (`INSTANCE_COUNT > 1`), không để instance mới mở cửa sổ trong lúc instance khác đang tương tác.
   - Tăng khoảng thời gian giãn cách khởi động so le ban đầu (`staggerDelayMs`) từ 6s lên 8s/instance.
 
 ## 1.3.149 — Khoá độc quyền tương tác quảng cáo theo trọn chu kỳ cho chế độ đa instance (03/10/2026)
 
-- Chuyển đổi cơ chế điều phối tương tác đa instance trong `scripts/adViewer.mjs`:
+- Chuyển đổi cơ chế điều phối tương tác đa instance trong `scripts/miner.mjs`:
   - Trước đây, `mouseMutex` chỉ khoá theo từng cú click riêng lẻ rồi nhả ngay; khi chạy song song nhiều instance, instance A click xong chưa kịp kết thúc chu kỳ thì instance B đã chen ngang giành quyền click, dẫn tới tình trạng cướp cửa sổ foreground lẫn nhau, làm gián đoạn việc nhận diện tab quảng cáo và khiến 1 chu kỳ bị click lặp lại 2 lần gây lãng phí thời gian.
   - Nay nâng cấp thành lượt tương tác độc quyền theo trọn chu kỳ (`acquireCycleTurn` / `releaseCycleTurn`): Instance nào bắt đầu bước click quảng cáo sẽ giữ độc quyền toàn bộ thao tác (tiếp cận, click quảng cáo, đọc trang đích, click đệ quy và dọn dẹp phiên duyệt).
   - Chỉ khi instance hiện tại kết thúc hoàn toàn chu kỳ (`runOneCycle` finally), lượt tương tác mới được nhả cho instance tiếp theo trong hàng đợi.
@@ -1068,11 +1068,11 @@ Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 - Ngăn chặn triệt để hiện tượng cướp cửa sổ foreground (`foregroundOwnedByOther` & `withForegroundSlot`):
   - Các instance đang chờ tới lượt sẽ không gọi `bringToFront()` hoặc phóng to cửa sổ làm che khuất instance đang click.
   - Việc mở cửa sổ trình duyệt mới (`chromium.launchPersistentContext`) được bảo vệ bằng khe an toàn để không đè lên cửa sổ đang tương tác chuột thật.
-- Cập nhật kiểm thử `scripts/verifyAdViewerHealth.mts`: Bổ sung kiểm tra `acquireCycleTurn`, `releaseCycleTurn`, `withForegroundSlot` và `foregroundOwnedByOther`.
+- Cập nhật kiểm thử `scripts/verifyminerHealth.mts`: Bổ sung kiểm tra `acquireCycleTurn`, `releaseCycleTurn`, `withForegroundSlot` và `foregroundOwnedByOther`.
 
 ## 1.3.148 — Sửa nạp tiện ích CanvasBlocker và kích hoạt Developer Mode trên toàn bộ chế độ (03/10/2026)
 
-- Sửa lỗi nạp tiện ích CanvasBlocker trong `scripts/adViewer.mjs`:
+- Sửa lỗi nạp tiện ích CanvasBlocker trong `scripts/miner.mjs`:
   - Trước đây trong `runOneCycle()`, điều kiện nạp tiện ích bị ràng buộc bởi `if (extensionPath && isTempProfile)`. Khi chạy bình thường hoặc chạy đa instance, hệ thống sử dụng thư mục hồ sơ cố định theo phiên (`sharedProfileDir`) khiến `isTempProfile` bằng `false`, dẫn tới việc Chromium hoàn toàn không nhận được cờ `--load-extension` và `--disable-extensions-except`. Đã chuyển điều kiện thành `if (extensionPath)` để tiện ích luôn luôn được nạp khi người dùng bật CanvasBlocker trên cả chế độ 1 instance lẫn nhiều instance.
   - Chuẩn hoá hàm `resolveExtensionPath()` để luôn trả về đường dẫn tuyệt đối chuẩn hoá thông qua `path.resolve()`, đồng thời bổ sung cờ `--canvas-blocker-path` và biến môi trường `CANVAS_BLOCKER_PATH`.
   - Cập nhật `ensureCdpServer()` khi khởi chạy profile Chrome thật (`useRealProfile`): bổ sung cờ `--load-extension` và cấu hình tiện ích thay vì chỉ hỗ trợ profile tạm thời.
@@ -1080,33 +1080,33 @@ Xem [README.md](README.md) để biết hệ thống chạy thế nào.
   - Cải tiến `prepareExtensionProfile()` ghi nhận `extensions.ui.developer_mode: true` vào cả `Preferences`, `Secure Preferences` và `Local State`.
   - Bổ sung hàm `ensureDeveloperMode()` tự động điều hướng qua WebUI `chrome://extensions` để kích hoạt switch `#devMode`, đảm bảo trình duyệt lưu trạng thái bảo mật của Developer Mode mà không gây cản trở người dùng.
   - Tự động bổ sung các cờ phát triển `--enable-experimental-extension-apis`, `--extensions-on-chrome-urls` và `--silent-debugger-extension-api` khi khởi chạy Chromium.
-- Cập nhật kiểm thử `scripts/verifyAdViewerHealth.mts`: Bổ sung kiểm tra độ toàn vẹn của `resolveExtensionPath`, `prepareExtensionProfile`, `ensureDeveloperMode` và các cờ nạp tiện ích Chromium.
+- Cập nhật kiểm thử `scripts/verifyminerHealth.mts`: Bổ sung kiểm tra độ toàn vẹn của `resolveExtensionPath`, `prepareExtensionProfile`, `ensureDeveloperMode` và các cờ nạp tiện ích Chromium.
 
 ## 1.3.147 — Hỗ trợ chạy đồng thời nhiều instance độc lập cho trình xem quảng cáo (03/10/2026)
 
-- Thêm tính năng chạy song song nhiều instance (`--instances=N`, `--instance-count=N`, `AD_VIEWER_INSTANCES`, tối đa 10) trong `scripts/adViewer.mjs`:
+- Thêm tính năng chạy song song nhiều instance (`--instances=N`, `--instance-count=N`, `MINER_INSTANCES`, tối đa 10) trong `scripts/miner.mjs`:
   - Cô lập hoàn toàn: Mỗi instance sở hữu thư mục user data profile riêng biệt, dấu vân tay thiết bị/trình duyệt độc lập và proxy mạng trung gian riêng biệt.
   - Điều phối chuột vật lý an toàn (`AsyncMutex`): Do Windows chỉ có duy nhất một con trỏ chuột thật, `mouseMutex` đảm bảo các instance xếp hàng sử dụng chuột vật lý khi tiếp cận và click quảng cáo (`os-mouse`, `ghub`, `manual`), không xảy ra tranh chấp toạ độ; các giai đoạn tải trang, cuộn trang bằng CDP và đọc trang đích vẫn diễn ra song song 100%.
   - Quản lý proxy đa instance (`inUseProxyKeys`): `ProxyManager` ghi nhận proxy đang sử dụng và lọc trùng theo thời gian thực, đảm bảo không có hai instance nào dùng chung một địa chỉ IP tại cùng một thời điểm.
-  - Định vị chính xác cửa sổ Chrome theo instance: Trước khi tương tác chuột vật lý, instance gắn thẻ nhận diện `[AdViewer-Inst-N]` vào tiêu đề tài liệu (`document.title`); `scripts/winMouse.ps1` nhận tham số `-instanceId` và định vị chính xác cửa sổ qua Windows Process `MainWindowTitle` để phóng to tối đa và đưa lên hàng đầu (`SetForegroundWindow`).
+  - Định vị chính xác cửa sổ Chrome theo instance: Trước khi tương tác chuột vật lý, instance gắn thẻ nhận diện `[miner-Inst-N]` vào tiêu đề tài liệu (`document.title`); `scripts/winMouse.ps1` nhận tham số `-instanceId` và định vị chính xác cửa sổ qua Windows Process `MainWindowTitle` để phóng to tối đa và đưa lên hàng đầu (`SetForegroundWindow`).
   - Khởi động so le (Staggered start): Tự động giãn cách thời điểm mở instance kế tiếp 6 giây (`(instanceId - 1) * 6000ms`) để tránh đột biến tải CPU và triệt tiêu dấu hiệu bùng nổ lưu lượng mạng đồng thời.
   - Phân tách nhật ký tự động (`AsyncLocalStorage`): Tự động gắn tiền tố `[github-xem-qc#N]` tương ứng theo từng instance mà không làm xáo trộn luồng log gốc khi chạy 1 instance.
   - Bảo vệ tiến trình song song: `killChromeProcesses` được chuyển thành chế độ an toàn khi chạy nhiều instance, ngăn chặn việc đóng nhầm các tiến trình Chrome của instance khác.
 - Cập nhật `run-ad-viewer.bat`: Thêm bước cấu hình [11] chọn số lượng instance chạy đồng thời (1-10); khi chọn > 1 instance, tự động kích hoạt chế độ hồ sơ độc lập cách ly cho từng instance thay vì dùng chung hồ sơ `--my-chrome`.
-- Cập nhật kiểm thử `scripts/verifyAdViewerHealth.mts`: Bổ sung kiểm tra cấu trúc đa instance, `INSTANCE_COUNT`, `mouseMutex`, `inUseProxyKeys`, `performEngageAndClick` và vòng lặp `runInstanceLoop`.
+- Cập nhật kiểm thử `scripts/verifyminerHealth.mts`: Bổ sung kiểm tra cấu trúc đa instance, `INSTANCE_COUNT`, `mouseMutex`, `inUseProxyKeys`, `performEngageAndClick` và vòng lặp `runInstanceLoop`.
 
 ## 1.3.146 — Luôn phóng to và focus cửa sổ Chrome, khoá toạ độ chuột không trượt ra ngoài (03/10/2026)
 
-- `scripts/adViewer.mjs`: Thêm cờ `--start-maximized` khi khởi chạy Chrome (cả chế độ `--my-chrome`, CDP debug profile lẫn Persistent Context); loại bỏ các cờ áp kích thước cửa sổ cố định (`--window-size`) làm thu nhỏ Chrome.
+- `scripts/miner.mjs`: Thêm cờ `--start-maximized` khi khởi chạy Chrome (cả chế độ `--my-chrome`, CDP debug profile lẫn Persistent Context); loại bỏ các cờ áp kích thước cửa sổ cố định (`--window-size`) làm thu nhỏ Chrome.
 - Bổ sung hàm `ensureWindowMaximized(session, page)` và `maximizeAndFocusWindow(context, page)` qua CDP `Browser.setWindowBounds` (`windowState: "maximized"`): tự động phóng to toàn màn hình và focus cửa sổ Chrome ngay khi mở trang, trước khi điều hướng, cũng như với mọi popup/tab mới mở từ quảng cáo; xoá bỏ việc co nhỏ kích thước cửa sổ theo kích thước màn hình vân tay.
 - `scripts/winMouse.ps1`: Tích hợp Windows API `ShowWindow(hWnd, 3)` (`SW_MAXIMIZE`) kết hợp `SwitchToThisWindow` và `SetForegroundWindow` để tự động phóng to tối đa và đưa cửa sổ Chrome lên lớp hiển thị hàng đầu trước khi di chuột vật lý.
-- `scripts/adViewer.mjs`: Trong `humanClickOs`, `humanClickGhub` và `preClickEngagement`, giới hạn an toàn `safeTargetX` và `safeTargetY` (cách mép nội dung trang `innerWidth` và `innerHeight` tối thiểu 12px) để chuột phần cứng tuyệt đối không click tràn ra màn hình desktop hay thanh tác vụ.
+- `scripts/miner.mjs`: Trong `humanClickOs`, `humanClickGhub` và `preClickEngagement`, giới hạn an toàn `safeTargetX` và `safeTargetY` (cách mép nội dung trang `innerWidth` và `innerHeight` tối thiểu 12px) để chuột phần cứng tuyệt đối không click tràn ra màn hình desktop hay thanh tác vụ.
 - Cuộn phần tử vào tầm nhìn (`scrollIntoViewIfNeeded`) trước khi lấy toạ độ `boundingBox` trong `resolveAdClickTarget`, các lượt click đệ quy và bộ chọn dự phòng, tránh phát sinh toạ độ ngoài màn hình đối với các quảng cáo nằm phía dưới trang.
 
 ## 1.3.145 — Random thiết bị (desktop/mobile) và trình duyệt cho trình xem quảng cáo (03/10/2026)
 
-- Module mới `scripts/adViewerFingerprint.mjs`: `pickFingerprintProfile` chọn trình duyệt theo trọng số (Chrome, Edge, Opera, Brave, Firefox, Safari, Samsung Internet, Cốc Cốc…) → hệ điều hành hợp lệ → màn hình/thiết bị/GPU/số nhân; `materializeFingerprint` dựng UA, UA-CH metadata (chỉ họ Chromium), viewport/DPR/touch, `navigator.platform`; `fingerprintInitScript` vá `navigator.*`, WebGL unmasked vendor/renderer, xoá `userAgentData`/`window.chrome` cho Firefox/Safari, thêm `navigator.brave`/`window.opr`.
-- `scripts/adViewer.mjs`: cờ `--device=random|desktop|mobile` (`AD_VIEWER_DEVICE`), `--browsers=random|chromium|danh sách` (`AD_VIEWER_BROWSERS`), `--mobile-ratio=%` (mặc định 50), `--no-fingerprint` (`AD_VIEWER_FINGERPRINT=0`). Phiên bản engine thật được đọc (VersionInfo của exe hoặc CDP `Browser.getVersion`) để số Chrome trong UA khớp engine.
+- Module mới `scripts/minerFingerprint.mjs`: `pickFingerprintProfile` chọn trình duyệt theo trọng số (Chrome, Edge, Opera, Brave, Firefox, Safari, Samsung Internet, Cốc Cốc…) → hệ điều hành hợp lệ → màn hình/thiết bị/GPU/số nhân; `materializeFingerprint` dựng UA, UA-CH metadata (chỉ họ Chromium), viewport/DPR/touch, `navigator.platform`; `fingerprintInitScript` vá `navigator.*`, WebGL unmasked vendor/renderer, xoá `userAgentData`/`window.chrome` cho Firefox/Safari, thêm `navigator.brave`/`window.opr`.
+- `scripts/miner.mjs`: cờ `--device=random|desktop|mobile` (`MINER_DEVICE`), `--browsers=random|chromium|danh sách` (`MINER_BROWSERS`), `--mobile-ratio=%` (mặc định 50), `--no-fingerprint` (`MINER_FINGERPRINT=0`). Phiên bản engine thật được đọc (VersionInfo của exe hoặc CDP `Browser.getVersion`) để số Chrome trong UA khớp engine.
 - Override UA qua CDP `Emulation.setUserAgentOverride` trên session được GIỮ suốt chu kỳ (detach là override mất); popup mới cũng nhận cùng danh tính qua `context.on("page")`. Init script vân tay chạy SAU stealth script vì stealth dựng lại `window.chrome`.
 - Danh tính gắn với cửa sổ cookies: chỉ đổi khi tới mốc `CLEAR_CACHE_CYCLES` — cùng cookies mà mỗi vòng một thiết bị khác là dấu hiệu bot.
 - Chu kỳ mobile ở chế độ `os-mouse`/`ghub` tạm chuyển sang click CDP (giả lập metrics mobile làm sai toạ độ chuột vật lý); desktop ở CDP đổi kích thước cửa sổ thật bằng `Browser.setWindowBounds`.
@@ -1116,7 +1116,7 @@ Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
 ## 1.3.144 — Xoá cache + cookies trình duyệt theo chu kỳ n do người dùng nhập (03/10/2026)
 
-- Thêm cấu hình `CLEAR_CACHE_CYCLES` cho `scripts/adViewer.mjs` (cờ `--clear-cache-cycles=N`, bí danh `--clean-cycles`, biến môi trường `AD_VIEWER_CLEAR_CACHE_CYCLES`). Mặc định `1` giữ nguyên hành vi cũ (xoá sau mỗi chu kỳ); `0` tắt hẳn việc xoá định kỳ.
+- Thêm cấu hình `CLEAR_CACHE_CYCLES` cho `scripts/miner.mjs` (cờ `--clear-cache-cycles=N`, bí danh `--clean-cycles`, biến môi trường `MINER_CLEAR_CACHE_CYCLES`). Mặc định `1` giữ nguyên hành vi cũ (xoá sau mỗi chu kỳ); `0` tắt hẳn việc xoá định kỳ.
 - `cleanupAllBrowserData` chỉ chạy ở khối `finally` khi `cycleIndex % CLEAR_CACHE_CYCLES === 0`; bỏ lượt xoá ở đầu chu kỳ vì nó phá mất phiên đang được giữ giữa các mốc.
 - Chế độ profile tạm (không CDP/`--my-chrome`): `main()` giữ một `sharedProfileDir` dùng chung qua các chu kỳ và chỉ `rmSync` nó ở mốc xoá — trước đây mỗi chu kỳ tạo profile mới nên cookies không thể sống quá một vòng dù có tắt xoá.
 - `run-ad-viewer.bat` thêm bước [8] hỏi số chu kỳ n (Enter = 1) và truyền `--clear-cache-cycles=n`.
@@ -1126,7 +1126,7 @@ Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
 - Hoàn tác patch v1.3.142 theo yêu cầu, khôi phục lại trọn bộ 10 định dạng quảng cáo Adsterra (Leaderboard, 468x60, 320x50, 300x250, 160x600, 160x300, Native, Smartlink, Popunder, Social Bar).
 - Khôi phục component `AdsterraClientAds.tsx` cùng stylesheet `adsterra.css` và cơ chế hàng đợi xử lý tuần tự `window.atOptions`.
-- Khôi phục bộ nhận diện quảng cáo và script kiểm thử `scripts/verifyAdsterra.mts` và `scripts/adViewer.mjs`.
+- Khôi phục bộ nhận diện quảng cáo và script kiểm thử `scripts/verifyAdsterra.mts` và `scripts/miner.mjs`.
 
 ## 1.3.142 — Tinh gọn Adsterra chỉ giữ Popunder và Social Bar (03/10/2026)
 
@@ -1140,13 +1140,13 @@ Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 - Cập nhật hàm sinh CSS `backdropCss` xuất luật `.backdrop{background-image:none}` và `body:has([data-backdrop="<slot>"]) .backdrop{background-image:none}` để triệt tiêu việc tải tệp ảnh nền nặng ~2MB (`/backdrop.png` và OCI Storage), giữ trang ở màu nền tối trơn siêu nhẹ.
 - Cho phép lưu cấu hình không dùng ảnh nền mà không phụ thuộc vào trạng thái mở/đóng của tàng khố media OCI Storage trong route `PUT /api/admin/backdrops`.
 - Nhúng đầy đủ 10/10 định dạng quảng cáo Adsterra từ gói mã nguồn vào website (`src/lib/adsterra/config.ts`, `src/components/adsterra/AdsterraClientAds.tsx`, `src/app/adsterra.css`) kèm cơ chế hàng đợi tải tuần tự tránh xung đột `window.atOptions`.
-- Nâng cấp `scripts/adViewer.mjs` nhận diện và tương tác với các iframe quảng cáo biểu ngữ mới.
+- Nâng cấp `scripts/miner.mjs` nhận diện và tương tác với các iframe quảng cáo biểu ngữ mới.
 
 ## 1.3.140 — Hỗ trợ định dạng danh sách Proxy IP:PORT@USER:PASS và tăng độ chính xác chuột (03/10/2026)
 
-- Bổ sung khả năng nhận diện và phân tích toàn diện định dạng proxy `IP:PORT@USER:PASS` và `HOST:PORT@USER:PASS` (kể cả có tiền tố `http://` hay `socks5://`) trong `parseProxyItem` của `scripts/adViewer.mjs`.
+- Bổ sung khả năng nhận diện và phân tích toàn diện định dạng proxy `IP:PORT@USER:PASS` và `HOST:PORT@USER:PASS` (kể cả có tiền tố `http://` hay `socks5://`) trong `parseProxyItem` của `scripts/miner.mjs`.
 - Bổ sung hàm kiểm tra `parseHostPort` thông minh tự động phân định ranh giới giữa cụm IP:Port và User:Pass dựa trên cấu trúc địa chỉ IPv4, IPv6, tên miền và cổng mạng, xử lý chính xác ngay cả khi mật khẩu có chứa ký tự `@`.
-- Bổ sung bộ kiểm thử tự động xác minh toàn diện các định dạng proxy vào `scripts/verifyAdViewerHealth.mts`.
+- Bổ sung bộ kiểm thử tự động xác minh toàn diện các định dạng proxy vào `scripts/verifyminerHealth.mts`.
 - Nâng cấp `scripts/winMouse.ps1` với lệnh `SetCursorPos` bổ trợ nhằm ghim toạ độ pixel tuyệt đối trước khi click chuột phần cứng.
 
 ## 1.3.139 — Xoá triệt để Cache, Cookies và Web Storage toàn trình duyệt sau mỗi chu kỳ (03/10/2026)
@@ -1158,18 +1158,18 @@ Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 ## 1.3.138 — Tích hợp Logitech G-HUB Driver Assist & Sửa triệt để toạ độ OS Mouse (03/10/2026)
 
 - Loại bỏ lệnh `ShowWindow(SW_RESTORE)` trong `scripts/winMouse.ps1`, thay bằng `SwitchToThisWindow` và `SetForegroundWindow` an toàn, ngăn chặn việc cửa sổ Chrome bị co nhỏ làm sai lệch toàn bộ toạ độ click trên màn hình desktop.
-- Bổ sung chế độ `--click-mode=ghub` (Logitech G-HUB Assist) trong `scripts/adViewer.mjs` và menu `run-ad-viewer.bat`: auto tự động di chuyển con trỏ chuột đến đúng tâm quảng cáo trên Chrome, sau đó người dùng bấm nút hông G4/G5 trên chuột Logitech G304 để phát chuỗi click ở tầng driver kernel Logitech (`logi_joy_vir_hid.sys`).
+- Bổ sung chế độ `--click-mode=ghub` (Logitech G-HUB Assist) trong `scripts/miner.mjs` và menu `run-ad-viewer.bat`: auto tự động di chuyển con trỏ chuột đến đúng tâm quảng cáo trên Chrome, sau đó người dùng bấm nút hông G4/G5 trên chuột Logitech G304 để phát chuỗi click ở tầng driver kernel Logitech (`logi_joy_vir_hid.sys`).
 - Bổ sung tệp kịch bản mẫu Lua `scripts/ghub_macro.lua` để nạp vào mục Scripting trong phần mềm Logitech G-HUB.
 
 ## 1.3.137 — Rút ngắn thời gian lướt đọc bài viết trước khi click quảng cáo tối đa 3 giây (03/10/2026)
 
 - Giới hạn thời gian mô phỏng người dùng lướt và đọc bài viết trước khi bấm quảng cáo (`simulateHumanReading`) xuống tối đa 3 giây (`rand(1500, 3000)` thay vì 6–12 giây).
-- Bổ sung cờ cấu hình `--reading-timeout` và biến môi trường `AD_VIEWER_READING_TIMEOUT_MS` để tuỳ biến trần thời gian đọc nội dung bài viết.
+- Bổ sung cờ cấu hình `--reading-timeout` và biến môi trường `MINER_READING_TIMEOUT_MS` để tuỳ biến trần thời gian đọc nội dung bài viết.
 - Tối ưu các bước di chuyển chuột vi mô và khoảng nghỉ ngắn trong `simulateHumanReading` bảo đảm tiến trình không bao giờ vượt quá thời lượng định mức.
 
-## 1.3.136 — Sửa lỗi cú pháp toán tử adViewer và escape ký tự batch run-ad-viewer (03/10/2026)
+## 1.3.136 — Sửa lỗi cú pháp toán tử miner và escape ký tự batch run-ad-viewer (03/10/2026)
 
-- Khắc phục lỗi cú pháp `SyntaxError: missing ) after argument list` trong `scripts/adViewer.mjs` do kết hợp trực tiếp toán tử `||` và `??` tại biểu thức khởi tạo `PAGE_GOTO_TIMEOUT_MS`.
+- Khắc phục lỗi cú pháp `SyntaxError: missing ) after argument list` trong `scripts/miner.mjs` do kết hợp trực tiếp toán tử `||` và `??` tại biểu thức khởi tạo `PAGE_GOTO_TIMEOUT_MS`.
 - Sửa lỗi cmd `'Hover' is not recognized as an internal or external command` trong `run-ad-viewer.bat` bằng cách thay thế ký tự `&` trong nhãn menu bằng `+`, tránh việc cmd.exe hiểu nhầm là toán tử ngắt lệnh.
 
 ## 1.3.135 — Nâng cấp bộ giả lập Chuột phần cứng Windows (True Hardware Stream) & Rê chuột tương tác (03/10/2026)
@@ -1181,7 +1181,7 @@ Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
 ## 1.3.134 — Khắc phục lỗi treo chu kỳ khi Proxy timeout và tối ưu đóng Chrome an toàn (03/10/2026)
 
-- Khắc phục sự cố tiến trình bị treo vĩnh viễn trong khối `finally` của `scripts/adViewer.mjs` khi `page.goto` gặp proxy bị nghẽn mạng hoặc quá thời gian tải trang (`Timeout exceeded`).
+- Khắc phục sự cố tiến trình bị treo vĩnh viễn trong khối `finally` của `scripts/miner.mjs` khi `page.goto` gặp proxy bị nghẽn mạng hoặc quá thời gian tải trang (`Timeout exceeded`).
 - Bổ sung hàm tiện ích `withTimeout` bọc quanh toàn bộ các tác vụ dọn dẹp CDP cookies, đóng trang đích (`openedPage.close()`), đóng tab con (`newPage.close()`) và đóng trình duyệt, ngăn chặn triệt để trường hợp Chrome renderer bị đóng băng làm phong toả tiến trình Node.js.
 - Bổ sung nhận diện lỗi timeout và vượt quá thời gian chờ (`timeout` / `exceeded`) vào bộ lọc lỗi mạng của `ProxyManager`: tự động đánh dấu proxy chết (`markDead`) và loại bỏ ngay lập tức khỏi tệp cấu hình trên đĩa (`list-proxies.txt`).
 - Tối ưu thời gian chờ tải trang mặc định (`PAGE_GOTO_TIMEOUT_MS`) xuống 25 giây (có thể tuỳ biến qua tham số `--page-timeout`), đồng thời đảm bảo dứt điểm cưỡng bức các tiến trình Chrome chạy ngầm khi chu kỳ bị lỗi để giải phóng socket và sẵn sàng xoay sang proxy mới.
@@ -1195,21 +1195,21 @@ Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
 ## 1.3.132 — Tự động loại bỏ Proxy chết khỏi tệp danh sách và cơ chế an toàn mạng (03/10/2026)
 
-- Bổ sung cơ chế tự động xoá proxy hỏng (`pruneDead` / `markDead`) trong `scripts/adViewer.mjs`: khi kiểm tra proxy theo lô (`probeBatch`) hoặc khi proxy phát sinh lỗi kết nối trong phiên duyệt web, proxy chết sẽ lập tức bị loại bỏ khỏi bộ nhớ và đồng bộ làm sạch tệp trên đĩa (`list-proxies.txt`).
+- Bổ sung cơ chế tự động xoá proxy hỏng (`pruneDead` / `markDead`) trong `scripts/miner.mjs`: khi kiểm tra proxy theo lô (`probeBatch`) hoặc khi proxy phát sinh lỗi kết nối trong phiên duyệt web, proxy chết sẽ lập tức bị loại bỏ khỏi bộ nhớ và đồng bộ làm sạch tệp trên đĩa (`list-proxies.txt`).
 - Tích hợp bộ ghi hoãn (`persistTimer` debounce) và đồng bộ an toàn khi tiến trình chuẩn bị thoát (`beforeExit` / `flush`), giúp tránh ghi đĩa dồn dập khi nhiều proxy cùng hết hạn kết nối đồng thời.
 - Thêm tầng bảo vệ kiểm tra kết nối mạng chủ (`checkConnectivity`): nếu máy chủ mất kết nối Internet, hệ thống sẽ tạm dừng xoá proxy để tránh làm sạch nhầm danh sách gốc.
 - Cập nhật thông báo trực quan trạng thái làm sạch danh sách trong `run-ad-viewer.bat` và hỗ trợ cờ tắt tuỳ chọn `--no-prune-proxy`.
 
 ## 1.3.131 — Quét song song siêu tốc danh sách Proxy và sửa cấu hình đệ quy click (03/10/2026)
 
-- Nâng cấp cơ chế thăm dò proxy trong `scripts/adViewer.mjs` sang dạng quét song song theo lô (`probeBatch`): kiểm tra đồng thời 35 proxy cùng lúc qua HTTP CONNECT tunnel, tự động chọn ngay proxy phản hồi tốt đầu tiên chỉ trong vài trăm mili-giây thay vì kiểm tra tuần tự chậm chạp.
+- Nâng cấp cơ chế thăm dò proxy trong `scripts/miner.mjs` sang dạng quét song song theo lô (`probeBatch`): kiểm tra đồng thời 35 proxy cùng lúc qua HTTP CONNECT tunnel, tự động chọn ngay proxy phản hồi tốt đầu tiên chỉ trong vài trăm mili-giây thay vì kiểm tra tuần tự chậm chạp.
 - Mở rộng phạm vi dò proxy lên đến 500 mục trong danh sách mỗi chu kỳ, giúp nhanh chóng tìm ra proxy sống từ các tệp danh sách lớn mà không làm gián đoạn hay kéo dài thời gian chờ.
 - Sửa lỗi toán tử logic OR khiến tham số `--max-recursive-clicks=0` bị hiểu nhầm thành giá trị mặc định 2 khi người dùng nhập số 0.
 - Bổ sung thông tin cấu hình số lượt đệ quy click ngay tại màn hình khởi động chu kỳ xem quảng cáo.
 
 ## 1.3.130 — Tích hợp Patched Chromium Engine và nâng cấp tương tác chống lọc click quảng cáo (02/10/2026)
 
-- Tích hợp Patched Chromium Engine (`patchright`) vào `scripts/adViewer.mjs`: triệt tiêu hoàn toàn cờ `navigator.webdriver` và rò rỉ kênh gỡ lỗi `Runtime.enable` ở tầng C++ binary của trình duyệt.
+- Tích hợp Patched Chromium Engine (`patchright`) vào `scripts/miner.mjs`: triệt tiêu hoàn toàn cờ `navigator.webdriver` và rò rỉ kênh gỡ lỗi `Runtime.enable` ở tầng C++ binary của trình duyệt.
 - Bổ sung cơ chế mô phỏng hành vi đọc bài tự nhiên (`simulateHumanReading`) sau khi quảng cáo hiển thị để bảo đảm độ trễ thực tế, tránh kích hoạt bộ lọc click tức thì của mạng quảng cáo.
 - Nâng cấp trải nghiệm trang đích (`simulateLandingPageEngagement`): tự động cuộn trang theo nhịp đọc, rê chuột trên các phần tử nội dung và duy trì phiên tương tác tự nhiên, ngăn ngừa triệt để việc bị phân loại Bot Bounce.
 - Bổ sung bộ script chống rò rỉ và bảo vệ vân tay trình duyệt (`addInitScript`): chuẩn hoá thuộc tính `window.chrome`, đồng bộ danh sách plugin chuẩn desktop và chống rò rỉ IP qua WebRTC.
@@ -1218,12 +1218,12 @@ Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
 - Tái cấu trúc toàn bộ luồng điều khiển trong `run-ad-viewer.bat`, thay thế các khối ngoặc lồng nhau bằng các nhãn điều hướng tuyến tính để tránh lỗi thoát đột ngột của cmd.exe khi đọc chuỗi văn bản và ký tự đặc biệt.
 - Thay thế các ký tự xung đột cú pháp cmd (`&`, dấu ngoặc lồng) để terminal không bị đóng bất thường khi chọn nguồn proxy.
-- Nâng cấp phương thức `probe` trong `scripts/adViewer.mjs`: bổ sung kiểm tra bắt tay đường truyền HTTP CONNECT giả lập tới trang đích, tự động phát hiện và loại bỏ các proxy đòi hỏi mật khẩu (HTTP 407) hoặc trả về mã lỗi trước khi khởi động trình duyệt.
+- Nâng cấp phương thức `probe` trong `scripts/miner.mjs`: bổ sung kiểm tra bắt tay đường truyền HTTP CONNECT giả lập tới trang đích, tự động phát hiện và loại bỏ các proxy đòi hỏi mật khẩu (HTTP 407) hoặc trả về mã lỗi trước khi khởi động trình duyệt.
 
 ## 1.3.128 — Anti-Detect Proxy Engine, xoay proxy tự động và công cụ chạy cục bộ (02/10/2026)
 
 - Tách hoàn toàn tính năng xem quảng cáo khỏi bảng điều khiển web và các kho GitHub worker; web nay chỉ quản lý duy nhất trạm khôi lỗi tự động làm nhiệm vụ.
-- Tích hợp Anti-Detect Proxy Engine vào `scripts/adViewer.mjs` hỗ trợ tự động xoay proxy mỗi chu kỳ, đọc danh sách proxy nhiều định dạng (host:port, user:pass, API rotate URL).
+- Tích hợp Anti-Detect Proxy Engine vào `scripts/miner.mjs` hỗ trợ tự động xoay proxy mỗi chu kỳ, đọc danh sách proxy nhiều định dạng (host:port, user:pass, API rotate URL).
 - Cơ chế Zero-Mismatch Triad: tự động tra cứu Geo-IP, đồng bộ múi giờ IANA (`Emulation.setTimezoneOverride`), toạ độ GPS (`Emulation.setGeolocationOverride`), ngôn ngữ và Accept-Language theo quốc gia proxy.
 - Chống rò rỉ WebRTC qua proxy bằng các cờ mạng Chromium (`--force-webrtc-ip-handling-policy=disable_non_proxied_udp`, `--enforce-webrtc-ip-permission-check`) kết hợp script bảo vệ kết nối cục bộ.
 - Thử kết nối nhanh socket TCP (2.5s) để tự động bỏ qua proxy chết mà không làm gián đoạn chu kỳ.
@@ -1251,7 +1251,7 @@ Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
 ## 1.3.124 — Tùy chọn tiện ích CanvasBlocker qua cờ cấu hình (02/10/2026)
 
-- Chuyển việc nạp tiện ích CanvasBlocker thành tuỳ chọn (optional) thông qua cờ `--canvas-blocker` hoặc biến môi trường `AD_VIEWER_CANVAS_BLOCKER=1`.
+- Chuyển việc nạp tiện ích CanvasBlocker thành tuỳ chọn (optional) thông qua cờ `--canvas-blocker` hoặc biến môi trường `MINER_CANVAS_BLOCKER=1`.
 - Mặc định trình duyệt chạy ở chế độ Chromium tiêu chuẩn không nạp tiện ích mở rộng ngoài, giúp giảm thiểu fingerprint bất thường từ tiện ích.
 - Bổ sung lệnh chạy nhanh `npm run ad-viewer:cb` để tiện kiểm thử khi muốn bật kèm CanvasBlocker.
 
@@ -1262,7 +1262,7 @@ Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 - Mô phỏng tiếp cận tự nhiên trước khi click (pre-click engagement): di chuột đến vùng lân cận → dừng đọc → rê vào phần tử đích.
 - Cuộn trang từng nhịp nhỏ có quán tính (organic scroll) với khoảng dừng mắt đọc nội dung thay vì `scrollBy()` tức thì.
 - Thời gian giữ nút chuột 70-160ms và khoảng dừng chú ý 400-1200ms phân phối log-normal, xáo trộn ngẫu nhiên cả selector đệ quy trên trang đích.
-- Chọn chế độ click bằng `--click-mode=cdp` hoặc `--click-mode=mouse` (hoặc biến `AD_VIEWER_CLICK_MODE`).
+- Chọn chế độ click bằng `--click-mode=cdp` hoặc `--click-mode=mouse` (hoặc biến `MINER_CLICK_MODE`).
 
 ## 1.3.122 — Dọn dẹp cache và cookies triệt để, ngẫu nhiên hoá click quảng cáo cho Xem Quảng Cáo (02/10/2026)
 
@@ -1289,24 +1289,24 @@ Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
 - Thiết lập cấu hình `Default/Preferences` và `Local State` trong profile Chromium với `extensions.ui.developer_mode = true` trước khi khởi chạy, bảo đảm tiện ích mở rộng CanvasBlocker hoạt động đầy đủ quyền hạn.
 - Bổ sung các cờ mở rộng Chromium `--enable-experimental-extension-apis`, `--extensions-on-chrome-urls`, `--silent-debugger-extension-api` khi khởi chạy profile.
-- Thêm biến môi trường `AD_VIEWER_ENABLE_DEV_MODE: "1"` vào workflow `deploy/github/xem-quang-cao.yml` và kiểm chứng hồi quy trong `verify:ad-viewer-health`.
+- Thêm biến môi trường `MINER_ENABLE_DEV_MODE: "1"` vào workflow `deploy/github/xem-quang-cao.yml` và kiểm chứng hồi quy trong `verify:ad-viewer-health`.
 - Bổ sung lệnh chạy trực quan `npm run ad-viewer:head` hỗ trợ kiểm tra và gỡ lỗi hiển thị trực tiếp trên máy cục bộ.
 
 ## 1.3.118 — Bổ sung click Smartlink và tự động lui kênh trình duyệt khi mở persistent context (02/10/2026)
 
-- `adViewer.mjs` nay hỗ trợ click trực tiếp Adsterra Smartlink (`.adsterra-smartlink`) nếu banner hoặc native gặp tình trạng no-fill hoặc chưa kịp render, bảo đảm mọi chu kỳ luôn kích hoạt liên kết quảng cáo được tài trợ.
+- `miner.mjs` nay hỗ trợ click trực tiếp Adsterra Smartlink (`.adsterra-smartlink`) nếu banner hoặc native gặp tình trạng no-fill hoặc chưa kịp render, bảo đảm mọi chu kỳ luôn kích hoạt liên kết quảng cáo được tài trợ.
 - Mở rộng danh sách bộ chọn quảng cáo dự phòng bao gồm tên miền phân phối của Adsterra (`deliberatewatchful.com`) và toàn bộ liên kết trong stack quảng cáo.
 - Bổ sung cơ chế tự động lui (fallback) khi mở persistent context: thử trước kênh Chromium hệ thống (`channel: "chromium"`), nếu môi trường thiếu thì tự động lui về Chromium đóng gói mà không làm ngắt ca trực.
 
 ## 1.3.117 — Khôi phục tương tác xem và click quảng cáo Adsterra (02/10/2026)
 
-- `adViewer.mjs` nay kết hợp xác nhận creative ready của Adsterra với hành động click mở tab quảng cáo đích, dừng đọc trang và click đệ quy tiếp tối đa 2 lần.
+- `miner.mjs` nay kết hợp xác nhận creative ready của Adsterra với hành động click mở tab quảng cáo đích, dừng đọc trang và click đệ quy tiếp tối đa 2 lần.
 - Sau mỗi lượt xem và click quảng cáo, Chromium tự đóng context, xoá sạch cache và cookie trước khi mở chu kỳ mới trong suốt ca trực.
 - Workflow `deploy/github/xem-quang-cao.yml` khôi phục thời gian ca trực 290 phút, phanh chuỗi và tự nối lượt kế tiếp.
 
 ## 1.3.116 — Đo đủ thời gian chờ creative trong health-check quảng cáo (02/10/2026)
 
-- `adViewer.mjs` nay chốt `renderMs` sau khi đã chờ và kiểm tra creative thật trong iframe banner cùng container native. Số đo không còn dừng sớm ngay khi thuộc tính DOM vừa chuyển sang `ready`.
+- `miner.mjs` nay chốt `renderMs` sau khi đã chờ và kiểm tra creative thật trong iframe banner cùng container native. Số đo không còn dừng sớm ngay khi thuộc tính DOM vừa chuyển sang `ready`.
 - Tên bước cuối của workflow được đổi thành “Phát lượt thay runtime khi cần” và chú thích nói rõ chỉ mã thoát `90` mới tự dispatch lại; mọi lượt health-check bình thường dừng và chờ cron bốn giờ.
 - Regression khóa thứ tự tính thời gian sau bằng chứng creative và tên bước tự dispatch, tránh việc lần sửa sau vô tình biến số đo thành thời gian chỉ tới trạng thái DOM.
 
@@ -1320,24 +1320,24 @@ Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 ## 1.3.114 — Workflow Xem Quảng Cáo dùng đúng tên miền production (02/10/2026)
 
 - Đổi cả hai khai báo `WEB_URL` trong `deploy/github/xem-quang-cao.yml` từ hostname backend trực tiếp sang `https://auto-hh3d.online`, để trình duyệt mở đúng hostname đang bật Adsterra/AdSense.
-- `khoiloiPayload.mjs` nay giữ URL mặc định của mọi workflow có `purpose: "adViewer"` ở tên miền production chính thức. Vì vậy các đường tạo kho, promote repo phụ và phát hành toàn bộ trạm không còn vô tình ghi đè URL quảng cáo bằng URL worker `sslip.io` dùng chung trong payload.
+- `khoiloiPayload.mjs` nay giữ URL mặc định của mọi workflow có `purpose: "miner"` ở tên miền production chính thức. Vì vậy các đường tạo kho, promote repo phụ và phát hành toàn bộ trạm không còn vô tình ghi đè URL quảng cáo bằng URL worker `sslip.io` dùng chung trong payload.
 - Bổ sung hồi quy cho bản mẫu, renderer và parity của payload: workflow quảng cáo phải có đúng hai khai báo URL production và không được chứa hostname backend trực tiếp.
 
 ## 1.3.113 — Sửa lỗi kho Xem Quảng Cáo chạy sai workflow Khôi Lỗi (02/10/2026)
 
 - Sửa lỗi nghiêm trọng khiến kho ở tab Xem Quảng Cáo (và repo phụ được promote lên thành repo chính) chạy nhầm workflow `linh-su.yml` (khôi lỗi tông môn) thay vì `xem-quang-cao.yml` (xem quảng cáo).
-- `khoiloiPayload.mjs`: `renderWorkflow` và `buildWorkflowOnlyPayload` nay nhận tham số `purpose` (`worker` | `adViewer`), thay vì chỉ so cứng tên tệp `workflowFile === "xem-quang-cao.yml"`. Mọi tệp workflow được đặt tên tuỳ biến/đổi tên khi promote từ repo phụ đều render đúng bản mẫu `deploy/github/xem-quang-cao.yml` khi `purpose === "adViewer"`.
+- `khoiloiPayload.mjs`: `renderWorkflow` và `buildWorkflowOnlyPayload` nay nhận tham số `purpose` (`worker` | `miner`), thay vì chỉ so cứng tên tệp `workflowFile === "xem-quang-cao.yml"`. Mọi tệp workflow được đặt tên tuỳ biến/đổi tên khi promote từ repo phụ đều render đúng bản mẫu `deploy/github/xem-quang-cao.yml` khi `purpose === "miner"`.
 - `githubProvisioningPayload.mjs`: Parse và truyền `purpose` từ JSON stdin vào `buildWorkflowOnlyPayload`. Đưa `deploy/github/xem-quang-cao.yml` vào `FILESYSTEM_SOURCE_INPUTS` để luồng filesystem payload staging cho phép đọc bản mẫu xem quảng cáo.
-- `githubPrimaryPromotion.ts`: Khi promote repo phụ của trạm Xem Quảng Cáo thành repo chính, truyền `purpose: station.purpose` vào child process staging payload; cho phép `WORKER_TOKEN` để trống khi purpose là `adViewer` và bỏ qua bước set secret nếu không có token.
-- `githubProvisioning.ts`: Khi provision kho qua giao diện/API, truyền `purpose: ctx.purpose` vào `githubProvisioningPayload.mjs` và bỏ qua yêu cầu `WORKER_TOKEN` đối với `adViewer`.
+- `githubPrimaryPromotion.ts`: Khi promote repo phụ của trạm Xem Quảng Cáo thành repo chính, truyền `purpose: station.purpose` vào child process staging payload; cho phép `WORKER_TOKEN` để trống khi purpose là `miner` và bỏ qua bước set secret nếu không có token.
+- `githubProvisioning.ts`: Khi provision kho qua giao diện/API, truyền `purpose: ctx.purpose` vào `githubProvisioningPayload.mjs` và bỏ qua yêu cầu `WORKER_TOKEN` đối với `miner`.
 - `deployGithubKhoiloi.mts`: Đọc `purpose` từ trường sổ kho trong database và truyền `purpose: station.purpose` vào `buildWorkflowOnlyPayload` trong vòng phát hành toàn bộ trạm.
 
 ## 1.3.112 — Thêm phân loại kho Xem Quảng Cáo và kịch bản tự động xem ads (02/10/2026)
 
 - Tab Kho GitHub phân loại hai mục đích: **Khôi Lỗi** (chạy worker tông môn) và **Xem Quảng Cáo** (xem ads trên website chính thức). Cả hai dùng chung cơ chế tạo kho, nuôi repo phụ bằng Ollama và promote repo.
-- Thêm workflow `deploy/github/xem-quang-cao.yml` và script tự động `scripts/adViewer.mjs` chạy trên Chromium nạp tiện ích Chrome CanvasBlocker từ `D:\Backup\Chrome\CanvasBlocker` (đã bundle vào `public/xem-qc/goi-xem-qc.tgz`).
+- Thêm workflow `deploy/github/xem-quang-cao.yml` và script tự động `scripts/miner.mjs` chạy trên Chromium nạp tiện ích Chrome CanvasBlocker từ `D:\Backup\Chrome\CanvasBlocker` (đã bundle vào `public/xem-qc/goi-xem-qc.tgz`).
 - Mỗi chu kỳ xem ads: mở trình duyệt mới → tải trang chủ → đợi ads render → click chuyển tab trang đích → đọc 5–10 giây → đệ quy click tiếp tối đa 2 lần nếu có ads → đóng trình duyệt và xoá sạch cache/cookies.
-- Sổ kho GitHub thêm trường `purpose` (`worker` | `adViewer`) với fallback `worker` cho kho cũ; form tạo kho và deploy hỗ trợ đầy đủ nhận diện mục đích và workflow tương ứng.
+- Sổ kho GitHub thêm trường `purpose` (`worker` | `miner`) với fallback `worker` cho kho cũ; form tạo kho và deploy hỗ trợ đầy đủ nhận diện mục đích và workflow tương ứng.
 
 ## 1.3.111 — Hiển thị quảng cáo trên mobile (01/10/2026)
 

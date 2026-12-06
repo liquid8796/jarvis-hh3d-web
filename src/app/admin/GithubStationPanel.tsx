@@ -561,11 +561,11 @@ function StationEditor({
               {station ? "PAT thay thế (để trống để giữ PAT cũ)" : "PAT GitHub (bắt buộc)"}
             </label>
             <input id="station-pat" name="pat" type="password" className="input w-full font-mono" autoComplete="off"
-              required={!station} placeholder={station ? "Dán PAT mới của cùng tài khoản" : "ghp_…"} />
+              required={!station} placeholder={station ? "ghp_… hoặc github_pat_…" : "ghp_…"} />
             <p className="mt-1 text-xs text-[var(--color-mist)]">
               {station
-                ? "PAT mới phải thuộc đúng tài khoản và đủ quyền GitHub."
-                : <>Classic PAT cần <code>repo</code> · <code>workflow</code> · <code>delete_repo</code> · <code>user</code>.</>}
+                ? "Classic hoặc Fine-grained PAT phải thuộc đúng tài khoản và đủ quyền trên kho này."
+                : <>Classic PAT cần <code>repo</code> · <code>workflow</code> · <code>delete_repo</code> · <code>user</code>. Fine-grained PAT (<code>github_pat_…</code>) chưa được hỗ trợ khi tạo kho mới vì chưa xác minh được quyền rollback trước khi tạo.</>}
             </p>
             {station && <PatVault key={station.slug} slug={station.slug} />}
           </div>

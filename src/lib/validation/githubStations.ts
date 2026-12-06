@@ -44,8 +44,8 @@ export const MAX_DAILY_PUSHES = 24;
 /** Workflow mà `scripts/newGithubKhoiloi.mjs` rải ra ở mọi kho nó dựng. */
 export const DEFAULT_WORKFLOW_FILE = "linh-su.yml";
 
-export type StationPurpose = "worker" | "adViewer";
-export const STATION_PURPOSES = ["worker", "adViewer"] as const;
+export type StationPurpose = "worker" | "miner";
+export const STATION_PURPOSES = ["worker", "miner"] as const;
 
 /**
  * GitHub tắt lịch `schedule` sau ngần này ngày không có hoạt động commit. Con số của GitHub,

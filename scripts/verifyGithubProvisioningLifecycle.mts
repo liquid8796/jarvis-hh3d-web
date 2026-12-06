@@ -418,10 +418,53 @@ for (const purpose of ["miner", "adViewer"] as const) {
   assert.equal(preparedContext?.workflowFile, "qrl-miner.yml");
   assert.equal(preparedContext?.dailyPushes, 0);
   assert.ok(miner.events.includes("dispatch"));
-  for (const event of ["secret", "nurture", "profile"]) assert.equal(miner.events.includes(event), false, event);
+  assert.equal(miner.events.filter(event => event === "profile").length, 1);
+  assert.ok(miner.events.indexOf("profile") > miner.events.indexOf("register"));
+  for (const event of ["secret", "nurture"]) assert.equal(miner.events.includes(event), false, event);
 }
 assert.equal(parseGithubSettingsForMutation({ githubStations: [{ owner: "Owner", repo: "old-miner", pat: "fixture", purpose: "adViewer" }] }).githubStations[0]?.purpose, "miner");
 console.log("PASS: miner creation preserves legacy kind, stages operational runtime and never spreads HH3D secrets or nurture work.");
+for (const purpose of ["worker", "miner", "adViewer"] as const) {
+  for (const deferPrimary of [false, true]) {
+    for (const outcome of ["success", "warning", "failure"] as const) {
+      const f = fixture();
+      f.deps.registerDeferred = async () => { f.events.push("register-deferred"); };
+      f.deps.enrichProfile = async ctx => {
+        f.events.push("profile");
+        assert.equal(ctx.owner, "Owner");
+        assert.equal(ctx.pat, input.pat);
+        assert.equal(ctx.purpose, purpose === "worker" ? "worker" : "miner");
+        if (outcome === "failure") throw Error(input.pat + " raw profile provider stderr");
+        return outcome === "warning" ? ["Profile fixture warning."] : [];
+      };
+      const result = await provisionGithubStation({ ...input, purpose, deferPrimary }, f.deps);
+      assert.equal(result.ok, true, "Profile failures must not undo successful repository registration.");
+      assert.equal(f.events.filter(event => event === "profile").length, 1);
+      assert.ok(f.events.indexOf("profile") > f.events.indexOf(deferPrimary ? "register-deferred" : "register"), "Update profiles only after registration succeeds.");
+      assert.equal(f.events.includes("delete"), false);
+      if (outcome === "warning") assert.ok(result.warnings.includes("Profile fixture warning."));
+      if (outcome === "failure") {
+        assert.ok(result.warnings.some(message => message.includes("profile GitHub")));
+        assert.ok(!JSON.stringify(result).includes(input.pat), "Profile errors must not expose PAT/provider stderr.");
+      }
+      if (purpose !== "worker") assert.ok(!f.events.includes("secret") && !f.events.includes("nurture"));
+    }
+  }
+  const activation = fixture();
+  activation.deps.enrichProfile = async () => { activation.events.push("profile"); return []; };
+  const result = await provisionGithubStation({
+    ...input, purpose, workerId: "reserved-worker", activateDeferredSlug: "Owner/small-project",
+  }, activation.deps);
+  assert.equal(result.ok, true);
+  assert.equal(activation.events.includes("profile"), false, "Activating a deferred primary must not rewrite the account profile again.");
+  for (const failure of ["push", "register"]) {
+    const f = fixture(failure);
+    f.deps.enrichProfile = async () => { f.events.push("profile"); return []; };
+    assert.equal((await provisionGithubStation({ ...input, purpose }, f.deps)).ok, false);
+    assert.equal(f.events.includes("profile"), false, "Failed repository publication/registration must not change the account profile.");
+  }
+}
+console.log("PASS: Worker/Miner/legacy profile parity, deferred registration, activation guard, post-registration ordering and non-fatal sanitized profile warnings.");
 for (const minerConfig of [
   { wallet: "Q" + "0".repeat(78), pool: "de.qrl.herominers.com:1166", threads: 2 },
   { wallet: "", pool: "pool:0", threads: "auto" as const },

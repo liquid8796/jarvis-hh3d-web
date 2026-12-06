@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { encryptSecret } from "../src/lib/crypto/secretBox";
 import { enrichNewGithubProfile, GITHUB_PROFILE_LOCATIONS } from "../src/lib/services/githubProfileEnrichment";
 import type { AppSettings } from "../src/lib/services/settings";
+import { parseGithubSettingsForMutation } from "../src/lib/services/settings";
 
 process.env.ENCRYPTION_KEY = "4".repeat(64);
 type Settings = Pick<AppSettings, "githubNurture" | "githubStations">;
@@ -40,6 +41,7 @@ const fakeFetch: typeof fetch = async (url, init) => {
     return success();
   }
   if (String(url) === "https://api.github.com/user") {
+    assert.equal(init?.method, "PATCH");
     patchedProfile = JSON.parse(String(init?.body));
     return new Response("{}", { status: 200 });
   }
@@ -71,3 +73,39 @@ assert.deepEqual(calls, [], "No silent fallback to configured Ollama keys");
 assert.match(unavailable[0], /Reflection/);
 assert.doesNotMatch(unavailable[0], /Ollama/);
 console.log("PASS: profile enrichment selects Reflection, assigns a randomized worldwide city, and never falls back to Ollama.");
+const registeredMiner = { owner: opt.login, repo: "miner-project", purpose: "miner", pat: "fixture-pat", workerId: "fixture-miner" };
+for (const scenario of ["first-miner", "other-owner", "same-owner-worker"] as const) {
+  const stations = [registeredMiner];
+  if (scenario !== "first-miner") stations.push({
+    owner: scenario === "same-owner-worker" ? opt.login.toUpperCase() : "another-owner",
+    repo: "worker-project", purpose: "worker", pat: "fixture-pat", workerId: "fixture-worker",
+  });
+  const saved = parseGithubSettingsForMutation({ ...settings("reflection"), githubStations: stations });
+  calls = [];
+  const result = await enrichNewGithubProfile(opt, { readSettings: async () => saved, fetch: fakeFetch, random: () => 0.5 });
+  if (scenario === "same-owner-worker") {
+    assert.deepEqual(calls, [], "A second registered station on the same account must not invoke AI or overwrite its profile, across Worker/Miner kinds.");
+    assert.deepEqual(result, []);
+  } else {
+    assert.deepEqual(calls, ["https://api.reflection.ai/openai/v1/chat/completions", "https://api.github.com/user"]);
+    assert.equal(result.length, 1, "A first Miner uses the shared profile updater; only the existing avatar warning remains.");
+    assert.equal(patchedProfile.name, bio.name);
+    assert.equal(patchedProfile.bio, bio.bio);
+  }
+}
+const savedMiner = parseGithubSettingsForMutation({ ...settings("reflection"), githubStations: [registeredMiner] });
+calls = [];
+const rejectedProfile = await enrichNewGithubProfile(opt, {
+  readSettings: async () => savedMiner,
+  fetch: async (url, init) => {
+    calls.push(String(url));
+    if (String(url).includes("reflection.ai")) return success();
+    assert.equal(String(url), "https://api.github.com/user");
+    assert.equal(init?.method, "PATCH");
+    return new Response("{}", { status: 403 });
+  },
+});
+assert.equal(calls.length, 2);
+assert.ok(rejectedProfile.some(message => message.includes("GitHub chưa xác nhận")));
+assert.ok(!JSON.stringify(rejectedProfile).includes(opt.pat));
+console.log("PASS: first-Miner profile update, cross-kind account overwrite protection, other-owner isolation and non-fatal GitHub profile rejection.");

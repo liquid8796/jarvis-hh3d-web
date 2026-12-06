@@ -346,7 +346,7 @@ export async function provisionGithubStation(input: GithubProvisionInput, deps: 
       registered = true;
       try { if (ctx.purpose !== "miner") await work(() => deps.nurture(ctx)); }
       catch { warnings.push("Đã đăng ký chế độ chỉ nuôi repo phụ; vòng tạo repo phụ bằng AI đã cấu hình sẽ tiếp tục ở cron kế."); }
-      if (ctx.purpose !== "miner" && deps.enrichProfile) {
+      if (deps.enrichProfile) {
         try { warnings.push(...await work(() => deps.enrichProfile!(ctx))); }
         catch { warnings.push("Đã đăng ký tài khoản nhưng chưa hoàn tất cập nhật profile GitHub."); }
       }
@@ -395,7 +395,7 @@ export async function provisionGithubStation(input: GithubProvisionInput, deps: 
         if (ctx.purpose === "miner" && operation === deps.nurture) continue;
         try { await work(() => operation(ctx)); } catch { warnings.push(warning); }
       }
-      if (normalized.purpose !== "miner" && !normalized.activateDeferredSlug && deps.enrichProfile) {
+      if (!normalized.activateDeferredSlug && deps.enrichProfile) {
         try { warnings.push(...await work(() => deps.enrichProfile!(ctx))); }
         catch { warnings.push("Kho đã đăng ký nhưng chưa hoàn tất cập nhật profile GitHub."); }
       }

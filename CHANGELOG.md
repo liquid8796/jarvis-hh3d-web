@@ -9,6 +9,12 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.287 — Miner GitHub profile enrichment parity (07/12/2026)
+
+- Run the shared profile enrichment after initial Miner registration in both normal and deferred-primary provisioning, including the legacy adViewer kind. Preserve deferred-activation and multi-station account guards.
+- Preserve configured provider selection and non-fatal, sanitized profile warnings without undoing repository creation or registration.
+- Verify Worker/Miner profile parity, post-registration ordering, failure boundaries, first-Miner updates, cross-kind account protection and GitHub profile rejection.
+
 ## 1.3.286 — Miner inactive schedule recovery (06/12/2026)
 
 - Share the existing enable-then-heartbeat recovery between Worker and Miner repositories after Miner identity, configuration and operational workflow validation. Recover disabled_inactivity immediately, independent of force or the recorded heartbeat age.

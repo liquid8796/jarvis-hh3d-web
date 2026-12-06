@@ -66,6 +66,14 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.287",
+    date: "2026-12-07",
+    lines: [
+      "Kho Miner mới tự cập nhật hồ sơ GitHub giống kho Khôi Lỗi, cả khi hoãn tạo kho chính.",
+      "Không ghi lại hồ sơ khi tài khoản đã đăng ký nhiều kho; lỗi cập nhật được báo để kiểm tra lại.",
+    ],
+  },
+  {
     version: "1.3.286",
     date: "2026-12-06",
     lines: [
@@ -471,15 +479,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
       "Câu Cá: sửa lỗi Khôi Lỗi nhận tín hiệu nhưng không giữ cần khi kéo cá.",
       "Tự chuyển sang tab Trò chơi khi bảng mở ở Chiêu mộ, tránh kẹt không tìm thấy Câu Cá.",
       "Nhật ký ghi nhận riêng lần bắt thành công của đúng tài khoản đang chạy.",
-    ],
-  },
-  {
-    version: "1.3.237",
-    date: "2026-11-06",
-    lines: [
-      "Câu Cá: sửa lỗi lần câu trước làm Khôi Lỗi ngừng kéo ở lần tiếp theo hoặc sau khi nối lại trò chơi.",
-      "Đã thử trên Chrome đang đăng nhập: câu được Cua Vàng, túi tăng từ 11 lên 12 món.",
-      "Giữ nguyên ngư lực, ngưỡng bán và giới hạn lượt câu của đạo hữu.",
     ],
   },
 ];

@@ -14,6 +14,7 @@ Each Miner repository has one operational workflow. New repositories default to
 - Deploy starts only idle, enabled workflows and preserves manual pauses.
 - The backend repository check recovers workflows disabled for inactivity by enabling them and recording a heartbeat. Manual pauses are preserved, including forced checks. Active Miner checks remain read-only.
 - A valid public QRL payout address must be saved before mining can start.
+- New Miner registrations use the same profile enrichment as Worker registrations, including deferred primaries. Deferred activation does not repeat enrichment, and accounts with multiple registered stations are skipped. Profile failures are warnings and do not undo repository creation.
 
 The build emits `public/qrl-miner/runtime.tgz` and `version.json`; both are generated artifacts.
 No source-check workflow is generated. Local verification remains available with `npm run verify:miner`.

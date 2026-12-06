@@ -1,7 +1,7 @@
 import type { AppSettings } from "./settings";
 import type { GithubProvisionBudget, GithubProvisionResult } from "./githubProvisioning";
 import type { GithubProvisionInput } from "../validation/githubProvisioning";
-import { DEFAULT_WORKFLOW_FILE, MAX_DAILY_PUSHES, MIN_DAILY_PUSHES, reviewStationIdentity, stationSlug } from "../validation/githubStations";
+import { DEFAULT_WORKFLOW_FILE, MAX_DAILY_PUSHES, MIN_DAILY_PUSHES, normalizeStationPurpose, reviewStationIdentity, stationSlug } from "../validation/githubStations";
 
 export type GithubStationFormResult = {
   ok: boolean;
@@ -54,6 +54,8 @@ export function createGithubStationFormHandlers(deps: GithubStationFormDependenc
   async function provision(form: FormData): Promise<GithubStationFormResult> {
     if (!await allowed()) return denied;
     const pat = read(form, "pat");
+    const purpose = read(form, "purpose").trim() || "worker";
+    if (!["worker", "miner", "adViewer"].includes(purpose)) return { ok: false, message: "Loại kho phải là Worker hoặc Miner.", warnings: [] };
     try {
       // No owner, workerId, enabled, or companion fields cross the create boundary.
       const result = await deps.provision({
@@ -63,7 +65,7 @@ export function createGithubStationFormHandlers(deps: GithubStationFormDependenc
         dailyPushes: read(form, "dailyPushes"),
         visibility: read(form, "visibility"),
         deferPrimary: read(form, "deferPrimary") === "on",
-        purpose: read(form, "purpose") === "miner" ? "miner" : "worker",
+        purpose: normalizeStationPurpose(purpose),
       });
       const slug = safeSlug(result.slug);
       const response = {

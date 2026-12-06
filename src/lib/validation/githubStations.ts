@@ -46,6 +46,12 @@ export const DEFAULT_WORKFLOW_FILE = "linh-su.yml";
 
 export type StationPurpose = "worker" | "miner";
 export const STATION_PURPOSES = ["worker", "miner"] as const;
+export { MINER_WORKFLOW_FILE } from "./minerContract.mjs";
+
+/** Legacy registrations and old forms retain their kind instead of becoming workers. */
+export function normalizeStationPurpose(value: unknown): StationPurpose {
+  return value === "miner" || value === "adViewer" ? "miner" : "worker";
+}
 
 /**
  * GitHub tắt lịch `schedule` sau ngần này ngày không có hoạt động commit. Con số của GitHub,

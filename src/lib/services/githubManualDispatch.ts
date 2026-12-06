@@ -2,6 +2,8 @@
  * On-demand GitHub Actions dispatch: unlike autoscaling, an old queued run is
  * NOT a reason to refuse a manual run. Never return the PAT to the browser.
  */
+import { matchesMinerCheckWorkflow } from "../validation/minerContract.mjs";
+
 export type ManualWorkflowStation = {
   owner: string; repo: string; workflowFile: string; purpose: "worker" | "miner";
   enabled: boolean; primaryDeferred: boolean;
@@ -13,6 +15,19 @@ type GithubRun = { id: number; status: string; event: string; created_at: string
 type GithubResponse = {
   state?: string; default_branch?: string; workflow_runs?: GithubRun[];
 };
+
+async function hasMinerCheckWorkflow(station: ManualWorkflowStation, pat: string, request: typeof fetch): Promise<boolean> {
+  const url = "https://api.github.com/repos/" + encodeURIComponent(station.owner) + "/" + encodeURIComponent(station.repo)
+    + "/contents/.github/workflows/" + encodeURIComponent(station.workflowFile);
+  const response = await request(url, {
+    headers: { authorization: "Bearer " + pat, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "jarvis-qrl-source-ci" },
+    cache: "no-store", signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) return false;
+  const data = await response.json() as { encoding?: string; content?: string };
+  return data.encoding === "base64" && typeof data.content === "string"
+    && matchesMinerCheckWorkflow(Buffer.from(data.content, "base64").toString("utf8"));
+}
 export type ManualDispatchDependencies = {
   fetcher?: typeof fetch;
   now?: () => number;
@@ -25,7 +40,7 @@ export async function dispatchGithubWorkflowManually(
 ): Promise<ManualWorkflowResult> {
   const slug = station.owner + "/" + station.repo;
   const rejected = (message: string): ManualWorkflowResult => ({ ok: false, message });
-  if (!station.enabled || station.primaryDeferred || station.purpose !== "worker") {
+  if (!station.enabled || station.primaryDeferred || !["worker", "miner"].includes(station.purpose)) {
     return rejected("Kho này chưa được kích hoạt để chạy Khôi Lỗi GitHub.");
   }
   if (!station.workflowFile || !/^[A-Za-z0-9._-]+\.ya?ml$/.test(station.workflowFile)) {
@@ -48,6 +63,9 @@ export async function dispatchGithubWorkflowManually(
     return await response.json() as GithubResponse;
   }
   try {
+    if (station.purpose === "miner" && !await hasMinerCheckWorkflow(station, pat, request)) {
+      return rejected("Kho Miner chưa có workflow kiểm thử mã đúng mẫu. Cập nhật repo trước khi chạy CI.");
+    }
     const [status, repository, runs] = await Promise.all([
       get(workflow), get(root), get(workflow + "/runs?per_page=10"),
     ]);
@@ -119,7 +137,7 @@ export async function setGithubWorkflowEnabledManually(
   request: typeof fetch = fetch,
 ): Promise<ManualWorkflowResult> {
   const slug = station.owner + "/" + station.repo;
-  if (!station.enabled || station.primaryDeferred || station.purpose !== "worker") {
+  if (!station.enabled || station.primaryDeferred || !["worker", "miner"].includes(station.purpose)) {
     return { ok: false, message: "Kho chính chưa được kích hoạt để điều khiển workflow." };
   }
   if (!/^[A-Za-z0-9._-]+\.ya?ml$/.test(station.workflowFile)) {
@@ -135,6 +153,9 @@ export async function setGithubWorkflowEnabledManually(
     "user-agent": "auto-hh3d-admin-workflow-switch",
   };
   try {
+    if (station.purpose === "miner" && enabled && !await hasMinerCheckWorkflow(station, pat, request)) {
+      return { ok: false, message: "Chỉ bật workflow kiểm thử mã QRL đúng mẫu; cập nhật repo trước." };
+    }
     const status = await request(endpoint, {
       headers, cache: "no-store", signal: AbortSignal.timeout(10000),
     });
@@ -152,6 +173,9 @@ export async function setGithubWorkflowEnabledManually(
         return { ok: false, message: "GitHub từ chối " + (enabled ? "bật" : "tắt") + " workflow (HTTP " + update.status + ")." };
       }
     }
+    if (station.purpose === "miner") return { ok: true, message: enabled
+      ? "Đã bật CI kiểm thử mã QRL. Việc đào chạy trên máy/VPS độc lập."
+      : "Đã tắt CI kiểm thử mã QRL; không hủy lượt kiểm thử đang chạy." };
     return { ok: true, message: enabled
       ? "Đã bật lại workflow " + slug + " trên GitHub; Auto Scaling có thể điều chỉnh theo nhu cầu."
       : "Đã tắt workflow " + slug + " trên GitHub và tạm dừng Auto Scaling cho kho này. Runner đang chạy không bị hủy." };

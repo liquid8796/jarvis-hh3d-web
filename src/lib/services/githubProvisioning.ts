@@ -82,7 +82,7 @@ type Lease = { assertHeld: (budget?: GithubProvisionBudget) => Promise<void>; re
 export type GithubProvisioningDependencies = {
   now?: () => number;
   deadlineAt?: number;
-  generateRepoName: (owner: string, budget: GithubProvisionBudget, forbiddenNames: readonly string[]) => Promise<string>;
+  generateRepoName: (owner: string, budget: GithubProvisionBudget, forbiddenNames: readonly string[], purpose?: "worker" | "miner") => Promise<string>;
   generateWorkerId: (owner: string, repo: string, budget: GithubProvisionBudget, forbiddenNames: readonly string[]) => Promise<string>;
   listKhoiloiNames: (owner: string, budget: GithubProvisionBudget) => Promise<string[]>;
   whoami: (pat: string, budget: GithubProvisionBudget) => Promise<{ login: string; scopes: string | null }>;
@@ -278,7 +278,7 @@ export async function provisionGithubStation(input: GithubProvisionInput, deps: 
       step = "repository_name";
       try {
         const namingBudget = { ...budget, deadlineAt: Math.min(budget.deadlineAt, now() + 45_000) };
-        const repo = await bounded(namingBudget, () => deps.generateRepoName(identity.login, namingBudget, khoiloiNames));
+        const repo = await bounded(namingBudget, () => deps.generateRepoName(identity.login, namingBudget, khoiloiNames, normalized.purpose));
         if (
           typeof repo !== "string"
           || reviewNormalizedProvisionIdentity(identity.login, { ...normalized, repo })
@@ -339,9 +339,9 @@ export async function provisionGithubStation(input: GithubProvisionInput, deps: 
       step = "registry_register";
       await work(() => deps.registerDeferred!(ctx, local));
       registered = true;
-      try { await work(() => deps.nurture(ctx)); }
+      try { if (ctx.purpose !== "miner") await work(() => deps.nurture(ctx)); }
       catch { warnings.push("Đã đăng ký chế độ chỉ nuôi repo phụ; vòng tạo repo phụ bằng AI đã cấu hình sẽ tiếp tục ở cron kế."); }
-      if (deps.enrichProfile) {
+      if (ctx.purpose !== "miner" && deps.enrichProfile) {
         try { warnings.push(...await work(() => deps.enrichProfile!(ctx))); }
         catch { warnings.push("Đã đăng ký tài khoản nhưng chưa hoàn tất cập nhật profile GitHub."); }
       }
@@ -349,7 +349,7 @@ export async function provisionGithubStation(input: GithubProvisionInput, deps: 
         ok: true,
         stage: "complete",
         slug: context.slug,
-        message: "Đã đăng ký tài khoản để nuôi repo phụ; repo chính và workflow đang được tạm hoãn.",
+        message: ctx.purpose === "miner" ? "Đã giữ chỗ kho Miner; repo mã QRL chưa được tạo." : "Đã đăng ký tài khoản để nuôi repo phụ; repo chính và workflow đang được tạm hoãn.",
         warnings,
       };
     } else {
@@ -374,7 +374,7 @@ export async function provisionGithubStation(input: GithubProvisionInput, deps: 
       step = "lease";
       await work(() => lease!.assertHeld(budget));
       step = "github_secret";
-      await work(() => deps.setSecret(ctx, local));
+      if (ctx.purpose !== "miner") await work(() => deps.setSecret(ctx, local));
       stage = "register";
       step = "lease";
       await work(() => lease!.assertHeld(budget));
@@ -387,9 +387,10 @@ export async function provisionGithubStation(input: GithubProvisionInput, deps: 
         [deps.ping, "Kho đã đăng ký; chưa xác minh được trạng thái workflow."],
         [deps.nurture, "Kho đã đăng ký; vòng tạo kho phụ bằng AI đã cấu hình cần chạy lại sau."],
       ] as const) {
+        if (ctx.purpose === "miner" && (operation === deps.dispatch || operation === deps.nurture)) continue;
         try { await work(() => operation(ctx)); } catch { warnings.push(warning); }
       }
-      if (!normalized.activateDeferredSlug && deps.enrichProfile) {
+      if (normalized.purpose !== "miner" && !normalized.activateDeferredSlug && deps.enrichProfile) {
         try { warnings.push(...await work(() => deps.enrichProfile!(ctx))); }
         catch { warnings.push("Kho đã đăng ký nhưng chưa hoàn tất cập nhật profile GitHub."); }
       }
@@ -545,7 +546,7 @@ async function productionLocalPreflight(ctx: GithubProvisionContext, sourceMode:
     } catch (error) {
       rethrowSafe(error, "server_configuration_missing");
     }
-    const workerToken = process.env.WORKER_TOKEN?.trim() || "";
+    const workerToken = ctx.purpose === "miner" ? "" : process.env.WORKER_TOKEN?.trim() || "";
     if ((!workerToken && ctx.purpose !== "miner") || !process.env.DATABASE_URL) throw new GithubProvisionSafeError("server_configuration_missing");
     const root = process.cwd();
     try { await run("git", ["--version"], { budget: ctx }); }
@@ -570,7 +571,15 @@ async function productionLocalPreflight(ctx: GithubProvisionContext, sourceMode:
 }
 
 export const productionGithubProvisionDependencies: GithubProvisioningDependencies = {
-  async generateRepoName(owner, budget, forbiddenNames) {
+  async generateRepoName(owner, budget, forbiddenNames, purpose) {
+    if (purpose === "miner") {
+      const forbidden = new Set(forbiddenNames.map(name => name.toLowerCase()));
+      for (let attempt = 0; attempt < 100; attempt += 1) {
+        const candidate = "qrl-miner-" + randomBytes(5).toString("hex");
+        if (!forbidden.has(candidate)) return candidate;
+      }
+      throw new Error("Could not choose a distinct miner repository name.");
+    }
     const { generatePrimaryRepoName } = await import("./ollamaRepoNaming");
     return generatePrimaryRepoName(owner, budget, forbiddenNames);
   },
@@ -606,7 +615,8 @@ export const productionGithubProvisionDependencies: GithubProvisioningDependenci
       );
     }
     const granted = new Set(scopes?.split(",").map(value => value.trim()));
-    const missing = ["repo", "workflow", "delete_repo", "user"].filter(scope => !granted.has(scope));
+    const required = ["repo", "workflow", "delete_repo", "user"];
+    const missing = required.filter(scope => !granted.has(scope));
     if (missing.length > 0) {
       throw new GithubProvisionSafeError(
         "github_scopes_missing",
@@ -636,7 +646,7 @@ export const productionGithubProvisionDependencies: GithubProvisioningDependenci
       name: ctx.repo,
       private: ctx.visibility === "private",
       auto_init: false,
-      description: publicIdentityForWorker(ctx.workerId).aboutDescription,
+      description: ctx.purpose === "miner" ? "Standalone QRL miner source with configuration-only CI checks." : publicIdentityForWorker(ctx.workerId).aboutDescription,
     });
     if (response.status !== 201) { await response.body?.cancel(); return { status: response.status }; }
     const info = await response.json() as { id?: number; full_name?: string };
@@ -651,7 +661,7 @@ export const productionGithubProvisionDependencies: GithubProvisioningDependenci
     });
   },
   async setSecret(ctx, prepared) {
-    if (ctx.purpose === "miner" && !prepared.workerToken) return;
+    if (ctx.purpose === "miner") return;
     await run("gh", ["secret", "set", "WORKER_TOKEN", "--repo", ctx.slug], { budget: ctx, input: prepared.workerToken, env: { ...process.env, GH_TOKEN: ctx.pat, GH_HOST: "github.com", GH_PROMPT_DISABLED: "1" } });
   },
   async register(ctx, prepared, proof) {
@@ -763,9 +773,9 @@ export const productionGithubProvisionDependencies: GithubProvisioningDependenci
     return { githubId: info.id, head, referenced };
   },
   async deleteRepo(ctx) { if (references(await freshSettings(ctx), ctx)) throw Error("repository newly referenced"); const response = await request(ctx.pat, ctx, repoEndpoint(ctx), "DELETE"); await response.body?.cancel(); if (response.status !== 204) throw Error("delete failed"); },
-  async dispatch(ctx) { const response = await request(ctx.pat, ctx, `${repoEndpoint(ctx)}/actions/workflows/${encodeURIComponent(ctx.workflowFile)}/dispatches`, "POST", { ref: "main" }); await response.body?.cancel(); if (response.status !== 204) throw Error("dispatch failed"); },
+  async dispatch(ctx) { if (ctx.purpose === "miner") return; const response = await request(ctx.pat, ctx, `${repoEndpoint(ctx)}/actions/workflows/${encodeURIComponent(ctx.workflowFile)}/dispatches`, "POST", { ref: "main" }); await response.body?.cancel(); if (response.status !== 204) throw Error("dispatch failed"); },
   async ping(ctx) { const { pingStationBySlug } = await import("./githubStations"); if (!(await pingStationBySlug(ctx.slug, false, { deadlineAt: ctx.deadlineAt })).ok) throw Error("ping failed"); },
-  async nurture(ctx) { const { runLlmCompanionNurture } = await import("./companionNurture"); remaining(ctx); const summary = await runLlmCompanionNurture({ stationSlug: ctx.slug, deadlineAt: ctx.deadlineAt }); if (summary.failed > 0) throw Error("nurture incomplete"); },
+  async nurture(ctx) { if (ctx.purpose === "miner") return; const { runLlmCompanionNurture } = await import("./companionNurture"); remaining(ctx); const summary = await runLlmCompanionNurture({ stationSlug: ctx.slug, deadlineAt: ctx.deadlineAt }); if (summary.failed > 0) throw Error("nurture incomplete"); },
   async dispose(prepared) { await removeGithubProvisioningTemp(prepared.directory); },
   recordFailure: recordProductionFailure,
 };

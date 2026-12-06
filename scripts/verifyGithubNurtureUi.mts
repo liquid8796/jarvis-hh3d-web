@@ -126,7 +126,7 @@ const stationList = new URLSearchParams(location.search).get("deletion") === "1"
 ] : [station];
 if (view === "miner-workspace") stationList.push({
   ...station,purpose:"miner",slug:"sample-owner/qrl-repository",repo:"qrl-repository",
-  workerId:"fixture-miner",workflowFile:"miner.yml",companionRepos:[],
+  workerId:"fixture-miner",workflowFile:"miner.yml",githubId:102,companionRepos:[],
 });
 createRoot(document.getElementById("root")).render(
   <main className="mx-auto w-full max-w-6xl px-4 pb-24 sm:px-6">
@@ -245,14 +245,19 @@ if (!process.argv.includes("--check")) {
         }
         if (view === "miner" || view === "miner-empty") {
           const panel = page.locator("#github-workspace-panel-miner");
-          assert.equal(await panel.locator("form").count(), 0);
-          assert.equal(await panel.getByRole("button").count(), 0, "Miner listing must not dispatch or create workflows.");
+          assert.equal(await panel.getByRole("button", { name: "Tạo kho mới", exact: true }).count(), 1);
+          assert.equal(await panel.getByRole("combobox").count(), 1);
+          assert.equal(await panel.getByRole("button", { name: "Kiểm tra các kho", exact: true }).count(), 1);
+          assert.equal(await panel.getByRole("button", { name: "Run workflow", exact: true }).count(), 0);
           if (view === "miner") {
             assert.equal(await panel.locator("article").count(), 1);
             assert.ok((await panel.innerText()).includes("sample-owner/qrl-repository"));
             assert.equal((await panel.innerText()).includes("sample-owner/primary-repo"), false);
             assert.equal(await panel.getByRole("link", { name: "Mở kho GitHub" }).getAttribute("href"), "https://github.com/sample-owner/qrl-repository");
             assert.ok((await page.locator("#github-workspace-tab-miner").innerText()).includes("1"));
+            assert.equal(await panel.getByRole("button", { name: "Kiểm thử mã", exact: true }).count(), 1);
+            assert.equal(await panel.getByRole("button", { name: "Tắt CI", exact: true }).count(), 1);
+            assert.ok((await panel.innerText()).includes("miner chạy trên máy/VPS"));
           } else {
             assert.ok((await panel.innerText()).includes("Chưa có kho GitHub loại Miner."));
           }
@@ -310,6 +315,42 @@ if (!process.argv.includes("--check")) {
       }
 
       await page.goto(`${origin}/?view=workspace`);
+      await page.goto(origin + "/?view=miner-workspace&githubPanel=miner");
+      const minerPanel = page.locator("#github-workspace-panel-miner");
+      await minerPanel.getByRole("combobox").selectOption("50");
+      await page.reload();
+      assert.equal(await minerPanel.getByRole("combobox").inputValue(), "50");
+      await minerPanel.getByRole("button", { name: "Tạo kho mới", exact: true }).click();
+      const minerDialog = page.getByRole("dialog");
+      await minerDialog.waitFor();
+      assert.equal(await minerDialog.locator('input[name="purpose"]').inputValue(), "miner");
+      assert.equal(await minerDialog.locator('#station-workflow').getAttribute("placeholder"), "qrl-source-checks.yml");
+      assert.equal(await minerDialog.locator('input[name="dailyPushes"]').inputValue(), "0");
+      await minerDialog.locator('#station-pat').fill("offline-miner-fixture-pat");
+      await minerDialog.locator('#station-repo').fill("qrl-source-fixture");
+      await minerDialog.locator('#station-visibility').selectOption("private");
+      await page.screenshot({ path: join(output, "miner-create-" + width + ".png"), fullPage: true });
+      await minerDialog.getByRole("button", { name: "Tạo repo Miner", exact: true }).click();
+      await page.waitForFunction(() => (globalThis as typeof globalThis & { __fixtureSubmitted?: { label: string } }).__fixtureSubmitted?.label === "provisionGithubStationAction");
+      const minerSubmitted = await page.evaluate(() => (globalThis as typeof globalThis & { __fixtureSubmitted?: { label: string; values: Record<string, string> } }).__fixtureSubmitted);
+      assert.ok(minerSubmitted);
+      assert.equal(minerSubmitted.values.purpose, "miner");
+      assert.equal(minerSubmitted.values.repo, "qrl-source-fixture");
+      assert.equal(minerSubmitted.values.visibility, "private");
+      assert.equal(minerSubmitted.values.dailyPushes, "0");
+      await minerDialog.getByRole("button", { name: "Tạo repo Miner", exact: true }).waitFor();
+      await page.keyboard.press("Escape");
+      await minerDialog.waitFor({ state: "detached" });
+      await minerPanel.getByRole("button", { name: "Sửa", exact: true }).click();
+      await page.getByRole("dialog").waitFor();
+      assert.equal(await page.locator('#station-pat').inputValue(), "");
+      await page.keyboard.press("Escape");
+      await page.getByRole("dialog").waitFor({ state: "detached" });
+      let minerDeletePrompt = "";
+      page.once("dialog", async dialog => { minerDeletePrompt = dialog.message(); await dialog.dismiss(); });
+      await minerPanel.getByRole("button", { name: "Xoá", exact: true }).click();
+      assert.ok(minerDeletePrompt.includes("2 REPO CHÍNH"), "Account-wide confirmation must include the hidden worker kind too.");
+      await page.goto(origin + "/?view=workspace");
       const stationTab = page.locator("#github-workspace-tab-stations");
       await stationTab.press("ArrowRight");
       await page.waitForFunction(() => new URL(location.href).searchParams.get("githubPanel") === "miner");

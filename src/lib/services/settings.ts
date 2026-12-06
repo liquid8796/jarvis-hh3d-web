@@ -19,6 +19,8 @@ import {
   DEFAULT_WORKFLOW_FILE,
   MAX_DAILY_PUSHES,
   MIN_DAILY_PUSHES,
+  normalizeStationPurpose,
+  STATION_PURPOSES,
 } from "@/lib/validation/githubStations";
 import { DEFAULT_GAME_BASE_URL, normalizeGameBaseUrl } from "@/lib/quest-engine/cookies.mjs";
 import type { TagFrame } from "@/lib/validation/tags";
@@ -447,7 +449,7 @@ export const appSettingsSchema = z.object({
         repo: z.string().min(1).max(100),
         /** Tệp workflow trong `.github/workflows/` — cần tên để hỏi trạng thái và bật lại lịch. */
         workflowFile: z.string().min(1).max(100).catch(DEFAULT_WORKFLOW_FILE).default(DEFAULT_WORKFLOW_FILE),
-        purpose: z.enum(["worker", "miner"]).catch("worker").default("worker"),
+        purpose: z.preprocess(normalizeStationPurpose, z.enum(STATION_PURPOSES)).default("worker"),
         /**
          * `WORKER_ID` mà workflow của kho này khai. Chỉ để ĐỐI CHIẾU bằng mắt với mục Khôi Lỗi
          * trên dashboard — sổ này không dùng nó để quyết định gì, nên một giá trị rỗng hay lệch

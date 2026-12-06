@@ -764,3 +764,22 @@ Lịch sử nằm ở [CHANGELOG.md](CHANGELOG.md), tách riêng khỏi file nà
 hai câu hỏi khác nhau: README nói *hệ thống chạy thế nào*, changelog nói *vì sao nó thành ra
 như thế*. Trộn chúng vào nhau thì phần hướng dẫn bị chôn dưới lịch sử, và lịch sử thì bị đọc
 nhầm thành hướng dẫn.
+
+
+### Kho Miner QRL
+
+Gia chủ mở Kho GitHub → Miner → Tạo kho mới. Form hỗ trợ PAT, tên repo tự nhập hoặc tên qrl-miner tự động, Public/Private, giữ chỗ repo, sửa cấu hình đăng ký, phân trang và xóa theo cùng quy tắc tài khoản của kho Worker. Lịch Repository Visibility hiện có áp dụng cho cả hai loại.
+
+Repo Miner chứa bộ chạy trong thư mục qrl-miner cùng workflow QRL source checks. Workflow chỉ kiểm tra cú pháp và chạy kiểm thử cấu hình; không tải hoặc chạy XMRig. Các nút Kiểm thử mã, Bật CI và Tắt CI chỉ quản lý bước kiểm thử. Miner không tham gia Auto Scaling HH3D và không nhận WORKER_TOKEN của HH3D.
+
+Để đào, dùng máy/VPS độc lập cho phép mining, có Node.js 22 trở lên và khoảng 2,3 GiB RAM cho RandomX fast mode. Sau khi clone repo:
+
+    cd qrl-miner
+    cp .env.example .env
+
+Điền địa chỉ ví QRL công khai, pool và giới hạn CPU trong .env; không dùng khóa riêng hoặc seed. Bộ chạy tự giới hạn số luồng theo quota CPU của máy/container. Mặc định dùng de.qrl.herominers.com:1166, TLS và chế độ pool.
+
+    node miner.mjs --print-config
+    node miner.mjs
+
+Các lệnh chạy trên máy/VPS, không chạy trong GitHub Actions. Bộ chạy tự tải XMRig chính thức và kiểm tra SHA-256; trạng thái cục bộ chỉ mở trên 127.0.0.1:18088. Xem README của repo Miner để cấu hình chạy nền hoặc dùng binary XMRig đã có. Việc xóa repo mã không dừng tiến trình miner trên máy riêng.

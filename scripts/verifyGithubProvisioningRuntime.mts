@@ -9,7 +9,7 @@ const root = process.cwd();
 const release = await mkdtemp(path.join(await realpath(tmpdir()), "gitless-provision-test-"));
 let prepared: Awaited<ReturnType<typeof production.localPreflight>> | undefined;
 try {
-  for (const relative of ["scripts/githubProvisioningPayload.mjs", "scripts/githubPublicIdentity.mjs", "scripts/khoiloiPayload.mjs", "scripts/khoiloiNaming.mjs", "scripts/worker.mjs", "src/lib/quest-engine", "src/lib/worker/controlFollow.mjs", "src/lib/worker/selfUpdate.mjs", "deploy/github/linh-su.yml", "package.json"]) {
+  for (const relative of ["scripts/githubProvisioningPayload.mjs", "scripts/minerPayload.mjs", "scripts/miner.mjs", "scripts/qrlMinerRuntime.mjs", "scripts/qrlMinerRuntime.test.mjs", "src/lib/validation/minerContract.mjs", "scripts/githubPublicIdentity.mjs", "scripts/khoiloiPayload.mjs", "scripts/khoiloiNaming.mjs", "scripts/worker.mjs", "src/lib/quest-engine", "src/lib/worker/controlFollow.mjs", "src/lib/worker/selfUpdate.mjs", "deploy/github/linh-su.yml", "package.json"]) {
     await mkdir(path.dirname(path.join(release, relative)), { recursive: true });
     await cp(path.join(root, relative), path.join(release, relative), { recursive: true });
   }
@@ -33,11 +33,24 @@ try {
   assert.ok(!workflow.includes("/actions/workflows/linh-su.yml/dispatches"));
   assert.ok(!workflow.includes("__PUBLIC_WORKFLOW_NAME__") && !workflow.includes("__PUBLIC_JOB_NAME__"));
   assert.match(workflow, /^jobs:\r?\n  linh-su:\r?\n    name: "[A-Za-z0-9 '&-]+"$/m);
-  const packageJson = JSON.parse(await readFile(path.join(prepared.directory, "package.json"), "utf8"));
-  const lock = JSON.parse(await readFile(path.join(prepared.directory, "package-lock.json"), "utf8"));
-  assert.equal(packageJson.version, lock.packages[""].version);
+  await assert.rejects(readFile(path.join(prepared.directory, "package.json")), { code: "ENOENT" });
   assert.ok(!workflow.includes(ctx.pat));
   assert.ok(!workflow.includes(process.env.WORKER_TOKEN));
+  await production.dispose(prepared);
+  prepared = undefined;
+  const minerContext = { ...ctx, purpose: "miner" as const, workflowFile: "qrl-source-checks.yml", dailyPushes: 0 };
+  prepared = await production.localPreflight(minerContext);
+  assert.equal(prepared.workerToken, "");
+  const minerManifest = JSON.parse(await readFile(path.join(prepared.directory, "qrl-miner/project.json"), "utf8"));
+  assert.equal(minerManifest.workerId, ctx.workerId);
+  assert.equal(minerManifest.purpose, "miner");
+  const minerCi = await readFile(path.join(prepared.directory, ".github/workflows/qrl-source-checks.yml"), "utf8");
+  assert.match(minerCi, /node --test/);
+  assert.ok(!minerCi.includes("WORKER_TOKEN") && !minerCi.includes("npm run miner"));
+  assert.ok((await readFile(path.join(prepared.directory, "qrl-miner/miner.mjs"), "utf8")).includes("runMinerCli"));
+  const minerPackage = JSON.parse(await readFile(path.join(prepared.directory, "qrl-miner/package.json"), "utf8"));
+  const minerLock = JSON.parse(await readFile(path.join(prepared.directory, "qrl-miner/package-lock.json"), "utf8"));
+  assert.equal(minerPackage.version, minerLock.packages[""].version);
   await writeFile(path.join(release, "deploy/github/linh-su.yml"), "name: invalid template\\n");
   await assert.rejects(production.localPreflight(ctx));
   console.log("PASS: gitless production staging, custom self-dispatch, invalid template rejection, secret boundary and guarded cleanup; no GitHub/DB calls.");

@@ -47,6 +47,8 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { PACKAGE_NAME } from "./khoiloiNaming.mjs";
+import { buildMinerPayload, isMinerPurpose, MINER_SOURCE_FILES } from "./minerPayload.mjs";
+import { renderMinerCheckWorkflow } from "../src/lib/validation/minerContract.mjs";
 import {
   PUBLIC_JOB_NAME_PLACEHOLDER,
   PUBLIC_WORKFLOW_NAME_PLACEHOLDER,
@@ -171,6 +173,7 @@ export function gitHeadPayloadSource(repoRoot) {
 
 const FILESYSTEM_SOURCE_INPUTS = Object.freeze([
   ...COPIED_PATHS,
+  ...MINER_SOURCE_FILES,
   WORKFLOW_TEMPLATE_PATH,
   "package.json",
 ]);
@@ -275,7 +278,7 @@ export function filesystemPayloadSource(repoRoot) {
  */
 export function uncommittedPayloadPaths(repoRoot) {
   const out = git(repoRoot, [
-    "status", "--porcelain", "--", ...COPIED_PATHS, WORKFLOW_TEMPLATE_PATH,
+    "status", "--porcelain", "--", ...COPIED_PATHS, ...MINER_SOURCE_FILES, "src/lib/validation/minerContract.mjs", WORKFLOW_TEMPLATE_PATH,
     PUBLIC_IDENTITY_SOURCE_PATH,
   ]);
   return out
@@ -314,6 +317,7 @@ export function canonicalWorkflowEndpoints(template) {
 }
 
 export function renderWorkflow({ template, workerId, webUrl: _webUrl = WORKER_PUBLIC_URL, workflowFile = "linh-su.yml", purpose: _purpose = "worker" }) {
+  if (isMinerPurpose(_purpose)) return renderMinerCheckWorkflow();
   const renderedWebUrl = WORKER_PUBLIC_URL;
   const templateDispatchTarget = "/actions/workflows/linh-su.yml/dispatches";
   const dynamicDispatchTarget = "/actions/workflows/$wf_file/dispatches";
@@ -383,10 +387,11 @@ export function renderReadme({ workerId, webUrl: _webUrl }) {
 export function buildWorkflowOnlyPayload({
   source,
   workerId,
-  webUrl,
+  webUrl = WORKER_PUBLIC_URL,
   workflowFile = "linh-su.yml",
   purpose = "worker",
 }) {
+  if (isMinerPurpose(purpose)) return buildMinerPayload({ source, workerId, workflowFile });
   const templatePath = WORKFLOW_TEMPLATE_PATH;
   const template = source.read(templatePath).toString("utf8");
   return new Map([

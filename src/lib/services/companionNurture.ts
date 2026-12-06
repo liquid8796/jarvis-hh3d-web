@@ -333,7 +333,7 @@ export function createCompanionEngine(deps: Dependencies = defaults) {
     const summary: CompanionNurtureSummary = { checked: 0, pushed: 0, completed: 0, failed: 0, skipped: 0, results: [] };
     const locked = await deps.lease("all-runners", async () => {
       const initial = await deps.read();
-      const stations = initial.githubStations.filter((s) => s.enabled && s.dailyPushes > 0 && (!options.stationSlug || same(stationSlug(s), options.stationSlug)))
+      const stations = initial.githubStations.filter((s) => s.purpose === "worker" && s.enabled && s.dailyPushes > 0 && (!options.stationSlug || same(stationSlug(s), options.stationSlug)))
         .sort((a, b) => (Date.parse(a.nurtureLastRunAt ?? "") || 0) - (Date.parse(b.nurtureLastRunAt ?? "") || 0));
       for (const candidate of stations) {
         if (deadline - Date.now() < 10_000) { summary.skipped++; continue; }
@@ -343,7 +343,7 @@ export function createCompanionEngine(deps: Dependencies = defaults) {
           try {
             let all = await deps.read();
             let station = findStation(all, slug)!;
-            if (!station?.enabled || station.dailyPushes === 0) return;
+            if (!station?.enabled || station.purpose !== "worker" || station.dailyPushes === 0) return;
             await patchStation(slug, (row) => { row.nurtureLastRunAt = new Date().toISOString(); });
             if (station.nurturePending) { await recoverPending(station, deps.github(patOf(station), deadline)); all = await deps.read(); station = findStation(all, slug)!; }
             const deleting = station.companionRepos.find((c) => c.pendingDelete);

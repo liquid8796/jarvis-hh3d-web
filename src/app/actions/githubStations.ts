@@ -129,7 +129,7 @@ function viewOf(station: AppSettings["githubStations"][number], now: number, pau
     lastPingOk: station.lastPingOk,
     lastPingNote: station.lastPingNote,
     workflowState: station.workflowState,
-    manuallyPaused: paused,
+    manuallyPaused: station.purpose === "miner" ? station.workflowState === "disabled_manually" : paused,
     companionRepos: station.companionRepos.map((companion) => ({
       repo: companion.repo,
       lastNurtureDay: companion.lastNurtureDay,
@@ -265,6 +265,31 @@ export async function updateGithubStationAction(
   return stationForms.update(formData);
 }
 
+/** Miner CI is deliberately separate from HH3D autoscaling and worker holds. */
+async function handleMinerSourceCi(slug: string, operation: "run" | "enable" | "disable"): Promise<ManualWorkflowResult | null> {
+  const settings = await getAppSettings();
+  const station = settings.githubStations.find(s => stationSlug(s) === slug);
+  if (station?.purpose !== "miner") return null;
+  if (!station.enabled || station.primaryDeferred) return { ok: false, message: "Kho Miner chưa sẵn sàng để kiểm thử mã." };
+  if (!isEncrypted(station.pat)) return { ok: false, message: "PAT chưa được mã hóa hợp lệ." };
+  try {
+    const pat = decryptSecret(station.pat);
+    const enabled = await setGithubWorkflowEnabledManually(station, pat, operation !== "disable");
+    if (!enabled.ok) return enabled;
+    const result = operation === "run" ? await dispatchGithubWorkflowManually(station, pat) : enabled;
+    if (result.ok) {
+      await mutateGithubState(current => {
+        const row = current.githubStations.find(s => stationSlug(s) === slug && s.purpose === "miner");
+        if (row) row.workflowState = operation === "disable" ? "disabled_manually" : "active";
+      });
+      revalidatePath("/admin");
+    }
+    return { ...result, message: "CI kiểm thử mã QRL: " + result.message };
+  } catch {
+    return { ok: false, message: "Chưa xác nhận được trạng thái CI của kho Miner; kiểm tra GitHub trước khi thử lại." };
+  }
+}
+
 /** One authorized Admin click -> one Actions dispatch, even if an older run is stuck queued.
  * PAT is decrypted only in this server action; it is never returned to the client.
  */
@@ -277,6 +302,8 @@ export async function runGithubStationWorkflowAction(
   if (!/^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9_.-]{1,100}$/.test(slug)) {
     return { ok: false, message: "Kho GitHub không hợp lệ." };
   }
+  const miner = await handleMinerSourceCi(slug, "run");
+  if (miner) return miner;
   // Prevent the minute scheduler from disabling an auto-scaled workflow
   // between enable and dispatch, or before the new runner comes online.
   const lease = await acquireGithubAutoscaleLease(Date.now() + 40_000);
@@ -335,6 +362,8 @@ export async function toggleGithubStationWorkflowAction(
       || (operation !== "disable" && operation !== "enable")) {
     return { ok: false, message: "Kho GitHub hoặc thao tác không hợp lệ." };
   }
+  const miner = await handleMinerSourceCi(slug, operation === "enable" ? "enable" : "disable");
+  if (miner) return miner;
   const lease = await acquireGithubAutoscaleLease(Date.now() + 35_000);
   if (!lease) return { ok: false, message: "Auto Scaling đang cập nhật; thử lại sau ít giây." };
   try {
@@ -418,11 +447,16 @@ export async function pingGithubStationAction(
  */
 export async function runKeepaliveAction(
   _prev: StationResult | null,
-  _formData: FormData,
+  formData: FormData,
 ): Promise<StationResult> {
   await requireStationManage();
   const startedAt = Date.now();
-  const summary = await runKeepalive({ deadlineAt: startedAt + 10_000 });
+  if (formData.get("purpose") === "miner") {
+    const summary = await runKeepalive({ purpose: "miner", deadlineAt: startedAt + 40_000 });
+    revalidatePath("/admin");
+    return { ok: summary.failed === 0, message: "Đã kiểm tra " + summary.checked + " kho Miner; " + summary.failed + " lỗi, " + summary.skipped + " mục chưa tới lượt. Không tạo commit nuôi." };
+  }
+  const summary = await runKeepalive({ purpose: "worker", deadlineAt: startedAt + 10_000 });
   const companionSummary = await runCompanionNurture({ deadlineAt: startedAt + COMPANION_RUN_BUDGET_MS });
   revalidatePath("/admin");
   revalidatePath("/admin/github/[owner]/[repo]", "page");

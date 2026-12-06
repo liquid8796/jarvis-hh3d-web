@@ -9,6 +9,15 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.282 — Miner repository creation and standalone QRL runtime (06/12/2026)
+
+- Add the complete Miner repository form, public/private choice, deferred creation, independent page size, editing, account-wide delete confirmation, repository checks and links to runtime instructions. Preserve cross-kind account fingerprints and existing worker behavior.
+- Normalize legacy adViewer registrations to miner. Create clearly named QRL source repositories without HH3D WORKER_TOKEN secrets, AI profile changes or automatic companion commits. Include miner repositories in the existing visibility scheduler.
+- Generate a standalone Linux x64 XMRig 6.27.0 launcher with pinned SHA-256 verification, QRL wallet checksum validation, quota-aware CPU settings, local statistics and signal forwarding. Wallet/pool/CPU settings live in the operator's local environment.
+- Generate bounded GitHub CI that checks source syntax and runs configuration tests only. Native mining rejects the GitHub Actions environment. Manual CI enable/dispatch checks the exact software-test workflow and does not enroll miners in HH3D autoscaling.
+- Publish miner source and CI through a separate deployment path, preserving unrelated files and Git history, refusing unmanaged directories or mismatched identities, and never dispatching or restarting mining during deployment.
+- Verify offline UI flows, creation rollback/secret boundaries, production-style payload staging, legacy data, CI controls, source deployment and existing worker/visibility behavior.
+
 ## 1.3.281 — Miner repository tab (06/12/2026)
 
 - Add the Miner tab to Kho GitHub with a filtered, read-only repository list, count, metadata and repository links.

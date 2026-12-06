@@ -52,6 +52,8 @@ import {
   DEFAULT_WORKFLOW_FILE,
   explainFailure,
   reviewStationIdentity,
+  normalizeStationPurpose,
+  MINER_WORKFLOW_FILE,
   stationSlug,
 } from "../src/lib/validation/githubStations";
 import {
@@ -74,6 +76,7 @@ import {
   workflowTargetPath,
 } from "./khoiloiPayload.mjs";
 import { loadEnv } from "./loadEnv.mjs";
+import { deployMinerRepository } from "./deployMinerRepository.mts";
 import { publicIdentityForWorker } from "./githubPublicIdentity.mjs";
 import {
   GithubPrimaryDescriptionError,
@@ -230,8 +233,8 @@ const rejected: string[] = [];
 for (const row of (rawStations ?? []) as Array<Record<string, unknown>>) {
   const owner = String(row?.owner ?? "");
   const repo = String(row?.repo ?? "");
-  const purpose = "worker" as const;
-  const defaultWorkflow = DEFAULT_WORKFLOW_FILE;
+  const purpose = normalizeStationPurpose(row?.purpose);
+  const defaultWorkflow = purpose === "miner" ? MINER_WORKFLOW_FILE : DEFAULT_WORKFLOW_FILE;
   const workflowFile = String(row?.workflowFile ?? defaultWorkflow) || defaultWorkflow;
   const complaint = reviewStationIdentity(owner, repo, workflowFile);
   if (complaint) {
@@ -553,6 +556,14 @@ async function deployOne(station: Station): Promise<Outcome> {
       throw new RepoError(`Tên nhánh mặc định「${branch}」mang ký tự lạ — không ghép an toàn vào URL được.`);
     }
 
+    if (station.purpose === "miner") {
+      if (endpointsOnly) return { slug, state: "đã đúng bản", detail: "Kho QRL không dùng endpoint khôi lỗi." };
+      const result = await deployMinerRepository({
+        station, branch, source: payloadSource, dryRun, beforeDescription: repoInfo.description,
+        request: (method, endpoint, expected, body) => demand(pat, method, endpoint, "mã QRL/CI", expected, body),
+      });
+      return { slug, ...result };
+    }
     // 5.2 — Workflow hiện có: nguồn của WEB_URL đang dùng, và là lối suy WORKER_ID khi sổ trống.
     // Vắng nó thì kho này KHÔNG phải một khôi lỗi (hoặc là một kho dựng dở) — đừng biến một lượt
     // phát hành thành một lượt dựng lén.

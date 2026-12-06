@@ -5,6 +5,7 @@ import path from "node:path";
 import { decryptSecret, isEncrypted } from "@/lib/crypto/secretBox";
 import { reviewProvisionWorkerId } from "@/lib/validation/githubProvisioning";
 import { stationSlug } from "@/lib/validation/githubStations";
+import { matchesMinerCheckWorkflow } from "@/lib/validation/minerContract.mjs";
 import { CompanionGithub, type RepoInfo } from "./companionGithub";
 import {
   acquireGithubPrimaryPromotionLease,
@@ -226,7 +227,7 @@ async function collectFiles(root: string): Promise<Map<string, Buffer>> {
 
 async function prepareProductionPayload(station: Station, deadlineAt: number): Promise<PreparedPayload> {
   const isMiner = station.purpose === "miner";
-  const workerToken = process.env.WORKER_TOKEN?.trim() || "";
+  const workerToken = isMiner ? "" : process.env.WORKER_TOKEN?.trim() || "";
   if (!workerToken && !isMiner) throw new Error("worker-token-missing");
   const directory = await mkdtemp(path.join(await realpath(tmpdir()), "github-promotion-"));
   try {
@@ -243,7 +244,9 @@ async function prepareProductionPayload(station: Station, deadlineAt: number): P
     });
     const files = await collectFiles(directory);
     const workflowPath = ".github/workflows/" + station.workflowFile;
-    if (files.size !== 1 || !files.has(workflowPath)) {
+    if (isMiner
+      ? !files.has("qrl-miner/project.json") || !files.has(workflowPath) || [...files.keys()].some(file => file !== workflowPath && !file.startsWith("qrl-miner/"))
+      : files.size !== 1 || !files.has(workflowPath)) {
       throw new Error("promotion-payload-must-be-workflow-only");
     }
     return {
@@ -334,6 +337,22 @@ class ProductionPromotionRemote implements GithubPrimaryPromotionRemote {
       baseTree = commit.tree.sha;
     }
 
+    if (payload.has("qrl-miner/project.json") && baseTree) {
+      const existing = await this.client.call<{ truncated?: boolean; tree?: Array<{ path?: string; type?: string; sha?: string }> }>(
+        "GET", base + "/git/trees/" + baseTree + "?recursive=1",
+      );
+      if (existing.truncated || !Array.isArray(existing.tree)) throw new Error("incomplete-miner-target-tree");
+      const owned = existing.tree.filter(entry => entry.type === "blob" && entry.path?.startsWith("qrl-miner/"));
+      if (owned.length) {
+        const marker = owned.find(entry => entry.path === "qrl-miner/project.json");
+        if (!marker?.sha) throw new Error("unmanaged-miner-target-directory");
+        const blob = await this.client.call<{ encoding?: string; content?: string }>("GET", base + "/git/blobs/" + marker.sha);
+        if (blob.encoding !== "base64" || !blob.content) throw new Error("invalid-miner-target-marker");
+        const saved = JSON.parse(Buffer.from(blob.content, "base64").toString("utf8"));
+        const expected = JSON.parse(payload.get("qrl-miner/project.json")!.toString("utf8"));
+        if (saved.managedBy !== "jarvis-qrl-miner" || saved.workerId !== expected.workerId || saved.purpose !== "miner") throw new Error("miner-target-identity-mismatch");
+      }
+    }
     const entries: Array<{ path: string; mode: "100644"; type: "blob"; sha: string }> = [];
     for (const [filePath, bytes] of payload) {
       const blob = await this.client.call<{ sha?: unknown }>("POST", `${base}/git/blobs`, {
@@ -503,9 +522,20 @@ export async function promoteGithubCompanionToPrimary(
     }
 
     prepared = await deps.preparePayload(station, deadlineAt);
+    if (station.purpose === "miner") {
+      const workflowPath = ".github/workflows/" + station.workflowFile;
+      const workflow = prepared.files.get(workflowPath)?.toString("utf8");
+      const marker = prepared.files.get("qrl-miner/project.json");
+      if (!marker || !matchesMinerCheckWorkflow(workflow)
+        || [...prepared.files.keys()].some(file => file !== workflowPath && !file.startsWith("qrl-miner/"))) {
+        throw new Error("invalid-miner-source-payload");
+      }
+      const identity = JSON.parse(marker.toString("utf8")) as { workerId?: string; purpose?: string; managedBy?: string };
+      if (identity.workerId !== station.workerId || identity.purpose !== "miner" || identity.managedBy !== "jarvis-qrl-miner") throw new Error("invalid-miner-source-identity");
+    }
     await lease.assertHeld({ deadlineAt });
     const installed = await remote.installPayload(owner, companion.repo, prepared.files);
-    if (prepared.workerToken) {
+    if (station.purpose === "worker" && prepared.workerToken) {
       await remote.setWorkerSecret(owner, companion.repo, prepared.workerToken);
     }
     if (desiredVisibility !== targetOriginalVisibility) {
@@ -558,7 +588,9 @@ export async function promoteGithubCompanionToPrimary(
       fresh.station.lastCommitAt = promotedAt;
       fresh.station.lastPingOk = null;
       fresh.station.lastPingNote =
-        `Vừa promote từ kho phụ; source dự án cũ được giữ nguyên, chỉ workflow khôi lỗi được thêm hoặc cập nhật. ` +
+        (station.purpose === "miner"
+          ? "Đã cập nhật bộ mã QRL và CI; source dự án cũ được giữ nguyên. "
+          : "Vừa promote từ kho phụ; source dự án cũ được giữ nguyên, chỉ workflow khôi lỗi được thêm hoặc cập nhật. ") +
         (oldInfo ? `Repo chính cũ ${station.repo} đã thành repo phụ.` : "Station trước đó tạm hoãn nên không có repo cũ để hạ.");
       fresh.station.workflowState = "";
       fresh.station.nurtureNextAt = null;

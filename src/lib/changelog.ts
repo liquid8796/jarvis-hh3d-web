@@ -66,6 +66,15 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.282",
+    date: "2026-12-06",
+    lines: [
+      "Tab Miner có form tạo kho, chọn công khai hoặc riêng tư, phân trang, sửa và xóa.",
+      "Kho mới chứa bộ mã QRL, hướng dẫn chạy trên máy riêng và bước kiểm thử mã.",
+      "Các kho cũ vẫn được giữ khi chuyển sang loại Miner.",
+    ],
+  },
+  {
     version: "1.3.281",
     date: "2026-12-06",
     lines: [
@@ -473,15 +482,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
       "Câu Cá Tiên Giới: sửa tình trạng nhấn Ném câu nhưng game vẫn đứng yên, báo lỗi và thử lại rõ ràng hơn.",
       "Nút câu hỗ trợ nhấn chuột thật và phím Space dự phòng khi giao diện không nhận thao tác chuột.",
       "Khắc phục thao tác Giật cá bị chậm, đồng thời không đếm nhầm lượt câu chưa được game xác nhận.",
-    ],
-  },
-  {
-    version: "1.3.232",
-    date: "2026-11-05",
-    lines: [
-      "Câu Cá Tiên Giới: sửa bộ đọc tín hiệu mới để Khôi Lỗi bám được cá khi giật và kéo.",
-      "Giữ thao tác chuột thật, chống mất tín hiệu và hỗ trợ cả phiên bản gói cũ.",
-      "Bổ sung kiểm thử dựa trên capture thao tác câu cá thực tế bằng Chrome MCP.",
     ],
   },
 ];

@@ -68,7 +68,7 @@ export function GithubAdminWorkspace({
   }
 
   const countFor = (id: GithubSection) =>
-    id === "stations" ? stations.length : id === "miner" ? minerCount : id === "keys" ? allKeys.length : null;
+    id === "stations" ? stations.length - minerCount : id === "miner" ? minerCount : id === "keys" ? allKeys.length : null;
 
   return (
     <div className="flex flex-col gap-4">

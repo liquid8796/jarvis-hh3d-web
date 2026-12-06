@@ -23,6 +23,8 @@ import {
   DEFAULT_WORKFLOW_FILE,
   MAX_DAILY_PUSHES,
   MIN_DAILY_PUSHES,
+  MINER_WORKFLOW_FILE,
+  type StationPurpose,
   type CountdownLevel,
 } from "@/lib/validation/githubStations";
 import { githubPrimaryOwnerGroupFingerprint } from "@/lib/validation/githubPrimaryDeletion";
@@ -189,7 +191,9 @@ function PatVault({ slug }: { slug: string }) {
   );
 }
 
-export function GithubStationPanel({ stations }: { stations: StationView[] }) {
+export function GithubStationPanel({ stations: allStations, purpose = "worker" }: { stations: StationView[]; purpose?: StationPurpose }) {
+  const isMiner = purpose === "miner";
+  const stations = allStations.filter((station) => isMiner ? station.purpose === "miner" : station.purpose !== "miner");
   const [pingState, pingAction, pinging] = useActionState<StationResult | null, FormData>(pingGithubStationAction, null);
   const [deleteState, deleteAction, deleting] = useActionState<StationResult | null, FormData>(deleteGithubStationAction, null);
   const [loopState, loopAction, looping] = useActionState<StationResult | null, FormData>(runKeepaliveAction, null);
@@ -204,7 +208,7 @@ export function GithubStationPanel({ stations }: { stations: StationView[] }) {
   const [deletingSlug, setDeletingSlug] = useState<string | null>(null);
 
   const [perPage, setPerPage] = usePageSize(
-    STATIONS_PAGE_SIZE_KEY,
+    isMiner ? STATIONS_PAGE_SIZE_KEY + ":miner" : STATIONS_PAGE_SIZE_KEY,
     STATION_PAGE_SIZES,
     STATION_DEFAULT_PAGE_SIZE,
   );
@@ -218,8 +222,8 @@ export function GithubStationPanel({ stations }: { stations: StationView[] }) {
    * đang đọc trang 2 về đầu sau mỗi cú「Nuôi ngay」là phá đúng việc họ đang làm. Trang vượt tầm
    * sau một lượt xoá thì `usePaged` đã kẹp lại.
    */
-  const urgentInBook = countUrgent(stations);
-  const urgentOnPage = countUrgent(paged.items);
+  const urgentInBook = isMiner ? { critical: 0, warn: 0 } : countUrgent(stations);
+  const urgentOnPage = isMiner ? { critical: 0, warn: 0 } : countUrgent(paged.items);
   const offPage = {
     critical: urgentInBook.critical - urgentOnPage.critical,
     warn: urgentInBook.warn - urgentOnPage.warn,
@@ -296,9 +300,9 @@ export function GithubStationPanel({ stations }: { stations: StationView[] }) {
       <section className="card card-hairline p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="h-display text-lg font-semibold text-gilded">Kho chính</h2>
+            <h2 id={isMiner ? "github-miner-title" : undefined} className="h-display text-lg font-semibold text-gilded">{isMiner ? "Miner" : "Kho chính"}</h2>
             <p className="mt-0.5 text-xs text-[var(--color-mist)]">
-              {urgentInBook.critical > 0 || urgentInBook.warn > 0
+              {isMiner ? "Repo lưu bộ mã QRL; miner chạy trên máy/VPS của bạn." : urgentInBook.critical > 0 || urgentInBook.warn > 0
                 ? `${urgentInBook.critical} sắp tắt lịch · ${urgentInBook.warn} cần ghi mốc`
                 : "Workflow và repo phụ đang được theo dõi"}
             </p>
@@ -309,15 +313,16 @@ export function GithubStationPanel({ stations }: { stations: StationView[] }) {
             </button>
             <PageSizeSelect perPage={perPage} onPerPage={setPerPage} unit="kho" sizes={STATION_PAGE_SIZES} />
             <form action={loopAction}>
+              <input type="hidden" name="purpose" value={purpose} />
               <button type="submit" className="btn btn-ghost px-3 py-2 text-sm" disabled={looping}>
-                {looping ? "Đang chạy · chờ Ollama…" : "Chạy vòng nuôi"}
+                {isMiner ? looping ? "Đang kiểm tra…" : "Kiểm tra các kho" : looping ? "Đang chạy · chờ Ollama…" : "Chạy vòng nuôi"}
               </button>
             </form>
           </div>
         </div>
 
         {stations.length === 0 ? (
-          <p className="py-10 text-center text-sm text-[var(--color-mist)]">Chưa có kho GitHub.</p>
+          <p className="py-10 text-center text-sm text-[var(--color-mist)]">{isMiner ? "Chưa có kho GitHub loại Miner." : "Chưa có kho GitHub."}</p>
         ) : (
           <>
             {offPageParts && (
@@ -335,11 +340,11 @@ export function GithubStationPanel({ stations }: { stations: StationView[] }) {
               {paged.items.map((station) => {
                 const countdown = station.primaryDeferred
                   ? { text: "repo chính đang hoãn", className: "text-[var(--color-gold-300)]" }
-                  : countdownTone(station.daysToDisable);
+                  : isMiner ? { text: "Mã QRL", className: "text-[var(--color-jade-300)]" } : countdownTone(station.daysToDisable);
                 const companionIssues = station.companionRepos.filter(
                   (companion) => companion.lastPushOk === false || companion.pendingDelete,
                 ).length;
-                const accountStations = stations.filter(
+                const accountStations = allStations.filter(
                   (candidate) => candidate.owner.toLowerCase() === station.owner.toLowerCase(),
                 );
                 const activePrimaryCount = accountStations.filter((candidate) => !candidate.primaryDeferred).length;
@@ -358,7 +363,7 @@ export function GithubStationPanel({ stations }: { stations: StationView[] }) {
                         <span className={`text-sm font-normal ${countdown.className}`}>{countdown.text}</span>
                         {station.primaryDeferred && (
                           <span className="rounded-full border border-[rgba(232,194,92,0.5)] px-2 py-0.5 text-xs font-normal text-[var(--color-gold-300)]">
-                            chỉ nuôi repo phụ
+                            {isMiner ? "chưa tạo mã QRL" : "chỉ nuôi repo phụ"}
                           </span>
                         )}
                         {station.manuallyPaused && <span className="rounded-full border border-amber-500/50 px-2 py-0.5 text-xs font-normal text-amber-200">tạm dừng thủ công</span>}
@@ -369,20 +374,26 @@ export function GithubStationPanel({ stations }: { stations: StationView[] }) {
                         )}
                       </p>
                       <p className={`mt-0.5 text-xs ${companionIssues > 0 ? "text-[var(--color-gold-300)]" : "text-[var(--color-mist)]"}`}>
-                        {station.primaryDeferred ? "chưa tạo workflow chính" : station.manuallyPaused ? "tạm dừng theo lệnh Admin" : workflowStateLabel(station.workflowState)} · {station.companionRepos.length} kho phụ
+                        {station.primaryDeferred ? "chưa tạo repo chính" : isMiner ? station.workflowState.startsWith("disabled_") ? "CI kiểm thử đang tắt" : "CI kiểm thử mã QRL" : station.manuallyPaused ? "tạm dừng theo lệnh Admin" : workflowStateLabel(station.workflowState)} · {station.companionRepos.length} kho phụ
                         {companionIssues > 0 && <> · {companionIssues} cần xem</>}
-                        {station.dailyPushes === 0 ? " · đã dừng nuôi" : ` · ${station.dailyPushes} lượt/kho/ngày`}
+                        {!isMiner && (station.dailyPushes === 0 ? " · đã dừng nuôi" : ` · ${station.dailyPushes} lượt/kho/ngày`)}
                       </p>
                       <p
                         className={`mt-0.5 truncate text-xs ${station.lastPingOk === false ? "text-[#f2a0a0]" : "text-[var(--color-mist)]"}`}
                         title={station.lastPingOk === false ? station.lastPingNote : undefined}
                       >
-                        {station.lastPingAt ? `Ngó ${when(station.lastPingAt)}` : "Chưa ngó"} · mốc {when(station.lastCommitAt)}
-                        {station.lastPingOk === false && station.lastPingNote ? ` · ${station.lastPingNote}` : ""}
+                        {station.lastPingAt ? `Ngó ${when(station.lastPingAt)}` : "Chưa ngó"}{!isMiner && <> · mốc {when(station.lastCommitAt)}</>}
+                        {(isMiner || station.lastPingOk === false) && station.lastPingNote ? ` · ${station.lastPingNote}` : ""}
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2 lg:justify-end">
                       <Link href={`/admin/github/${encodeURIComponent(station.owner)}/${encodeURIComponent(station.repo)}`} className="btn btn-ghost px-3 py-1.5 text-xs">Chi tiết</Link>
+                      {isMiner && !station.primaryDeferred && (
+                        <>
+                          <a className="btn btn-ghost px-3 py-1.5 text-xs" href={"https://github.com/" + encodeURIComponent(station.owner) + "/" + encodeURIComponent(station.repo)} target="_blank" rel="noopener noreferrer">Mở kho GitHub</a>
+                          <a className="btn btn-ghost px-3 py-1.5 text-xs" href={"https://github.com/" + encodeURIComponent(station.owner) + "/" + encodeURIComponent(station.repo) + "/tree/main/qrl-miner"} target="_blank" rel="noopener noreferrer">Hướng dẫn chạy</a>
+                        </>
+                      )}
                       <form
                         action={runAction}
                         onSubmit={() => setRunningSlug(station.slug)}
@@ -391,20 +402,20 @@ export function GithubStationPanel({ stations }: { stations: StationView[] }) {
                         <button
                           type="submit"
                           className="btn btn-gold px-3 py-1.5 text-xs"
-                          disabled={running || deleting || !station.enabled || station.primaryDeferred || station.purpose !== "worker" || station.manuallyPaused}
-                          title={station.primaryDeferred ? "Kho chính đang hoãn."
+                          disabled={running || deleting || !station.enabled || station.primaryDeferred || station.manuallyPaused}
+                          title={isMiner ? "Chạy CI kiểm thử mã QRL; không khởi động XMRig trên GitHub Actions." : station.primaryDeferred ? "Kho chính đang hoãn."
                             : station.manuallyPaused ? "Kho đã được bạn tạm dừng, hãy bật lại trước."
                             : station.workflowState.startsWith("disabled_") ? "Workflow đang tắt do điều phối; bấm để bật và chạy, ưu tiên trong tối đa 6 giờ."
                             : "Gửi lượt workflow_dispatch mới; bỏ qua queued cũ quá 60 giây, không hủy job đang chạy."}
                         >
-                          {running && runningSlug === station.slug ? "Đang gửi…" : station.workflowState.startsWith("disabled_") && !station.manuallyPaused ? "Bật & chạy" : "Run workflow"}
+                          {running && runningSlug === station.slug ? "Đang gửi…" : isMiner ? "Kiểm thử mã" : station.workflowState.startsWith("disabled_") && !station.manuallyPaused ? "Bật & chạy" : "Run workflow"}
                         </button>
                       </form>
                       <form
                         action={toggleAction}
                         onSubmit={(event) => {
                           if (!station.manuallyPaused && !station.workflowState.startsWith("disabled_") && !confirm(
-                            "Tắt workflow của " + station.slug + " trên GitHub?\n\nKho sẽ tạm dừng Auto Scaling; Khôi Lỗi đang xử lý job sẽ hoàn tất ca rồi rút lui."
+                            isMiner ? "Tắt CI kiểm thử mã của " + station.slug + "?" : "Tắt workflow của " + station.slug + " trên GitHub?\n\nKho sẽ tạm dừng Auto Scaling; Khôi Lỗi đang xử lý job sẽ hoàn tất ca rồi rút lui."
                           )) {
                             event.preventDefault();
                             return;
@@ -417,14 +428,14 @@ export function GithubStationPanel({ stations }: { stations: StationView[] }) {
                         <button
                           type="submit"
                           className={station.manuallyPaused || station.workflowState.startsWith("disabled_") ? "btn btn-gold px-3 py-1.5 text-xs" : "btn btn-ghost px-3 py-1.5 text-xs"}
-                          disabled={toggling || running || deleting || !station.enabled || station.primaryDeferred || station.purpose !== "worker"}
-                          title={station.manuallyPaused || station.workflowState.startsWith("disabled_")
+                          disabled={toggling || running || deleting || !station.enabled || station.primaryDeferred}
+                          title={isMiner ? "Bật/tắt CI kiểm thử mã nguồn; không điều khiển miner đang chạy trên máy/VPS." : station.manuallyPaused || station.workflowState.startsWith("disabled_")
                             ? "Bật lại workflow, ưu tiên cho thao tác thủ công trong tối đa 6 giờ, sau đó trả về Auto Scaling."
                             : "Tắt workflow trên GitHub, chặn Auto Scaling bật lại. Không hủy job đang chạy."}
                         >
                           {toggling && togglingSlug === station.slug
                             ? "Đang cập nhật…"
-                            : station.manuallyPaused || station.workflowState.startsWith("disabled_") ? "Bật workflow" : "Tắt workflow"}
+                            : isMiner ? station.manuallyPaused || station.workflowState.startsWith("disabled_") ? "Bật CI" : "Tắt CI" : station.manuallyPaused || station.workflowState.startsWith("disabled_") ? "Bật workflow" : "Tắt workflow"}
                         </button>
                       </form>
                       <form action={pingAction}>
@@ -435,7 +446,7 @@ export function GithubStationPanel({ stations }: { stations: StationView[] }) {
                           disabled={pinging || station.primaryDeferred}
                           title={station.primaryDeferred ? "Repo chính đang hoãn; dùng Chạy vòng nuôi để chăm repo phụ." : undefined}
                         >
-                          {station.primaryDeferred ? "Repo chính hoãn" : pinging ? "Đang nuôi…" : "Nuôi ngay"}
+                          {station.primaryDeferred ? "Repo chính hoãn" : pinging ? "Đang kiểm tra…" : isMiner ? "Kiểm tra kho" : "Nuôi ngay"}
                         </button>
                       </form>
                       <button type="button" className="btn btn-ghost px-3 py-1.5 text-xs" onClick={(event) => openEditor(station, event.currentTarget)}>
@@ -445,6 +456,7 @@ export function GithubStationPanel({ stations }: { stations: StationView[] }) {
                         action={deleteAction}
                         onSubmit={(e) => {
                           if (!confirm(
+                            (isMiner ? "Xóa repo mã không dừng tiến trình miner đang chạy trên máy/VPS.\n\n" : "") +
                             `XÓA VĨNH VIỄN ${activePrimaryCount} REPO CHÍNH của tài khoản GitHub「${station.owner}」?\n\n` +
                               `${retainedCompanions} repo phụ đã đăng ký sẽ được GIỮ NGUYÊN trên GitHub.\n\n` +
                               "Nếu tài khoản không còn truy cập được, chẳng hạn bị đình chỉ, hệ thống chỉ xoá " +
@@ -484,6 +496,7 @@ export function GithubStationPanel({ stations }: { stations: StationView[] }) {
           <StationEditor
             key={editing?.slug ?? "new"}
             station={editing}
+            purpose={purpose}
             onNew={() => setEditing(null)}
             onClose={closeEditor}
           />
@@ -497,14 +510,17 @@ export function GithubStationPanel({ stations }: { stations: StationView[] }) {
 /** A keyed editor keeps create/update action state and secret input isolated per station. */
 function StationEditor({
   station,
+  purpose,
   onNew,
   onClose,
 }: {
   station: StationView | null;
+  purpose: StationPurpose;
   onNew: () => void;
   onClose: () => void;
 }) {
-  const defaultWorkflow = DEFAULT_WORKFLOW_FILE;
+  const isMiner = (station?.purpose ?? purpose) === "miner";
+  const defaultWorkflow = isMiner ? MINER_WORKFLOW_FILE : DEFAULT_WORKFLOW_FILE;
   const [state, action, pending] = useActionState<StationResult | null, FormData>(
     station ? updateGithubStationAction : provisionGithubStationAction,
     null,
@@ -522,7 +538,7 @@ function StationEditor({
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
           <h2 id="station-form-title" tabIndex={-1} className="h-display text-lg font-semibold text-gilded">
-            {station ? "Sửa kho GitHub" : "Tạo kho GitHub mới"}
+            {isMiner ? station ? "Sửa kho Miner" : "Tạo kho Miner" : station ? "Sửa kho GitHub" : "Tạo kho GitHub mới"}
           </h2>
           <p className="mt-1 text-xs text-[var(--color-mist)]">{station ? "Tên kho và tài khoản được giữ nguyên." : "Tài khoản được xác định từ PAT."}</p>
         </div>
@@ -546,7 +562,8 @@ function StationEditor({
       )}
       <form action={action} aria-busy={pending}>
         <fieldset disabled={pending} className="flex min-w-0 flex-col gap-4">
-          {!station && <input type="hidden" name="purpose" value="worker" />}
+          {!station && <input type="hidden" name="purpose" value={purpose} />}
+          {isMiner && <p className="rounded-lg border border-[var(--color-ink-600)] p-3 text-sm">Repo chứa mã XMRig QRL và CI kiểm thử mã. Cấu hình ví/pool/CPU và chạy miner trên máy/VPS độc lập theo README.</p>}
           {station && (
             <>
               <input type="hidden" name="slug" value={station.slug} />
@@ -574,8 +591,8 @@ function StationEditor({
               <label className="label" htmlFor="station-repo">Tên repo chính dự kiến (tuỳ chọn)</label>
               <input id="station-repo" name="repo" className="input w-full font-mono" maxLength={100}
                 pattern={"[A-Za-z0-9._\\-]+"} title="Chỉ dùng chữ, số, dấu chấm, gạch ngang hoặc gạch dưới."
-                placeholder="Để trống để Ollama tự đặt tên" />
-              <p className="mt-1 text-xs text-[var(--color-mist)]">Để trống để Ollama đặt tên. Nếu hoãn repo chính, tên này được giữ chỗ trong sổ để tạo sau.</p>
+                placeholder={isMiner ? "Để trống để tạo tên qrl-miner tự động" : "Để trống để Ollama tự đặt tên"} />
+              <p className="mt-1 text-xs text-[var(--color-mist)]">{isMiner ? "Tên mặc định có tiền tố qrl-miner. Bạn cũng có thể nhập tên repo mong muốn." : "Để trống để Ollama đặt tên. Nếu hoãn repo chính, tên này được giữ chỗ trong sổ để tạo sau."}</p>
             </div>
           )}
           {(!station || station.primaryDeferred) && (
@@ -609,10 +626,10 @@ function StationEditor({
                 />
                 <span>
                   <b className="text-[var(--color-parchment)]">
-                    Tạm thời chưa tạo repo chính / chưa chạy workflow khôi lỗi
+                    {isMiner ? "Tạm thời chưa tạo repo mã QRL" : "Tạm thời chưa tạo repo chính / chưa chạy workflow khôi lỗi"}
                   </b>
                   <span className="mt-1 block text-xs leading-relaxed text-[var(--color-mist)]">
-                    Hệ thống vẫn đăng ký tài khoản và nuôi các repo phụ bằng Ollama. Khi bỏ tick rồi lưu, Jarvis mới tạo repo chính, cài WORKER_TOKEN và khởi chạy workflow.
+                    {isMiner ? "Chỉ giữ chỗ trong sổ. Khi bỏ tick rồi lưu, hệ thống tạo repo với bộ mã QRL và CI kiểm thử." : "Hệ thống vẫn đăng ký tài khoản và nuôi các repo phụ bằng Ollama. Khi bỏ tick rồi lưu, Jarvis mới tạo repo chính, cài WORKER_TOKEN và khởi chạy workflow."}
                   </span>
                 </span>
               </label>
@@ -645,14 +662,14 @@ function StationEditor({
               )}
             </div>
           )}
-          <div>
+          {isMiner ? <input type="hidden" name="dailyPushes" value="0" /> : <div>
             <label className="label" htmlFor="station-daily-pushes">Giới hạn lượt đẩy mỗi ngày cho mỗi kho phụ{!station && " (tuỳ chọn)"}</label>
             <input id="station-daily-pushes" name="dailyPushes" type="number" min={MIN_DAILY_PUSHES} max={MAX_DAILY_PUSHES} step={1}
               className="input w-full max-w-[10rem] font-mono" defaultValue={station?.dailyPushes ?? ""} placeholder={String(DEFAULT_DAILY_PUSHES)} required={!!station} />
             <p className="mt-1 text-xs text-[var(--color-mist)]">
               {MIN_DAILY_PUSHES}–{MAX_DAILY_PUSHES} · mặc định {DEFAULT_DAILY_PUSHES} · 0 là tạm dừng.
             </p>
-          </div>
+          </div>}
           {station && (
             <>
               <p className="text-xs text-[var(--color-mist)]">
@@ -661,13 +678,13 @@ function StationEditor({
               <input type="hidden" name="enabledPresent" value="1" />
               <label className="flex items-center gap-2 text-sm" htmlFor="station-enabled">
                 <input id="station-enabled" name="enabled" type="checkbox" defaultChecked={station.enabled} />
-                Nằm trong vòng nuôi hằng ngày
+                {isMiner ? "Theo dõi kho mã QRL" : "Nằm trong vòng nuôi hằng ngày"}
               </label>
             </>
           )}
           <div className="flex flex-wrap gap-3">
             <button type="submit" className="btn btn-gold" disabled={pending}>
-              {pending
+              {isMiner ? pending ? "Đang lưu kho Miner…" : station ? "Cập nhật kho Miner" : deferPrimary ? "Giữ chỗ kho Miner" : "Tạo repo Miner" : pending
                 ? station
                   ? station.primaryDeferred && !deferPrimary ? "Đang tạo repo chính + workflow…" : "Đang cập nhật…"
                   : deferPrimary ? "Đang đăng ký + tạo repo phụ…" : "Đang tạo repo + workflow…"
@@ -678,7 +695,7 @@ function StationEditor({
             {station && <button type="button" className="btn btn-ghost" onClick={onNew}>Tạo kho mới</button>}
           </div>
         </fieldset>
-        {pending && <p role="status" className="mt-3 text-sm text-[var(--color-mist)]">{station ? station.primaryDeferred && !deferPrimary ? "Đang tạo repo chính và khởi chạy workflow…" : "Đang lưu cấu hình…" : deferPrimary ? "Đang đăng ký tài khoản, cập nhật profile và khởi tạo vòng nuôi repo phụ…" : "Đang tạo repo, workflow và cập nhật profile; có thể mất đến 4 phút."}</p>}
+        {pending && <p role="status" className="mt-3 text-sm text-[var(--color-mist)]">{isMiner ? "Đang chuẩn bị repo, bộ mã QRL và CI kiểm thử…" : station ? station.primaryDeferred && !deferPrimary ? "Đang tạo repo chính và khởi chạy workflow…" : "Đang lưu cấu hình…" : deferPrimary ? "Đang đăng ký tài khoản, cập nhật profile và khởi tạo vòng nuôi repo phụ…" : "Đang tạo repo, workflow và cập nhật profile; có thể mất đến 4 phút."}</p>}
       </form>
     </section>
   );

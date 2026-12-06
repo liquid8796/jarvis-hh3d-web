@@ -3,6 +3,8 @@ import {
   DEFAULT_WORKFLOW_FILE,
   MAX_DAILY_PUSHES,
   MIN_DAILY_PUSHES,
+  MINER_WORKFLOW_FILE,
+  normalizeStationPurpose,
   reviewStationIdentity,
 } from "./githubStations";
 
@@ -11,7 +13,7 @@ export type GithubProvisionInput = {
   repo?: string;
   workflowFile?: string;
   dailyPushes?: string | number;
-  purpose?: "worker" | "miner";
+  purpose?: "worker" | "miner" | "adViewer";
   /** Visibility of the primary GitHub repository. Defaults to public for backward compatibility. */
   visibility?: GithubRepoVisibility | string;
   /** Chỉ đăng ký tài khoản + nuôi repo phụ; repo chính/workflow chờ user mở lại sau. */
@@ -56,8 +58,8 @@ function normalizedDailyPushes(value: GithubProvisionInput["dailyPushes"]): numb
   return parsed;
 }
 
-function normalizedWorkflowFile(value: string | undefined): string {
-  const defaultFile = DEFAULT_WORKFLOW_FILE;
+function normalizedWorkflowFile(value: string | undefined, purpose: "worker" | "miner"): string {
+  const defaultFile = purpose === "miner" ? MINER_WORKFLOW_FILE : DEFAULT_WORKFLOW_FILE;
   const workflowFile = value?.trim() || defaultFile;
   if (workflowFile.includes("/") || workflowFile.includes("\\") || !SAFE_WORKFLOW_BASENAME.test(workflowFile)) {
     throw new Error("workflowFile must be a safe .yml or .yaml basename.");
@@ -81,19 +83,21 @@ export function normalizeGithubProvisionInput(
   if (!input.pat || /\s/.test(input.pat)) {
     throw new Error("PAT must not be empty or contain whitespace.");
   }
+  if (input.purpose !== undefined && !["worker", "miner", "adViewer"].includes(input.purpose)) throw new Error("purpose must be worker or miner.");
 
   const suppliedRepo = input.repo?.trim() ?? "";
   const generatedRepo = suppliedRepo.length === 0;
   const repo = suppliedRepo;
-  const workflowFile = normalizedWorkflowFile(input.workflowFile);
+  const purpose = normalizeStationPurpose(input.purpose);
+  const workflowFile = normalizedWorkflowFile(input.workflowFile, purpose);
 
   return {
     pat: input.pat,
     repo,
     workflowFile,
-    dailyPushes: normalizedDailyPushes(input.dailyPushes),
+    dailyPushes: purpose === "miner" ? 0 : normalizedDailyPushes(input.dailyPushes),
     workerId: input.workerId?.trim() ?? "",
-    purpose: input.purpose === "miner" ? "miner" : "worker",
+    purpose,
     generatedRepo,
     visibility: normalizeGithubRepoVisibility(input.visibility),
     deferPrimary: input.deferPrimary === true,

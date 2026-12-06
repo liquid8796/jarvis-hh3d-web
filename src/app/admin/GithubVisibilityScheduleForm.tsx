@@ -47,7 +47,7 @@ export function GithubVisibilityScheduleForm({ initialSchedule, initialStatus }:
         Lịch Repository Visibility
       </h2>
       <p className="mt-2 text-sm text-[var(--color-mist)]">
-        Tự động chuyển Public / Private cho tất cả repo workflow đã đăng ký trong các Kho GitHub.
+        Tự động chuyển Public / Private cho tất cả repo đã đăng ký trong các Kho GitHub.
         Lịch lặp lại hằng ngày theo giờ Việt Nam (UTC+7).
       </p>
       <p className="mt-1 text-sm text-[var(--color-mist)]">

@@ -23,6 +23,7 @@ assert.deepEqual(defaults, {
   workflowFile: "linh-su.yml",
   dailyPushes: 5,
   workerId: "",
+  purpose: "worker",
   generatedRepo: true,
   visibility: "public",
   deferPrimary: false,

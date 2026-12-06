@@ -1,0 +1,109 @@
+import assert from "node:assert/strict";
+import {
+  buildWorkflowOnlyPayload, filesystemPayloadSource, gitBlobSha, renderWorkflow,
+} from "./khoiloiPayload.mjs";
+import { MINER_PROJECT_PATH } from "./minerPayload.mjs";
+import { renderMinerCheckWorkflow, matchesMinerCheckWorkflow } from "../src/lib/validation/minerContract.mjs";
+import { normalizeGithubProvisionInput } from "../src/lib/validation/githubProvisioning";
+import { deployMinerRepository, type MinerRepositoryTransport } from "./deployMinerRepository.mts";
+import { dispatchGithubWorkflowManually, setGithubWorkflowEnabledManually } from "../src/lib/services/githubManualDispatch";
+import { productionGithubProvisionDependencies } from "../src/lib/services/githubProvisioning";
+
+const station = { owner: "fixture-owner", repo: "qrl-fixture", workerId: "fixture-miner", workflowFile: "qrl-source-checks.yml" };
+const source = filesystemPayloadSource(process.cwd());
+const files = buildWorkflowOnlyPayload({ source, ...station, purpose: "miner" }) as Map<string, Buffer>;
+const workflowPath = ".github/workflows/" + station.workflowFile;
+assert.throws(() => buildWorkflowOnlyPayload({ source, ...station, purpose: "miner", workflowFile: "../../outside.yml" }));
+assert.ok(files.has(MINER_PROJECT_PATH) && files.has("qrl-miner/miner.mjs") && files.has("qrl-miner/qrlMinerRuntime.test.mjs"));
+assert.ok([...files.keys()].every(name => name.startsWith("qrl-miner/") || name === workflowPath));
+const workflow = files.get(workflowPath)!.toString("utf8");
+assert.equal(matchesMinerCheckWorkflow(workflow), true);
+assert.equal(renderWorkflow({ template: "", ...station, purpose: "miner" }), renderMinerCheckWorkflow());
+assert.ok(!workflow.includes("WORKER_TOKEN") && !workflow.includes("npm run miner") && !workflow.includes("xmrig"));
+assert.deepEqual([...workflow.matchAll(/^\s+run: (.+)$/gm)].map(match => match[1]), [
+  "node --check qrl-miner/miner.mjs", "node --test qrl-miner/qrlMinerRuntime.test.mjs",
+]);
+const normalized = normalizeGithubProvisionInput({ pat: "fixture-pat", purpose: "adViewer" });
+assert.equal(normalized.purpose, "miner");
+assert.equal(normalized.dailyPushes, 0);
+assert.equal(normalized.workflowFile, station.workflowFile);
+const generatedName = await productionGithubProvisionDependencies.generateRepoName(
+  "fixture-owner", { now: Date.now, deadlineAt: Date.now() + 10_000 }, [], "miner",
+);
+assert.match(generatedName, /^qrl-miner-[a-f0-9]{10}$/);
+
+function transport(options: { current?: boolean; unmanaged?: boolean; wrongId?: boolean; truncated?: boolean } = {}) {
+  const events: Array<{ method: string; endpoint: string; body?: Record<string, unknown> }> = [];
+  let head = "a".repeat(40);
+  const remote = options.current ? new Map([...files].map(([name, data]) => [name, gitBlobSha(data)])) : new Map<string, string>();
+  remote.set("README.md", "f".repeat(40));
+  if (options.unmanaged) remote.set("qrl-miner/operator.txt", "e".repeat(40));
+  if (options.wrongId) remote.set(MINER_PROJECT_PATH, "0".repeat(40));
+  const request: MinerRepositoryTransport = async (method, endpoint, _expected, body) => {
+    events.push({ method, endpoint, body });
+    if (method === "GET" && endpoint.includes("/git/ref/heads/")) return { object: { sha: head } };
+    if (method === "GET" && endpoint.includes("/git/commits/")) return { tree: { sha: "b".repeat(40) } };
+    if (method === "GET" && endpoint.includes("/git/trees/")) return {
+      truncated: !!options.truncated, tree: [...remote].map(([name, sha]) => ({ path: name, sha, type: "blob" })),
+    };
+    if (method === "GET" && endpoint.includes("/git/blobs/")) {
+      const marker = JSON.parse(files.get(MINER_PROJECT_PATH)!.toString("utf8"));
+      if (options.wrongId) marker.workerId = "another-operator";
+      return { encoding: "base64", content: Buffer.from(JSON.stringify(marker)).toString("base64") };
+    }
+    if (method === "POST" && endpoint.endsWith("/git/blobs")) return { sha: gitBlobSha(Buffer.from(String(body!.content), "base64")) };
+    if (method === "POST" && endpoint.endsWith("/git/trees")) return { sha: "c".repeat(40) };
+    if (method === "POST" && endpoint.endsWith("/git/commits")) return { sha: "d".repeat(40) };
+    if (method === "PATCH" && endpoint.includes("/git/refs/")) { assert.equal(body!.force, false); head = String(body!.sha); return {}; }
+    if (method === "PATCH") return {};
+    if (method === "GET") return { description: "Standalone QRL miner source with configuration-only CI checks." };
+    throw new Error("Unexpected repository operation.");
+  };
+  return { events, request };
+}
+const common = { station, source, branch: "main", beforeDescription: "Standalone QRL miner source with configuration-only CI checks." };
+const preview = transport();
+await deployMinerRepository({ ...common, request: preview.request, dryRun: true });
+assert.ok(preview.events.every(event => event.method === "GET"));
+const publish = transport();
+assert.equal((await deployMinerRepository({ ...common, request: publish.request })).state, "đã đẩy");
+const treeWrite = publish.events.find(event => event.method === "POST" && event.endpoint.endsWith("/git/trees"))!;
+assert.equal(treeWrite.body!.base_tree, "b".repeat(40));
+assert.ok((treeWrite.body!.tree as Array<{ path: string; sha: string }>).every(entry => files.has(entry.path) && entry.sha));
+assert.ok(publish.events.every(event => !event.endpoint.includes("/dispatches") && !event.endpoint.includes("/enable") && !event.endpoint.includes("/cancel")));
+const current = transport({ current: true });
+assert.equal((await deployMinerRepository({ ...common, request: current.request })).state, "đã đúng bản");
+assert.ok(current.events.every(event => event.method === "GET"));
+for (const option of [{ unmanaged: true }, { wrongId: true }, { truncated: true }]) {
+  const blocked = transport(option);
+  await assert.rejects(deployMinerRepository({ ...common, request: blocked.request }));
+  assert.ok(blocked.events.every(event => event.method === "GET"));
+}
+
+const ciStation = { ...station, purpose: "miner" as const, enabled: true, primaryDeferred: false };
+function ciTransport(safe: boolean) {
+  const events: Array<{ url: string; method: string }> = [];
+  let dispatched = false;
+  const fetcher = (async (input, init) => {
+    const url = String(input), method = init?.method || "GET";
+    events.push({ url, method });
+    if (url.includes("/contents/.github/workflows/")) return Response.json({
+      encoding: "base64", content: Buffer.from(safe ? workflow : "jobs:\n  mining: unsupported\n").toString("base64"),
+    });
+    if (method === "PUT") return new Response(null, { status: 204 });
+    if (method === "POST") { dispatched = true; return new Response(null, { status: 204 }); }
+    if (url.includes("/runs?")) return Response.json({ workflow_runs: dispatched
+      ? [{ id: 123, status: "queued", event: "workflow_dispatch", created_at: new Date().toISOString() }] : [] });
+    if (url.includes("/actions/workflows/")) return Response.json({ state: "active" });
+    return Response.json({ default_branch: "main" });
+  }) as typeof fetch;
+  return { fetcher, events };
+}
+const ci = ciTransport(true);
+assert.equal((await setGithubWorkflowEnabledManually(ciStation, "fixture-pat", true, ci.fetcher)).ok, true);
+assert.equal((await dispatchGithubWorkflowManually(ciStation, "fixture-pat", { fetcher: ci.fetcher, wait: async () => {} })).ok, true);
+const unsafeCi = ciTransport(false);
+assert.equal((await setGithubWorkflowEnabledManually(ciStation, "fixture-pat", true, unsafeCi.fetcher)).ok, false);
+assert.equal((await dispatchGithubWorkflowManually(ciStation, "fixture-pat", { fetcher: unsafeCi.fetcher })).ok, false);
+assert.ok(unsafeCi.events.every(event => event.method === "GET"));
+console.log("PASS: Miner payload, legacy kind, source-only CI, guarded/idempotent repository deployment and explicit CI controls; no external calls.");

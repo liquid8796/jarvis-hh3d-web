@@ -405,3 +405,19 @@ for (const locked of [false, true]) {
   assert.ok(!JSON.stringify(requestBody).includes(context.workerId));
 }
 console.log("PASS: GitHub provisioning lifecycle, shared deadline/reserved cleanup, verified rollback, distinct repo states, warnings and double submission (no external calls).");
+
+for (const purpose of ["miner", "adViewer"] as const) {
+  const miner = fixture();
+  let preparedContext: GithubProvisionContext | undefined;
+  const prepare = miner.deps.localPreflight;
+  miner.deps.localPreflight = async (ctx) => { preparedContext = ctx; return prepare(ctx); };
+  miner.deps.enrichProfile = async () => { miner.events.push("profile"); return []; };
+  const result = await provisionGithubStation({ ...input, purpose, workflowFile: undefined }, miner.deps);
+  assert.equal(result.ok, true);
+  assert.equal(preparedContext?.purpose, "miner");
+  assert.equal(preparedContext?.workflowFile, "qrl-source-checks.yml");
+  assert.equal(preparedContext?.dailyPushes, 0);
+  for (const event of ["secret", "dispatch", "nurture", "profile"]) assert.equal(miner.events.includes(event), false, event);
+}
+assert.equal(parseGithubSettingsForMutation({ githubStations: [{ owner: "Owner", repo: "old-miner", pat: "fixture", purpose: "adViewer" }] }).githubStations[0]?.purpose, "miner");
+console.log("PASS: miner creation preserves legacy kind, stages source-only runtime and never spreads HH3D secrets or nurture work.");

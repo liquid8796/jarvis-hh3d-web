@@ -13,8 +13,9 @@ const mocks: Record<string, string> = {
   "@/lib/auth/guards": "export const requireAdmin = async () => { globalThis.__stationFixture.events.push('auth'); return {}; };",
   "@/lib/auth/permissions": "export const hasPermission = (_user, permission) => { if(permission !== 'github_station.manage') throw Error('wrong permission'); globalThis.__stationFixture.events.push('permission'); return globalThis.__stationFixture.allowed; };",
   "@/lib/crypto/secretBox": "export const encryptSecret = pat => globalThis.__stationFixture.deps.encrypt(pat); export const isEncrypted = pat => globalThis.__stationFixture.deps.isEncrypted(pat); export const decryptSecret = value => value === \"encrypted:old\" ? \"offline-fixture-pat-never-log\" : \"decoded\";",
+  "@/lib/services/githubManualDispatch": "export const dispatchGithubWorkflowManually = async () => { globalThis.__stationFixture.events.push('ci-dispatch'); return {ok:true,message:'CI fixture'}; }; export const setGithubWorkflowEnabledManually = async (_station,_pat,enabled) => { globalThis.__stationFixture.events.push(enabled?'ci-enable':'ci-disable'); return {ok:true,message:'CI fixture'}; };",
   "@/lib/services/settings": "export const getAppSettings = () => globalThis.__stationFixture.deps.getSettings();",
-  "@/lib/services/companionState": "export const mutateGithubState = change => globalThis.__stationFixture.deps.mutate(change);",
+  "@/lib/services/companionState": "export const mutateGithubState = change => globalThis.__stationFixture.deps.mutate(change); export const acquireGithubAutoscaleLease = async () => { globalThis.__stationFixture.events.push('autoscale-lease'); return { release: async () => {} }; };",
   "@/lib/services/githubProvisioning": "export const provisionGithubStation = input => globalThis.__stationFixture.deps.provision(input); export const productionGithubProvisionDependencies = { whoami: (pat,budget) => globalThis.__stationFixture.deps.whoami(pat,budget) };",
   "@/lib/services/githubPrimaryDeletion": "export const deletePrimaryGithubAccountGroup = (slug,expectedGroup) => globalThis.__stationFixture.deps.deletePrimary(slug,expectedGroup);",
   "@/lib/services/githubStations": "export const pingStationBySlug = slug => globalThis.__stationFixture.deps.ping(slug); export const runCompanionNurture = async () => ({}); export const runKeepalive = async () => ({});",
@@ -30,7 +31,7 @@ const bundle = await build({ entryPoints: [resolve(root, "src/app/actions/github
 }] });
 type ActionResult = GithubStationFormResult & { deletedPrimaries?: number; retainedCompanions?: number; detached?: boolean };
 type Action = (previous: GithubStationFormResult | null, form: FormData) => Promise<ActionResult>;
-const module = { exports: {} as Record<"provisionGithubStationAction" | "updateGithubStationAction" | "saveGithubStationAction" | "deleteGithubStationAction", Action> };
+const module = { exports: {} as Record<"provisionGithubStationAction" | "updateGithubStationAction" | "saveGithubStationAction" | "deleteGithubStationAction" | "runGithubStationWorkflowAction" | "toggleGithubStationWorkflowAction", Action> };
 new Function("require", "module", "exports", bundle.outputFiles[0].text)(createRequire(import.meta.url), module, module.exports);
 const actions = module.exports;
 const pat = "offline-fixture-pat-never-log";
@@ -106,7 +107,7 @@ for (const name of ["provisionGithubStationAction", "updateGithubStationAction",
   const result = await actions.provisionGithubStationAction(null, form({ pat, repo: "", workflowFile: "", dailyPushes: "", owner: "forged-owner", workerId: "forged-worker", companionRepos: "forged-companion" }));
   assert.equal(result.ok, true);
   assert.equal(result.slug, "FixtureOwner/random-project");
-  assert.deepEqual(f.submitted, { pat, repo: "", workflowFile: "", dailyPushes: "", deferPrimary: false });
+  assert.deepEqual(f.submitted, { pat, repo: "", workflowFile: "", dailyPushes: "", visibility: "", deferPrimary: false, purpose: "worker" });
   assert.equal(f.normalized?.dailyPushes, 5); assert.equal(f.normalized?.workflowFile, "linh-su.yml"); assert.equal(f.normalized?.workerId, "worker-identity");
   assert.equal(f.events.filter(event => event === "llm-name").length, 1);
   assert.deepEqual(f.events.slice(0, 7), ["auth", "permission", "provision", "whoami-create", "khoiloi-names", "llm-name", "worker-id"]);
@@ -251,3 +252,27 @@ for (const change of [{ workerId: "forged-worker" }, { workflowFile: "different.
 }
 delete (globalThis as typeof globalThis & { __stationFixture?: unknown }).__stationFixture;
 console.log("PASS: real guarded actions, account-wide primary deletion passthrough, four-field provisioning/defaults, owner inference, existing refusal, safe errors/warnings, immutable managed edits, legacy updates, fresh metadata and PAT owner validation (offline).");
+
+{
+  const f = fixture();
+  const result = await actions.provisionGithubStationAction(null, form({ pat, repo: "qrl-miner-source", purpose: "miner", visibility: "private" }));
+  assert.equal(result.ok, true);
+  assert.equal(f.normalized?.purpose, "miner");
+  assert.equal(f.normalized?.workflowFile, "qrl-source-checks.yml");
+  assert.equal(f.normalized?.dailyPushes, 0);
+  assert.equal(f.normalized?.visibility, "private");
+}
+{
+  const f = fixture();
+  f.settings.githubStations[0].purpose = "miner";
+  const autoscaleBefore = f.settings.workerAutoscale;
+  const result = await actions.runGithubStationWorkflowAction(null, form({ slug: "FixtureOwner/existing-repo" }));
+  assert.equal(result.ok, true);
+  assert.ok(f.events.includes("ci-dispatch"));
+  assert.equal(f.events.includes("autoscale-lease"), false);
+  assert.equal(f.settings.workerAutoscale, autoscaleBefore);
+  const disabled = await actions.toggleGithubStationWorkflowAction(null, form({ slug: "FixtureOwner/existing-repo", operation: "disable" }));
+  assert.equal(disabled.ok, true);
+  assert.equal(f.settings.githubStations[0].workflowState, "disabled_manually");
+}
+console.log("PASS: Miner form classification and CI-only actions do not enroll miners in HH3D autoscaling.");

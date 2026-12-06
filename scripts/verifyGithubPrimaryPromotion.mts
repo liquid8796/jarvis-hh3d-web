@@ -1,3 +1,4 @@
+import { buildWorkflowOnlyPayload, filesystemPayloadSource } from "./khoiloiPayload.mjs";
 import assert from "node:assert/strict";
 import { parseGithubRepositoryVisibility, planGithubPromotionHistory, promoteGithubCompanionToPrimary, type GithubPrimaryPromotionDependencies, type GithubPrimaryPromotionRemote } from "../src/lib/services/githubPrimaryPromotion";
 import { appSettingsSchema, type AppSettings } from "../src/lib/services/settings";
@@ -173,7 +174,7 @@ assert.deepEqual(planGithubPromotionHistory("default-only", null), {
   h.deps.preparePayload = async (st) => {
     assert.equal(st.purpose, "miner");
     return {
-      files: new Map([[".github/workflows/" + st.workflowFile, Buffer.from("xem-qc")]]),
+      files: buildWorkflowOnlyPayload({ source: filesystemPayloadSource(process.cwd()), workerId: st.workerId, workflowFile: st.workflowFile, purpose: "miner" }),
       workerToken: "",
       dispose: async () => { h.events.push("dispose"); },
     };

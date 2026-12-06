@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { decryptSecret, isEncrypted } from "@/lib/crypto/secretBox";
 import { getAppSettings, saveAppSettings, type AppSettings } from "@/lib/services/settings";
 import { mutateGithubState } from "./companionState";
+import { matchesMinerCheckWorkflow } from "@/lib/validation/minerContract.mjs";
 import {
   HEARTBEAT_PATH,
   KEEPALIVE_INTERVAL_DAYS,
@@ -304,6 +305,11 @@ export async function nurtureCompanionRepo(
   const day = nurtureDayKey(now);
   const target = station.dailyPushes;
   const dueNow = companionDueByNow(now, target, companion.repo);
+  if (station.purpose === "miner") {
+    return companionResult(station, companion, day, target, dueNow, {
+      ordinal: null, pushed: 0, ok: true, note: "Kho mã QRL không tạo commit nuôi tự động.",
+    });
+  }
   const nameComplaint = reviewCompanionRepos(station.repo, [companion.repo]);
   if (nameComplaint) {
     return companionResult(station, companion, day, target, dueNow, {
@@ -635,6 +641,23 @@ export async function pingStation(
   }
 
   try {
+    if (station.purpose === "miner") {
+      const path = "/repos/" + encodeURIComponent(station.owner) + "/" + encodeURIComponent(station.repo) + "/contents/qrl-miner/project.json";
+      const reply = await callGithub(pat, "GET", path, undefined, options);
+      if (reply.status !== 200) throw new StationError("Chưa đọc được bộ mã QRL (HTTP " + reply.status + "). Cần cập nhật repo.");
+      const body = reply.body as { encoding?: string; content?: string };
+      if (body.encoding !== "base64" || typeof body.content !== "string") throw new StationError("Manifest QRL không hợp lệ.");
+      let manifest: { managedBy?: string; purpose?: string; workerId?: string; version?: string };
+      try { manifest = JSON.parse(Buffer.from(body.content, "base64").toString("utf8")); }
+      catch { throw new StationError("Không đọc được manifest QRL."); }
+      if (manifest.managedBy !== "jarvis-qrl-miner" || manifest.purpose !== "miner" || manifest.workerId !== station.workerId) throw new StationError("Danh tính mã QRL không khớp sổ kho.");
+      const ciReply = await callGithub(pat, "GET", "/repos/" + encodeURIComponent(station.owner) + "/" + encodeURIComponent(station.repo) + "/contents/.github/workflows/" + encodeURIComponent(station.workflowFile), undefined, options);
+      const ciBody = ciReply.body as { encoding?: string; content?: string };
+      if (ciReply.status !== 200 || ciBody?.encoding !== "base64" || typeof ciBody.content !== "string"
+        || !matchesMinerCheckWorkflow(Buffer.from(ciBody.content, "base64").toString("utf8"))) throw new StationError("CI của kho Miner không khớp mẫu kiểm thử mã; cần cập nhật repo.");
+      const state = await readWorkflowState(station, pat, options);
+      return { slug, ok: true, note: "Mã QRL " + (manifest.version || "") + " đã sẵn sàng; CI chỉ kiểm thử mã. Xem trạng thái đào trên máy/VPS.", committed: false, workflowState: state };
+    }
     const state = await readWorkflowState(station, pat, options);
 
     if (state === "disabled_manually") {
@@ -874,12 +897,21 @@ export type KeepaliveSummary = {
  *
  * Kho `enabled: false` đứng ngoài hoàn toàn — không ngó, không ghi, không tính vào tổng kết.
  */
-export async function runKeepalive(options: { force?: boolean; deadlineAt?: number } = {}): Promise<KeepaliveSummary> {
+/** Keep worker schedule recovery ahead of source-only checks; rotate miners by last check. */
+export function stationCheckOrder(stations: readonly Station[]): Station[] {
+  const workers = keepaliveOrder(stations.filter(station => station.purpose === "worker"));
+  const miners = stations.filter(station => station.purpose === "miner").sort((a, b) =>
+    (Date.parse(a.lastPingAt ?? "") || 0) - (Date.parse(b.lastPingAt ?? "") || 0),
+  );
+  return [...workers, ...miners];
+}
+
+export async function runKeepalive(options: { force?: boolean; deadlineAt?: number; purpose?: "worker" | "miner" } = {}): Promise<KeepaliveSummary> {
   const settings = await getAppSettings();
   // Thứ tự lặp là thứ tự ƯU TIÊN, không phải thứ tự sổ — xem `keepaliveOrder`. Từ lượt gỡ trần
   // số kho (18/08/2026) đây là thứ giữ cho một sổ dài hơn ngân sách không bỏ rơi mãi mãi đúng
   // mấy kho cuối danh sách.
-  const due = keepaliveOrder(settings.githubStations.filter((s) => s.enabled && !s.primaryDeferred));
+  const due = stationCheckOrder(settings.githubStations.filter((s) => s.enabled && !s.primaryDeferred && (!options.purpose || s.purpose === options.purpose)));
   const startedAt = Date.now();
   const cutoff = Math.min(startedAt + LOOP_BUDGET_MS, options.deadlineAt ?? Number.POSITIVE_INFINITY);
   const results: StationPing[] = [];

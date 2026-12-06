@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { renderMinerCheckWorkflow } from "../src/lib/validation/minerContract.mjs";
 /**
  * Kiểm chứng VÒNG NUÔI KHO GITHUB (deploy/github-actions.md §7) — không database, không mạng
  * thật: `fetch` bị thay bằng một GitHub giả, nên mỗi ca chạy trong vài mili giây và chạy được
@@ -26,6 +27,7 @@ import {
   nurtureCompanionRepo,
   parseRevisionLedger,
   pingStation,
+  stationCheckOrder,
   renderRevisionLedger,
   runBoundedCompanionJobs,
   type StationPing,
@@ -959,6 +961,25 @@ async function run() {
     }
   }
 
+  {
+    const worker = station({ repo: "worker" });
+    const newer = station({ repo: "newer-miner", purpose: "miner", lastPingAt: "2026-09-12T00:00:00Z" });
+    const older = station({ repo: "older-miner", purpose: "miner", lastPingAt: null });
+    const ordered = stationCheckOrder([newer, older, worker]);
+    assert(ordered[0] === worker && ordered[1] === older && ordered[2] === newer, "Miner metadata checks must not starve worker schedule recovery and must rotate by last ping.");
+  }
+  for (const state of ["active", "disabled_inactivity", "disabled_manually"]) {
+    const item = station({ purpose: "miner" });
+    const calls = installFetch(call => {
+      if (call.path.endsWith("/contents/qrl-miner/project.json")) return { status: 200, body: { encoding: "base64", content: Buffer.from(JSON.stringify({ managedBy: "jarvis-qrl-miner", purpose: "miner", workerId: item.workerId, version: "fixture" })).toString("base64") } };
+      if (call.path.includes("/contents/.github/workflows/")) return { status: 200, body: { encoding: "base64", content: Buffer.from(renderMinerCheckWorkflow()).toString("base64") } };
+      if (call.path === WORKFLOW_PATH) return { status: 200, body: { state } };
+      throw new Error("Unexpected miner operation");
+    });
+    const result = await pingStation(item, NOW, true);
+    assert(result.ok && !result.committed && result.workflowState === state, "Miner source checking must preserve the CI state.");
+    assert(calls.length === 3 && calls.every(call => call.method === "GET"), "Miner checks cannot enable CI, dispatch jobs or create heartbeat commits.");
+  }
   globalThis.fetch = realFetch;
   console.log("✔ Vòng nuôi kho GitHub: 26 nhóm ca, mọi luật đứng vững.");
 }

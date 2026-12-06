@@ -66,6 +66,14 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.281",
+    date: "2026-12-06",
+    lines: [
+      "Kho GitHub có tab Miner để xem riêng danh sách và thông tin các kho thuộc loại này.",
+      "Có bộ đếm số kho, link mở trực tiếp và giữ đúng tab sau khi tải lại trang.",
+    ],
+  },
+  {
     version: "1.3.280",
     date: "2026-12-05",
     lines: [
@@ -474,15 +482,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
       "Câu Cá Tiên Giới: sửa bộ đọc tín hiệu mới để Khôi Lỗi bám được cá khi giật và kéo.",
       "Giữ thao tác chuột thật, chống mất tín hiệu và hỗ trợ cả phiên bản gói cũ.",
       "Bổ sung kiểm thử dựa trên capture thao tác câu cá thực tế bằng Chrome MCP.",
-    ],
-  },
-  {
-    version: "1.3.231",
-    date: "2026-11-05",
-    lines: [
-      "Auto Scaling chọn ngẫu nhiên kho Khôi Lỗi sẽ bật hoặc tắt khi cần thay đổi công suất.",
-      "Khi đã đủ số lượng đang chạy, giữ nguyên đội hình thay vì thay đổi liên tục.",
-      "Vẫn tôn trọng kho đã tắt thủ công và các lượt chạy được quản trị ưu tiên.",
     ],
   },
 ];

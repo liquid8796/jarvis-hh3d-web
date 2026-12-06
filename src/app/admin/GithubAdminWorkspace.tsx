@@ -1,43 +1,53 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { GithubNurtureView } from "@/app/actions/githubNurture";
 import type { StationView } from "@/app/actions/githubStations";
 import { GithubNurtureSettings } from "./GithubNurtureSettings";
 import { GithubStationPanel } from "./GithubStationPanel";
+import { GithubMinerPanel } from "./GithubMinerPanel";
 
 const SECTIONS = [
   { id: "stations", label: "Kho chính" },
+  { id: "miner", label: "Miner" },
   { id: "ollama", label: "AI provider" },
   { id: "keys", label: "API key" },
 ] as const;
 
 type GithubSection = (typeof SECTIONS)[number]["id"];
 
-function initialGithubSection(value: string | undefined): GithubSection {
-  return SECTIONS.some((section) => section.id === value) ? (value as GithubSection) : "stations";
+function initialGithubSection(value: string | undefined, purpose: string | undefined): GithubSection {
+  if (SECTIONS.some((section) => section.id === value)) return value as GithubSection;
+  return purpose === "miner" || purpose === "adViewer" ? "miner" : "stations";
 }
 
 export function GithubAdminWorkspace({
   stations,
   config,
   initialSection,
+  initialPurposeParam,
 }: {
   stations: StationView[];
   config: GithubNurtureView;
   initialSection?: string;
   initialPurposeParam?: string;
 }) {
-  const [section, setSection] = useState(() => initialGithubSection(initialSection));
+  const [section, setSection] = useState(() => initialGithubSection(initialSection, initialPurposeParam));
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  useEffect(() => {
+    const active = SECTIONS.findIndex((item) => item.id === section);
+    tabRefs.current[active]?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [section]);
 
   const totalCompanions = stations.reduce((total, station) => total + station.companionRepos.length, 0);
+  const minerCount = stations.filter((station) => station.purpose === "miner").length;
   const allKeys = [...config.apiKeys, ...(config.reflectionApiKeys ?? [])];
   const enabledKeys = allKeys.filter((key) => !key.disabled).length;
 
   function openSection(next: GithubSection) {
     setSection(next);
     const url = new URL(window.location.href);
+    url.searchParams.delete("githubPurpose");
     if (next === "stations") url.searchParams.delete("githubPanel");
     else url.searchParams.set("githubPanel", next);
     window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
@@ -58,7 +68,7 @@ export function GithubAdminWorkspace({
   }
 
   const countFor = (id: GithubSection) =>
-    id === "stations" ? stations.length : id === "keys" ? allKeys.length : null;
+    id === "stations" ? stations.length : id === "miner" ? minerCount : id === "keys" ? allKeys.length : null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -67,7 +77,8 @@ export function GithubAdminWorkspace({
           <div className="min-w-0">
             <h2 id="github-workspace-title" className="h-display text-lg font-semibold text-gilded">Kho GitHub</h2>
             <p className="mt-1 flex flex-wrap gap-x-2 text-xs text-[var(--color-mist)]">
-              <span>{stations.length} khôi lỗi</span>
+              <span>{stations.length - minerCount} khôi lỗi</span>
+              {minerCount > 0 && <span>· {minerCount} miner</span>}
               <span>· {totalCompanions} kho phụ</span>
               <span>· {enabledKeys}/{allKeys.length} API key bật</span>
               <span className="max-w-full truncate font-mono" title={config.provider === "reflection" ? (config.reflectionModel ?? "Beam-1.0-501B-A23B") : config.model}>· {config.provider === "reflection" ? "Reflection" : "Ollama"}: {config.provider === "reflection" ? config.reflectionModel ?? "Beam-1.0-501B-A23B" : config.model}</span>
@@ -76,7 +87,7 @@ export function GithubAdminWorkspace({
           <div
             role="tablist"
             aria-label="Quản lý Kho GitHub"
-            className="queue-tabs"
+            className="queue-tabs min-w-0 max-w-full overflow-x-auto whitespace-nowrap"
             onKeyDown={onTabKeyDown}
           >
             {SECTIONS.map((item, index) => {
@@ -92,7 +103,7 @@ export function GithubAdminWorkspace({
                   aria-selected={active}
                   aria-controls={`github-workspace-panel-${item.id}`}
                   tabIndex={active ? 0 : -1}
-                  className={active ? "active" : ""}
+                  className={active ? "active shrink-0 whitespace-nowrap" : "shrink-0 whitespace-nowrap"}
                   onClick={() => openSection(item.id)}
                 >
                   {item.label}
@@ -112,6 +123,15 @@ export function GithubAdminWorkspace({
         hidden={section !== "stations"}
       >
         <GithubStationPanel stations={stations} />
+      </div>
+      <div
+        role="tabpanel"
+        id="github-workspace-panel-miner"
+        aria-labelledby="github-workspace-tab-miner"
+        tabIndex={0}
+        hidden={section !== "miner"}
+      >
+        <GithubMinerPanel stations={stations} />
       </div>
       <div
         role="tabpanel"

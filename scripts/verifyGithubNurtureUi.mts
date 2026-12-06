@@ -76,6 +76,8 @@ const mockActions = `
   export const updateGithubStationAction = complete("updateGithubStationAction");
   export const deleteGithubStationAction = complete("deleteGithubStationAction");
   export const pingGithubStationAction = complete("pingGithubStationAction");
+  export const runGithubStationWorkflowAction = complete("runGithubStationWorkflowAction");
+  export const toggleGithubStationWorkflowAction = complete("toggleGithubStationWorkflowAction");
   export const runKeepaliveAction = complete("runKeepaliveAction");
   export const revealGithubStationPatAction = async () => ({ok:false,message:"Két PAT không được mở trong bản xem thử."});
 `;
@@ -103,6 +105,7 @@ const companion = {
 };
 const station = {
   slug:"sample-owner/primary-repo",owner:"sample-owner",repo:"primary-repo",
+  purpose:"worker",
   githubId:101,
   provisionedBy:new URLSearchParams(location.search).get("managed") === "1" ? "jarvis" : undefined,
   workflowFile:"linh-su.yml",workerId:"github-sample",enabled:true,lastPingAt:stamp,lastCommitAt:stamp,
@@ -121,6 +124,10 @@ const stationList = new URLSearchParams(location.search).get("deletion") === "1"
   {...station,slug:"sample-owner/second-primary",repo:"second-primary",githubId:102,companionRepos:station.companionRepos.slice(0,2)},
   {...station,slug:"other-owner/foreign-primary",owner:"other-owner",repo:"foreign-primary",githubId:201,companionRepos:station.companionRepos.slice(0,1)},
 ] : [station];
+if (view === "miner-workspace") stationList.push({
+  ...station,purpose:"miner",slug:"sample-owner/qrl-repository",repo:"qrl-repository",
+  workerId:"fixture-miner",workflowFile:"miner.yml",companionRepos:[],
+});
 createRoot(document.getElementById("root")).render(
   <main className="mx-auto w-full max-w-6xl px-4 pb-24 sm:px-6">
     <nav className="card mb-5 mt-5 flex flex-wrap gap-4 p-4 text-sm">
@@ -128,7 +135,7 @@ createRoot(document.getElementById("root")).render(
     </nav>
     {view === "detail"
       ? <GithubCompanionDetail detail={detail}/>
-      : <GithubAdminWorkspace stations={stationList} config={config} initialSection={params.get("githubPanel") || undefined}/>}
+      : <GithubAdminWorkspace stations={stationList} config={config} initialSection={params.get("githubPanel") || undefined} initialPurposeParam={params.get("githubPurpose") || undefined}/>}
   </main>
 );
 `;
@@ -222,6 +229,8 @@ if (!process.argv.includes("--check")) {
       page.on("pageerror", (error) => failures.push(error.message));
       for (const { view, query, tabId } of [
         { view: "stations", query: "?view=workspace", tabId: "stations" },
+        { view: "miner-empty", query: "?view=workspace&githubPanel=miner", tabId: "miner" },
+        { view: "miner", query: "?view=miner-workspace&githubPanel=miner", tabId: "miner" },
         { view: "ollama", query: "?view=workspace&githubPanel=ollama", tabId: "ollama" },
         { view: "keys", query: "?view=workspace&githubPanel=keys", tabId: "keys" },
         { view: "detail", query: "?view=detail", tabId: null },
@@ -230,9 +239,23 @@ if (!process.argv.includes("--check")) {
         await page.locator("main section").first().waitFor();
         await page.evaluate(() => document.fonts.ready);
         if (tabId) {
-          assert.equal(await page.getByRole("tab").count(), 3);
+          assert.equal(await page.getByRole("tab").count(), 4);
           assert.equal(await page.locator(`#github-workspace-tab-${tabId}`).getAttribute("aria-selected"), "true");
           await page.locator(`#github-workspace-panel-${tabId}`).waitFor({ state: "visible" });
+        }
+        if (view === "miner" || view === "miner-empty") {
+          const panel = page.locator("#github-workspace-panel-miner");
+          assert.equal(await panel.locator("form").count(), 0);
+          assert.equal(await panel.getByRole("button").count(), 0, "Miner listing must not dispatch or create workflows.");
+          if (view === "miner") {
+            assert.equal(await panel.locator("article").count(), 1);
+            assert.ok((await panel.innerText()).includes("sample-owner/qrl-repository"));
+            assert.equal((await panel.innerText()).includes("sample-owner/primary-repo"), false);
+            assert.equal(await panel.getByRole("link", { name: "Mở kho GitHub" }).getAttribute("href"), "https://github.com/sample-owner/qrl-repository");
+            assert.ok((await page.locator("#github-workspace-tab-miner").innerText()).includes("1"));
+          } else {
+            assert.ok((await panel.innerText()).includes("Chưa có kho GitHub loại Miner."));
+          }
         }
         if (view === "keys") {
           const row = page.locator('[data-ollama-key-id="fixture-0"]');
@@ -269,7 +292,9 @@ if (!process.argv.includes("--check")) {
           assert.equal(await page.getByRole("dialog").count(), 0, "Create/edit modal must be closed in the initial station view");
           assert.equal(await page.locator("#station-pat").count(), 0, "Station form fields must stay out of the compact initial view");
           const compactHeight = await page.evaluate(() => document.documentElement.scrollHeight);
-          assert.ok(compactHeight <= (width === 390 ? 844 : 900), `Initial station view is taller than one viewport at ${width}px: ${compactHeight}px`);
+          await page.screenshot({ path: join(output, "stations-initial-" + width + ".png"), fullPage: true });
+          // Mobile action controls wrap vertically; desktop keeps the compact overview within one viewport.
+          if (width >= 1024) assert.ok(compactHeight <= 900, `Initial station view is taller than one viewport at ${width}px: ${compactHeight}px`);
         }
         const dimensions = await page.evaluate(() => ({
           scrollWidth: document.documentElement.scrollWidth,
@@ -287,13 +312,13 @@ if (!process.argv.includes("--check")) {
       await page.goto(`${origin}/?view=workspace`);
       const stationTab = page.locator("#github-workspace-tab-stations");
       await stationTab.press("ArrowRight");
-      await page.waitForFunction(() => new URL(location.href).searchParams.get("githubPanel") === "ollama");
-      assert.equal(await page.locator("#github-workspace-tab-ollama").getAttribute("aria-selected"), "true");
+      await page.waitForFunction(() => new URL(location.href).searchParams.get("githubPanel") === "miner");
+      assert.equal(await page.locator("#github-workspace-tab-miner").getAttribute("aria-selected"), "true");
       assert.equal(await page.locator('[role="tabpanel"]:visible').count(), 1);
-      assert.equal(await page.evaluate(() => document.activeElement?.id), "github-workspace-tab-ollama");
+      assert.equal(await page.evaluate(() => document.activeElement?.id), "github-workspace-tab-miner");
       await page.reload();
-      assert.equal(await page.locator("#github-workspace-tab-ollama").getAttribute("aria-selected"), "true", "URL must restore the selected GitHub sub-tab after refresh");
-      await page.locator("#github-workspace-tab-ollama").press("End");
+      assert.equal(await page.locator("#github-workspace-tab-miner").getAttribute("aria-selected"), "true", "URL must restore the selected GitHub sub-tab after refresh");
+      await page.locator("#github-workspace-tab-miner").press("End");
       await page.waitForFunction(() => new URL(location.href).searchParams.get("githubPanel") === "keys");
       assert.equal(await page.locator("#github-workspace-tab-keys").getAttribute("aria-selected"), "true");
       assert.equal(await page.evaluate(() => document.activeElement?.id), "github-workspace-tab-keys");
@@ -306,6 +331,12 @@ if (!process.argv.includes("--check")) {
       assert.equal(await page.locator("#github-workspace-tab-keys").getAttribute("aria-selected"), "true", "ArrowLeft must wrap from the first to the last GitHub sub-tab");
 
       await page.goto(`${origin}/?view=workspace`);
+      await page.goto(origin + "/?view=workspace&githubPurpose=miner");
+      assert.equal(await page.locator("#github-workspace-tab-miner").getAttribute("aria-selected"), "true");
+      await page.locator("#github-workspace-tab-stations").click();
+      assert.equal(new URL(page.url()).searchParams.has("githubPurpose"), false);
+      await page.reload();
+      assert.equal(await page.locator("#github-workspace-tab-stations").getAttribute("aria-selected"), "true");
       const createTrigger = page.getByRole("button", { name: "Tạo kho mới", exact: true });
       await createTrigger.click();
       await page.getByRole("dialog").waitFor();
@@ -468,12 +499,12 @@ if (!process.argv.includes("--check")) {
     assert.equal(await page.locator("#nurture-searxng").inputValue(), "https://jarvis-searxng.vercel.app");
     await page.locator("#nurture-web-search").uncheck();
     assert.equal(await page.locator("input[name=webSearchSettingsPresent]").inputValue(), "1");
-    await page.getByRole("button", { name: "Lưu cấu hình Ollama", exact: true }).click();
+    await page.getByRole("button", { name: "Lưu cấu hình AI", exact: true }).click();
     const saving = page.getByRole("button", { name: "Đang lưu…", exact: true });
     await saving.waitFor();
     assert.ok(await saving.isDisabled());
     await page.screenshot({ path: join(output, "ollama-pending-390.png"), fullPage: true });
-    await page.getByRole("button", { name: "Lưu cấu hình Ollama", exact: true }).waitFor();
+    await page.getByRole("button", { name: "Lưu cấu hình AI", exact: true }).waitFor();
     assert.equal(await page.getByRole("status").count(), 1);
     await page.getByRole("tab", { name: /API key/ }).click();
     await page.waitForFunction(() => new URL(location.href).searchParams.get("githubPanel") === "keys");

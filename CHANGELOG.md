@@ -9,6 +9,12 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.281 — Miner repository tab (06/12/2026)
+
+- Add the Miner tab to Kho GitHub with a filtered, read-only repository list, count, metadata and repository links.
+- Restore selection from githubPanel=miner and legacy githubPurpose links. Clear legacy selection when switching tabs so refresh follows the selected tab.
+- Cover empty and populated Miner views, keyboard navigation, URL restoration, absence of mutation controls, and responsive layouts in the offline UI fixture.
+
 ## 1.3.280 — Stable workflow endpoint (05/12/2026)
 
 - Pin both workflow endpoints to the canonical domain; migrate existing workflow declarations without replacing project code or restarting runs. Use the same domain for new provisioning and future updates.

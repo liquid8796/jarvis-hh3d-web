@@ -115,7 +115,7 @@ const {
   parseTrafficRatio,
   resolveTrafficReferrer,
   TRAFFIC_SOURCES,
-} = await import("./miner.mjs");
+} = await import("./adViewer.mjs");
 const p1 = parseProxyItem("103.152.112.5:8080@liquid:secret123");
 assert.equal(p1?.server, "http://103.152.112.5:8080");
 assert.equal(p1?.username, "liquid");

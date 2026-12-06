@@ -968,17 +968,58 @@ async function run() {
     const ordered = stationCheckOrder([newer, older, worker]);
     assert(ordered[0] === worker && ordered[1] === older && ordered[2] === newer, "Miner metadata checks must not starve worker schedule recovery and must rotate by last ping.");
   }
-  for (const state of ["active", "disabled_inactivity", "disabled_manually"]) {
+  for (const force of [false, true]) {
+    for (const state of ["active", "disabled_manually"]) {
+      const item = station({ purpose: "miner" });
+      const calls = installFetch(call => {
+        if (call.path.endsWith("/contents/qrl-miner/project.json")) return { status: 200, body: { encoding: "base64", content: Buffer.from(JSON.stringify({ managedBy: "jarvis-qrl-miner", purpose: "miner", workerId: item.workerId, version: "fixture" })).toString("base64") } };
+        if (call.path.includes("/contents/.github/workflows/")) return { status: 200, body: { encoding: "base64", content: Buffer.from(renderMinerWorkflow()).toString("base64") } };
+        if (call.path === WORKFLOW_PATH) return { status: 200, body: { state } };
+        throw new Error("Unexpected miner operation");
+      });
+      const result = await pingStation(item, NOW, force);
+      assert(result.ok === (state === "active") && !result.committed && result.workflowState === state, "Miner checks must report manual pauses without changing them, even with force.");
+      assert(calls.length === 3 && calls.every(call => call.method === "GET"), "Active/manual-paused Miner checks must not enable workflows, dispatch jobs or create heartbeat commits.");
+      if (state === "disabled_manually") assert(result.note.includes("Admin"), "A manual pause must be explained instead of reporting that the miner is ready.");
+    }
+  }
+  for (const force of [false, true]) {
+    for (const existingHeartbeat of [false, true]) {
+      const item = station({ purpose: "miner", workflowFile: "custom-miner.yaml", lastCommitAt: daysAgo(1) });
+      const workflowPath = WORKFLOW_PATH.replace(DEFAULT_WORKFLOW_FILE, item.workflowFile);
+      const calls = installFetch(call => {
+        if (call.path.endsWith("/contents/qrl-miner/project.json")) return { status: 200, body: { encoding: "base64", content: Buffer.from(JSON.stringify({ managedBy: "jarvis-qrl-miner", purpose: "miner", workerId: item.workerId })).toString("base64") } };
+        if (call.path.includes("/contents/.github/workflows/")) return { status: 200, body: { encoding: "base64", content: Buffer.from(renderMinerWorkflow()).toString("base64") } };
+        if (call.path === workflowPath && call.method === "GET") return { status: 200, body: { state: "disabled_inactivity" } };
+        if (call.path === workflowPath + "/enable" && call.method === "PUT") return { status: 204 };
+        if (call.path === CONTENTS_PATH && call.method === "GET") return existingHeartbeat ? { status: 200, body: { sha: "old-heartbeat" } } : { status: 404 };
+        if (call.path === CONTENTS_PATH && call.method === "PUT") return { status: existingHeartbeat ? 200 : 201, body: { commit: { sha: "c".repeat(40) } } };
+        throw new Error("Unexpected miner recovery operation");
+      });
+      const result = await pingStation(item, NOW, force);
+      assert(result.ok && result.committed && result.workflowState === "active", "Inactive Miner schedules must be enabled and refreshed immediately, even when the recorded heartbeat is recent.");
+      const mutations = writes(calls);
+      assert(mutations.length === 2 && mutations[0].path === workflowPath + "/enable" && mutations[1].path === CONTENTS_PATH, "Miner recovery must enable the configured workflow before writing one heartbeat.");
+      assert(mutations[1].body?.sha === (existingHeartbeat ? "old-heartbeat" : undefined), "Heartbeat updates must use the existing blob SHA only when present.");
+      assert(!calls.some(call => call.method === "POST"), "Schedule recovery must leave dispatch to cron and must not cancel or duplicate runs.");
+    }
+  }
+  for (const failure of ["enable", "heartbeat-read", "heartbeat-write", "wrong-workflow", "wrong-identity"]) {
     const item = station({ purpose: "miner" });
     const calls = installFetch(call => {
-      if (call.path.endsWith("/contents/qrl-miner/project.json")) return { status: 200, body: { encoding: "base64", content: Buffer.from(JSON.stringify({ managedBy: "jarvis-qrl-miner", purpose: "miner", workerId: item.workerId, version: "fixture" })).toString("base64") } };
-      if (call.path.includes("/contents/.github/workflows/")) return { status: 200, body: { encoding: "base64", content: Buffer.from(renderMinerWorkflow()).toString("base64") } };
-      if (call.path === WORKFLOW_PATH) return { status: 200, body: { state } };
-      throw new Error("Unexpected miner operation");
+      if (call.path.endsWith("/contents/qrl-miner/project.json")) return { status: 200, body: { encoding: "base64", content: Buffer.from(JSON.stringify({ managedBy: "jarvis-qrl-miner", purpose: "miner", workerId: failure === "wrong-identity" ? "another-miner" : item.workerId })).toString("base64") } };
+      if (call.path.includes("/contents/.github/workflows/")) return { status: 200, body: { encoding: "base64", content: Buffer.from(failure === "wrong-workflow" ? "name: unrelated workflow\n" : renderMinerWorkflow()).toString("base64") } };
+      if (call.path === WORKFLOW_PATH) return { status: 200, body: { state: "disabled_inactivity" } };
+      if (call.path === ENABLE_PATH) return { status: failure === "enable" ? 403 : 204 };
+      if (call.path === CONTENTS_PATH && call.method === "GET") return { status: failure === "heartbeat-read" ? 403 : 404 };
+      if (call.path === CONTENTS_PATH && call.method === "PUT") return { status: 409 };
+      throw new Error("Unexpected miner recovery failure operation");
     });
     const result = await pingStation(item, NOW, true);
-    assert(result.ok && !result.committed && result.workflowState === state, "Miner source checking must preserve the CI state.");
-    assert(calls.length === 3 && calls.every(call => call.method === "GET"), "Miner checks cannot enable CI, dispatch jobs or create heartbeat commits.");
+    assert(!result.ok && !result.committed && result.workflowState !== "active", "Failed Miner recovery must be reported without claiming a completed heartbeat or active workflow.");
+    if (failure === "wrong-workflow" || failure === "wrong-identity") assert(writes(calls).length === 0, "Miner identity and operational workflow must be checked before enabling anything.");
+    if (failure === "enable") assert(calls.every(call => call.path !== CONTENTS_PATH), "Failed enable must stop before any heartbeat operations.");
+    assert(!calls.some(call => call.method === "POST"), "Failed recovery must not dispatch or cancel runs.");
   }
   for (const matches of [true, false]) {
     const minerConfig = { wallet: "", pool: "de.qrl.herominers.com:1166", threads: 2 };
@@ -995,7 +1036,7 @@ async function run() {
     assert(calls.every(call => call.method === "GET"), "Configuration checks cannot mutate repositories.");
   }
   globalThis.fetch = realFetch;
-  console.log("✔ Vòng nuôi kho GitHub: 26 nhóm ca cùng đối chiếu cấu hình Miner, mọi luật đứng vững.");
+  console.log("✔ Vòng nuôi kho GitHub: tự phục hồi Worker/Miner, giữ tắt tay, ranh giới lỗi và cấu hình đều đứng vững.");
 }
 
 run().catch((err) => {

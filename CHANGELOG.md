@@ -9,6 +9,12 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.286 — Miner inactive schedule recovery (06/12/2026)
+
+- Share the existing enable-then-heartbeat recovery between Worker and Miner repositories after Miner identity, configuration and operational workflow validation. Recover disabled_inactivity immediately, independent of force or the recorded heartbeat age.
+- Preserve disabled_manually without mutations and report the Admin pause explicitly. Keep active Miner checks read-only; recovery does not dispatch, cancel runs or alter workflow source.
+- Verify custom workflow filenames, new/existing heartbeat SHAs, normal/forced checks, identity/workflow guards, API failure boundaries and existing Worker behavior.
+
 ## 1.3.285 — Miner action description (06/12/2026)
 
 - Correct the Run Miner tooltip left over from source-only CI and assert the operational description in the responsive UI fixture.

@@ -66,6 +66,14 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.286",
+    date: "2026-12-06",
+    lines: [
+      "Miner tự bật lại lịch bị tắt do lâu không hoạt động; vẫn giữ nguyên khi Admin chủ động tắt.",
+      "Lỗi khôi phục được báo rõ để bạn biết kho nào cần kiểm tra lại.",
+    ],
+  },
+  {
     version: "1.3.285",
     date: "2026-12-06",
     lines: [
@@ -472,14 +480,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
       "Câu Cá: sửa lỗi lần câu trước làm Khôi Lỗi ngừng kéo ở lần tiếp theo hoặc sau khi nối lại trò chơi.",
       "Đã thử trên Chrome đang đăng nhập: câu được Cua Vàng, túi tăng từ 11 lên 12 món.",
       "Giữ nguyên ngư lực, ngưỡng bán và giới hạn lượt câu của đạo hữu.",
-    ],
-  },
-  {
-    version: "1.3.236",
-    date: "2026-11-06",
-    lines: [
-      "Câu Cá: bỏ khoảng chờ 30 giây giữa các lần kiểm tra khi chưa kéo cá, giúp Khôi Lỗi kịp giật lúc cá cắn câu.",
-      "Giữ nguyên cách kéo cá, ngưỡng bán và giới hạn lượt câu; bổ sung kiểm thử trên trình duyệt thật.",
     ],
   },
 ];

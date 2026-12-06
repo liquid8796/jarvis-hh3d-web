@@ -12,6 +12,7 @@ Each Miner repository has one operational workflow. New repositories default to
 - Disabling the workflow stops the miner at the next successful state check and prevents chaining.
 - SIGTERM has a 30-second shutdown bound. Early startup failures do not chain; cron can retry later.
 - Deploy starts only idle, enabled workflows and preserves manual pauses.
+- The backend repository check recovers workflows disabled for inactivity by enabling them and recording a heartbeat. Manual pauses are preserved, including forced checks. Active Miner checks remain read-only.
 - A valid public QRL payout address must be saved before mining can start.
 
 The build emits `public/qrl-miner/runtime.tgz` and `version.json`; both are generated artifacts.

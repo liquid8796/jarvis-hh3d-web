@@ -564,6 +564,25 @@ async function commitHeartbeat(
   return typeof commitSha === "string" ? commitSha.slice(0, 7) : "(không rõ sha)";
 }
 
+/** Shared recovery for worker and miner schedules; manual pauses never call this path. */
+async function recoverInactiveWorkflow(
+  station: Station,
+  pat: string,
+  now: Date,
+  options: GithubCallOptions,
+): Promise<StationPing> {
+  // Enabling alone does not refresh repository activity; record the heartbeat immediately.
+  await enableWorkflow(station, pat, options);
+  const sha = await commitHeartbeat(station, pat, now, options);
+  return {
+    slug: stationSlug(station),
+    ok: true,
+    note: `Lịch ĐÃ BỊ TẮT vì ${SCHEDULE_DISABLE_DAYS} ngày im lặng — đã bật lại và ghi mốc (${sha}).`,
+    committed: true,
+    workflowState: "active",
+  };
+}
+
 /** Còn bao nhiêu ngày nữa tới lượt ghi kế — chỉ để nói cho người đọc, làm tròn lên. */
 function daysUntilDue(lastCommitAt: string, now: Date): number {
   const elapsed = now.getTime() - Date.parse(lastCommitAt);
@@ -666,6 +685,10 @@ export async function pingStation(
       if (ciReply.status !== 200 || ciBody?.encoding !== "base64" || typeof ciBody.content !== "string"
         || !matchesMinerWorkflow(Buffer.from(ciBody.content, "base64").toString("utf8"))) throw new StationError("Workflow của kho Miner chưa khớp mẫu vận hành; cần cập nhật repo.");
       const state = await readWorkflowState(station, pat, options);
+      if (state === "disabled_manually") {
+        return { slug, ok: false, note: "Workflow Miner đang bị tắt tay; giữ nguyên theo lệnh Admin.", committed: false, workflowState: state };
+      }
+      if (state === "disabled_inactivity") return await recoverInactiveWorkflow(station, pat, now, options);
       return { slug, ok: true, note: "Mã QRL " + (manifest.version || "") + " đã sẵn sàng; xem tiến trình và kết quả đào trong GitHub Actions.", committed: false, workflowState: state };
     }
     const state = await readWorkflowState(station, pat, options);
@@ -683,17 +706,7 @@ export async function pingStation(
     }
 
     if (state === "disabled_inactivity") {
-      // Ngã rồi thì dựng dậy VÀ ghi mốc ngay, bất kể còn hạn hay không: bật lại mà không có
-      // hoạt động mới thì kho vẫn đang đứng ở ngày thứ 60, và lượt tắt kế tiếp tới rất nhanh.
-      await enableWorkflow(station, pat, options);
-      const sha = await commitHeartbeat(station, pat, now, options);
-      return {
-        slug,
-        ok: true,
-        note: `Lịch ĐÃ BỊ TẮT vì ${SCHEDULE_DISABLE_DAYS} ngày im lặng — đã bật lại và ghi mốc (${sha}).`,
-        committed: true,
-        workflowState: "active",
-      };
+      return await recoverInactiveWorkflow(station, pat, now, options);
     }
 
     const unknownNote = state === "unknown" ? " (GitHub khai một trạng thái lạ — ngó lại tab Actions của kho)" : "";

@@ -1,0 +1,18 @@
+# Miner on GitHub Actions
+
+Each Miner repository has one operational workflow. New repositories default to
+`qrl-miner.yml`; existing registered filenames are retained and their CI content is replaced.
+
+- Cron: every four hours, with manual dispatch available.
+- One active run per repository; an existing run is never cancelled by deploy.
+- Runtime lifetime: 290 minutes; job timeout: 350 minutes.
+- Each run downloads the current bundle from the application and reads wallet, pool and CPU settings from the repository.
+- Every minute the supervisor checks the runtime version, repository revision and workflow state.
+- Runtime/configuration updates stop XMRig and return exit code 90; the workflow dispatches a fresh run.
+- Disabling the workflow stops the miner at the next successful state check and prevents chaining.
+- SIGTERM has a 30-second shutdown bound. Early startup failures do not chain; cron can retry later.
+- Deploy starts only idle, enabled workflows and preserves manual pauses.
+- A valid public QRL payout address must be saved before mining can start.
+
+The build emits `public/qrl-miner/runtime.tgz` and `version.json`; both are generated artifacts.
+No source-check workflow is generated. Local verification remains available with `npm run verify:miner`.

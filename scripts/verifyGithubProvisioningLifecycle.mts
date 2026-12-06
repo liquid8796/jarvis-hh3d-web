@@ -415,12 +415,13 @@ for (const purpose of ["miner", "adViewer"] as const) {
   const result = await provisionGithubStation({ ...input, purpose, workflowFile: undefined }, miner.deps);
   assert.equal(result.ok, true);
   assert.equal(preparedContext?.purpose, "miner");
-  assert.equal(preparedContext?.workflowFile, "qrl-source-checks.yml");
+  assert.equal(preparedContext?.workflowFile, "qrl-miner.yml");
   assert.equal(preparedContext?.dailyPushes, 0);
-  for (const event of ["secret", "dispatch", "nurture", "profile"]) assert.equal(miner.events.includes(event), false, event);
+  assert.ok(miner.events.includes("dispatch"));
+  for (const event of ["secret", "nurture", "profile"]) assert.equal(miner.events.includes(event), false, event);
 }
 assert.equal(parseGithubSettingsForMutation({ githubStations: [{ owner: "Owner", repo: "old-miner", pat: "fixture", purpose: "adViewer" }] }).githubStations[0]?.purpose, "miner");
-console.log("PASS: miner creation preserves legacy kind, stages source-only runtime and never spreads HH3D secrets or nurture work.");
+console.log("PASS: miner creation preserves legacy kind, stages operational runtime and never spreads HH3D secrets or nurture work.");
 for (const minerConfig of [
   { wallet: "Q" + "0".repeat(78), pool: "de.qrl.herominers.com:1166", threads: 2 },
   { wallet: "", pool: "pool:0", threads: "auto" as const },

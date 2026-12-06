@@ -268,7 +268,7 @@ console.log("PASS: real guarded actions, account-wide primary deletion passthrou
   const result = await actions.provisionGithubStationAction(null, form({ pat, repo: "qrl-miner-source", purpose: "miner", visibility: "private" }));
   assert.equal(result.ok, true);
   assert.equal(f.normalized?.purpose, "miner");
-  assert.equal(f.normalized?.workflowFile, "qrl-source-checks.yml");
+  assert.equal(f.normalized?.workflowFile, "qrl-miner.yml");
   assert.equal(f.normalized?.dailyPushes, 0);
   assert.equal(f.normalized?.visibility, "private");
 }
@@ -285,7 +285,7 @@ console.log("PASS: real guarded actions, account-wide primary deletion passthrou
   assert.equal(disabled.ok, true);
   assert.equal(f.settings.githubStations[0].workflowState, "disabled_manually");
 }
-console.log("PASS: Miner form classification and CI-only actions do not enroll miners in HH3D autoscaling.");
+console.log("PASS: Miner form classification and runtime actions do not enroll miners in HH3D autoscaling.");
 
 {
   const f = fixture();

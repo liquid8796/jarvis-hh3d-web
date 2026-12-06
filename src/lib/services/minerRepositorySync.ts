@@ -87,7 +87,7 @@ export async function syncMinerRepository(slug: string, deps = productionMinerRe
       source: deps.source(), request, beforeDescription: info.description,
     });
     await lease.assertHeld({ deadlineAt });
-    const message = "Đã đồng bộ ví QRL, pool và CPU vào repo. Pull mã và khởi động lại miner trên máy/VPS; .env cục bộ có thể ghi đè.";
+    const message = "Đã đồng bộ ví QRL, pool và CPU vào repo. Miner đang chạy sẽ nhận revision mới ở lượt kiểm tra tiếp theo; workflow mới dùng cấu hình đã lưu.";
     await record(true, message);
     return { ok: true, message };
   } catch (error) {

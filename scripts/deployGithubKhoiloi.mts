@@ -76,7 +76,7 @@ import {
   workflowTargetPath,
 } from "./khoiloiPayload.mjs";
 import { loadEnv } from "./loadEnv.mjs";
-import { deployMinerRepository } from "./deployMinerRepository";
+import { deployMinerRepository, startMinerWorkflowIfIdle } from "./deployMinerRepository";
 import { publicIdentityForWorker } from "./githubPublicIdentity.mjs";
 import {
   GithubPrimaryDescriptionError,
@@ -562,9 +562,13 @@ async function deployOne(station: Station): Promise<Outcome> {
       if (endpointsOnly) return { slug, state: "đã đúng bản", detail: "Kho QRL không dùng endpoint khôi lỗi." };
       const result = await deployMinerRepository({
         station, branch, source: payloadSource, dryRun, beforeDescription: repoInfo.description,
-        request: (method, endpoint, expected, body) => demand(pat, method, endpoint, "mã QRL/CI", expected, body),
+        request: (method, endpoint, expected, body) => demand(pat, method, endpoint, "mã QRL/workflow", expected, body),
       });
-      return { slug, ...result };
+      const runtime = dryRun ? "" : await startMinerWorkflowIfIdle({
+        station, branch,
+        request: (method, endpoint, expected, body) => demand(pat, method, endpoint, "vận hành Miner", expected, body),
+      });
+      return { slug, ...result, detail: [result.detail, runtime].filter(Boolean).join(" ") };
     }
     // 5.2 — Workflow hiện có: nguồn của WEB_URL đang dùng, và là lối suy WORKER_ID khi sổ trống.
     // Vắng nó thì kho này KHÔNG phải một khôi lỗi (hoặc là một kho dựng dở) — đừng biến một lượt

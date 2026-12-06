@@ -4,9 +4,11 @@ import { mkdtemp, realpath, rm } from "node:fs/promises";
 import { dirname, basename, join } from "node:path";
 import { tmpdir } from "node:os";
 import test from "node:test";
+import { EventEmitter } from "node:events";
+import { minerLifetime, superviseMiner } from "./qrlMinerSupervisor.mjs";
 import { DEFAULT_MINER_POOL, minerSettingsEnvironment, normalizeMinerSettings } from "./minerSettings.mjs";
 import {
-  assertStandaloneMining, buildXmrigConfig, ensureXmrig, minerCpuLimit,
+  buildXmrigConfig, ensureXmrig, minerCpuLimit,
   readMinerConfig, runMinerCli, validQrlWallet, verifyXmrigArchive,
 } from "./qrlMinerRuntime.mjs";
 
@@ -68,19 +70,77 @@ test("v1 quota and an explicit smaller thread count are respected", () => {
   assert.ok(rendered.pools[0].user.startsWith("solo:"));
 });
 
-test("GitHub Actions may validate configuration but cannot start mining", async () => {
-  const env = { ...environment, GITHUB_ACTIONS: "true" };
-  assert.throws(() => assertStandaloneMining(env), /outside GitHub Actions/);
-  let spawned = false;
-  await assert.rejects(runMinerCli({ env, cpuLimit: 2, args: [], spawn() { spawned = true; throw new Error("Must not spawn"); } }), /outside GitHub Actions/);
-  assert.equal(spawned, false);
-  const before = console.log;
-  const output = [];
+test("GitHub Actions launches the native miner without passing GitHub credentials", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "qrl-miner-test-"));
   try {
-    console.log = value => output.push(value);
-    assert.equal(await runMinerCli({ env, cpuLimit: 2, args: ["--print-config"] }), 0);
-  } finally { console.log = before; }
-  assert.equal(JSON.parse(output[0]).pools[0].algo, "rx/0");
+    let spawned = false;
+    const code = await runMinerCli({
+      args: [], cpuLimit: 2, directory, version: "1.0.0",
+      env: { ...environment, GITHUB_ACTIONS: "true", GH_TOKEN: "fixture-secret", QRL_XMRIG_PATH: join(directory, "fixture-binary") },
+      spawn(_binary, _args, options) {
+        spawned = true;
+        assert.equal(options.env.GH_TOKEN, undefined);
+        assert.equal(options.env.GITHUB_ACTIONS, undefined);
+        const child = new EventEmitter();
+        child.kill = () => true;
+        setImmediate(() => child.emit("exit", 0, null));
+        return child;
+      },
+    });
+    assert.equal(spawned, true);
+    assert.equal(code, 0);
+  } finally {
+    const resolved = await realpath(directory);
+    if (dirname(resolved) !== await realpath(tmpdir()) || !basename(resolved).startsWith("qrl-miner-test-")) throw new Error("Unexpected test cleanup path.");
+    await rm(resolved, { recursive: true, force: true });
+  }
+});
+
+test("lifetime, update, disable and transient failure have bounded shutdown behavior", async () => {
+  assert.equal(minerLifetime({ GITHUB_ACTIONS: "true" }), 17_400_000);
+  for (const value of ["0", "-1", "Infinity", "20400001"]) assert.throws(() => minerLifetime({ GITHUB_ACTIONS: "true", QRL_MAX_LIFETIME_MS: value }));
+  function fixture(env, replies) {
+    const signals = [], timers = [], cleared = [];
+    const monitor = superviseMiner({ kill: signal => signals.push(signal) }, {
+      env, version: "1.0.0",
+      after: (fn, ms) => { const timer = { fn, ms }; timers.push(timer); return timer; },
+      every: () => 42, clearEvery: id => cleared.push(id), clearAfter: id => cleared.push(id),
+      fetcher: async url => {
+        const value = replies(url);
+        if (value instanceof Error) throw value;
+        return Response.json(value);
+      },
+    });
+    return { monitor, signals, timers, cleared };
+  }
+  const life = fixture({ GITHUB_ACTIONS: "true" }, () => ({}));
+  life.timers[0].fn();
+  assert.deepEqual(life.signals, ["SIGTERM"]);
+  assert.equal(life.monitor.exitCode, 0);
+  assert.equal(life.timers[1].ms, 30_000);
+  life.timers[1].fn();
+  assert.deepEqual(life.signals, ["SIGTERM", "SIGKILL"]);
+  life.monitor.dispose();
+  assert.ok(life.cleared.includes(42));
+  const update = fixture({ QRL_SELF_UPDATE: "1" }, () => ({ version: "1.0.1" }));
+  await update.monitor.poll();
+  assert.equal(update.monitor.exitCode, 90);
+  assert.deepEqual(update.signals, ["SIGTERM"]);
+  update.monitor.dispose();
+  const github = { GITHUB_ACTIONS: "true", GH_TOKEN: "fixture", GITHUB_REPOSITORY: "owner/repo", GITHUB_WORKFLOW_REF: "owner/repo/.github/workflows/custom.yaml@refs/heads/main", GITHUB_REF_NAME: "main", GITHUB_SHA: "a".repeat(40) };
+  const disabled = fixture(github, () => ({ state: "disabled_manually" }));
+  await disabled.monitor.poll();
+  assert.equal(disabled.monitor.exitCode, 0);
+  disabled.monitor.dispose();
+  const revision = fixture(github, url => url.includes("/actions/") ? { state: "active" } : { object: { sha: "b".repeat(40) } });
+  await revision.monitor.poll();
+  assert.equal(revision.monitor.exitCode, 90);
+  revision.monitor.dispose();
+  const offline = fixture({ QRL_SELF_UPDATE: "1" }, () => new Error("network"));
+  await offline.monitor.poll();
+  assert.equal(offline.monitor.exitCode, null);
+  assert.deepEqual(offline.signals, []);
+  offline.monitor.dispose();
 });
 
 test("unverified downloads are never extracted or executed", async () => {

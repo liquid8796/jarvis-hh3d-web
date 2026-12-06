@@ -48,7 +48,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { PACKAGE_NAME } from "./khoiloiNaming.mjs";
 import { buildMinerPayload, isMinerPurpose, MINER_SOURCE_FILES } from "./minerPayload.mjs";
-import { renderMinerCheckWorkflow } from "../src/lib/validation/minerContract.mjs";
+import { renderMinerWorkflow } from "../src/lib/validation/minerContract.mjs";
 import {
   PUBLIC_JOB_NAME_PLACEHOLDER,
   PUBLIC_WORKFLOW_NAME_PLACEHOLDER,
@@ -317,7 +317,7 @@ export function canonicalWorkflowEndpoints(template) {
 }
 
 export function renderWorkflow({ template, workerId, webUrl: _webUrl = WORKER_PUBLIC_URL, workflowFile = "linh-su.yml", purpose: _purpose = "worker" }) {
-  if (isMinerPurpose(_purpose)) return renderMinerCheckWorkflow();
+  if (isMinerPurpose(_purpose)) return renderMinerWorkflow();
   const renderedWebUrl = WORKER_PUBLIC_URL;
   const templateDispatchTarget = "/actions/workflows/linh-su.yml/dispatches";
   const dynamicDispatchTarget = "/actions/workflows/$wf_file/dispatches";

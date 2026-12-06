@@ -21,6 +21,8 @@ next-env.d.ts
 
 # Gói khôi lỗi — sinh ra ở prebuild từ scripts/buildWorkerBundle.mjs, không commit
 /public/linh-su/goi-linh-su.tgz
+/public/qrl-miner/runtime.tgz
+/public/qrl-miner/version.json
 /public/linh-su/github-provisioning-lock.json
 /public/xem-qc/goi-xem-qc.tgz
 

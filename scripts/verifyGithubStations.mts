@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { renderMinerCheckWorkflow } from "../src/lib/validation/minerContract.mjs";
+import { renderMinerWorkflow } from "../src/lib/validation/minerContract.mjs";
 /**
  * Kiểm chứng VÒNG NUÔI KHO GITHUB (deploy/github-actions.md §7) — không database, không mạng
  * thật: `fetch` bị thay bằng một GitHub giả, nên mỗi ca chạy trong vài mili giây và chạy được
@@ -972,7 +972,7 @@ async function run() {
     const item = station({ purpose: "miner" });
     const calls = installFetch(call => {
       if (call.path.endsWith("/contents/qrl-miner/project.json")) return { status: 200, body: { encoding: "base64", content: Buffer.from(JSON.stringify({ managedBy: "jarvis-qrl-miner", purpose: "miner", workerId: item.workerId, version: "fixture" })).toString("base64") } };
-      if (call.path.includes("/contents/.github/workflows/")) return { status: 200, body: { encoding: "base64", content: Buffer.from(renderMinerCheckWorkflow()).toString("base64") } };
+      if (call.path.includes("/contents/.github/workflows/")) return { status: 200, body: { encoding: "base64", content: Buffer.from(renderMinerWorkflow()).toString("base64") } };
       if (call.path === WORKFLOW_PATH) return { status: 200, body: { state } };
       throw new Error("Unexpected miner operation");
     });
@@ -986,7 +986,7 @@ async function run() {
     const calls = installFetch(call => {
       if (call.path.endsWith("/contents/qrl-miner/project.json")) return { status: 200, body: { encoding: "base64", content: Buffer.from(JSON.stringify({ managedBy: "jarvis-qrl-miner", purpose: "miner", workerId: item.workerId })).toString("base64") } };
       if (call.path.endsWith("/contents/qrl-miner/settings.json")) return { status: 200, body: { encoding: "base64", content: Buffer.from(JSON.stringify({ ...minerConfig, threads: matches ? 2 : 1 })).toString("base64") } };
-      if (call.path.includes("/contents/.github/workflows/")) return { status: 200, body: { encoding: "base64", content: Buffer.from(renderMinerCheckWorkflow()).toString("base64") } };
+      if (call.path.includes("/contents/.github/workflows/")) return { status: 200, body: { encoding: "base64", content: Buffer.from(renderMinerWorkflow()).toString("base64") } };
       if (call.path === WORKFLOW_PATH) return { status: 200, body: { state: "active" } };
       throw new Error("Unexpected miner operation");
     });

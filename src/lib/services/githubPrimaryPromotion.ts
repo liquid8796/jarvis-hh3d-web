@@ -5,7 +5,7 @@ import path from "node:path";
 import { decryptSecret, isEncrypted } from "@/lib/crypto/secretBox";
 import { reviewProvisionWorkerId } from "@/lib/validation/githubProvisioning";
 import { stationSlug } from "@/lib/validation/githubStations";
-import { matchesMinerCheckWorkflow } from "@/lib/validation/minerContract.mjs";
+import { matchesMinerWorkflow } from "@/lib/validation/minerContract.mjs";
 import { CompanionGithub, type RepoInfo } from "./companionGithub";
 import {
   acquireGithubPrimaryPromotionLease,
@@ -527,7 +527,7 @@ export async function promoteGithubCompanionToPrimary(
       const workflowPath = ".github/workflows/" + station.workflowFile;
       const workflow = prepared.files.get(workflowPath)?.toString("utf8");
       const marker = prepared.files.get("qrl-miner/project.json");
-      if (!marker || !matchesMinerCheckWorkflow(workflow)
+      if (!marker || !matchesMinerWorkflow(workflow)
         || [...prepared.files.keys()].some(file => file !== workflowPath && !file.startsWith("qrl-miner/"))) {
         throw new Error("invalid-miner-source-payload");
       }
@@ -590,7 +590,7 @@ export async function promoteGithubCompanionToPrimary(
       fresh.station.lastPingOk = null;
       fresh.station.lastPingNote =
         (station.purpose === "miner"
-          ? "Đã cập nhật bộ mã QRL và CI; source dự án cũ được giữ nguyên. "
+          ? "Đã cập nhật mã QRL và workflow vận hành; source dự án cũ được giữ nguyên. "
           : "Vừa promote từ kho phụ; source dự án cũ được giữ nguyên, chỉ workflow khôi lỗi được thêm hoặc cập nhật. ") +
         (oldInfo ? `Repo chính cũ ${station.repo} đã thành repo phụ.` : "Station trước đó tạm hoãn nên không có repo cũ để hạ.");
       fresh.station.workflowState = "";

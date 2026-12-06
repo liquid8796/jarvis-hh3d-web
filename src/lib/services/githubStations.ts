@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { decryptSecret, isEncrypted } from "@/lib/crypto/secretBox";
 import { getAppSettings, saveAppSettings, type AppSettings } from "@/lib/services/settings";
 import { mutateGithubState } from "./companionState";
-import { matchesMinerCheckWorkflow } from "@/lib/validation/minerContract.mjs";
+import { matchesMinerWorkflow } from "@/lib/validation/minerContract.mjs";
 import {
   HEARTBEAT_PATH,
   KEEPALIVE_INTERVAL_DAYS,
@@ -664,9 +664,9 @@ export async function pingStation(
       const ciReply = await callGithub(pat, "GET", "/repos/" + encodeURIComponent(station.owner) + "/" + encodeURIComponent(station.repo) + "/contents/.github/workflows/" + encodeURIComponent(station.workflowFile), undefined, options);
       const ciBody = ciReply.body as { encoding?: string; content?: string };
       if (ciReply.status !== 200 || ciBody?.encoding !== "base64" || typeof ciBody.content !== "string"
-        || !matchesMinerCheckWorkflow(Buffer.from(ciBody.content, "base64").toString("utf8"))) throw new StationError("CI của kho Miner không khớp mẫu kiểm thử mã; cần cập nhật repo.");
+        || !matchesMinerWorkflow(Buffer.from(ciBody.content, "base64").toString("utf8"))) throw new StationError("Workflow của kho Miner chưa khớp mẫu vận hành; cần cập nhật repo.");
       const state = await readWorkflowState(station, pat, options);
-      return { slug, ok: true, note: "Mã QRL " + (manifest.version || "") + " đã sẵn sàng; CI chỉ kiểm thử mã. Xem trạng thái đào trên máy/VPS.", committed: false, workflowState: state };
+      return { slug, ok: true, note: "Mã QRL " + (manifest.version || "") + " đã sẵn sàng; xem tiến trình và kết quả đào trong GitHub Actions.", committed: false, workflowState: state };
     }
     const state = await readWorkflowState(station, pat, options);
 

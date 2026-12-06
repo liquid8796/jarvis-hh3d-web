@@ -2,7 +2,7 @@
  * On-demand GitHub Actions dispatch: unlike autoscaling, an old queued run is
  * NOT a reason to refuse a manual run. Never return the PAT to the browser.
  */
-import { matchesMinerCheckWorkflow } from "../validation/minerContract.mjs";
+import { matchesMinerWorkflow } from "../validation/minerContract.mjs";
 
 export type ManualWorkflowStation = {
   owner: string; repo: string; workflowFile: string; purpose: "worker" | "miner";
@@ -16,7 +16,7 @@ type GithubResponse = {
   state?: string; default_branch?: string; workflow_runs?: GithubRun[];
 };
 
-async function hasMinerCheckWorkflow(station: ManualWorkflowStation, pat: string, request: typeof fetch): Promise<boolean> {
+async function hasMinerWorkflow(station: ManualWorkflowStation, pat: string, request: typeof fetch): Promise<boolean> {
   const url = "https://api.github.com/repos/" + encodeURIComponent(station.owner) + "/" + encodeURIComponent(station.repo)
     + "/contents/.github/workflows/" + encodeURIComponent(station.workflowFile);
   const response = await request(url, {
@@ -26,7 +26,7 @@ async function hasMinerCheckWorkflow(station: ManualWorkflowStation, pat: string
   if (!response.ok) return false;
   const data = await response.json() as { encoding?: string; content?: string };
   return data.encoding === "base64" && typeof data.content === "string"
-    && matchesMinerCheckWorkflow(Buffer.from(data.content, "base64").toString("utf8"));
+    && matchesMinerWorkflow(Buffer.from(data.content, "base64").toString("utf8"));
 }
 export type ManualDispatchDependencies = {
   fetcher?: typeof fetch;
@@ -63,8 +63,8 @@ export async function dispatchGithubWorkflowManually(
     return await response.json() as GithubResponse;
   }
   try {
-    if (station.purpose === "miner" && !await hasMinerCheckWorkflow(station, pat, request)) {
-      return rejected("Kho Miner chưa có workflow kiểm thử mã đúng mẫu. Cập nhật repo trước khi chạy CI.");
+    if (station.purpose === "miner" && !await hasMinerWorkflow(station, pat, request)) {
+      return rejected("Kho Miner chưa có workflow vận hành đúng mẫu. Cập nhật repo trước khi chạy miner.");
     }
     const [status, repository, runs] = await Promise.all([
       get(workflow), get(root), get(workflow + "/runs?per_page=10"),
@@ -153,8 +153,8 @@ export async function setGithubWorkflowEnabledManually(
     "user-agent": "auto-hh3d-admin-workflow-switch",
   };
   try {
-    if (station.purpose === "miner" && enabled && !await hasMinerCheckWorkflow(station, pat, request)) {
-      return { ok: false, message: "Chỉ bật workflow kiểm thử mã QRL đúng mẫu; cập nhật repo trước." };
+    if (station.purpose === "miner" && enabled && !await hasMinerWorkflow(station, pat, request)) {
+      return { ok: false, message: "Chỉ bật workflow vận hành QRL đúng mẫu; cập nhật repo trước." };
     }
     const status = await request(endpoint, {
       headers, cache: "no-store", signal: AbortSignal.timeout(10000),
@@ -174,8 +174,8 @@ export async function setGithubWorkflowEnabledManually(
       }
     }
     if (station.purpose === "miner") return { ok: true, message: enabled
-      ? "Đã bật CI kiểm thử mã QRL. Việc đào chạy trên máy/VPS độc lập."
-      : "Đã tắt CI kiểm thử mã QRL; không hủy lượt kiểm thử đang chạy." };
+      ? "Đã bật workflow Miner. Cron và thao tác chạy tay có thể khởi động miner."
+      : "Đã tắt workflow Miner; tiến trình đang chạy sẽ dừng ở lượt kiểm tra trạng thái tiếp theo." };
     return { ok: true, message: enabled
       ? "Đã bật lại workflow " + slug + " trên GitHub; Auto Scaling có thể điều chỉnh theo nhu cầu."
       : "Đã tắt workflow " + slug + " trên GitHub và tạm dừng Auto Scaling cho kho này. Runner đang chạy không bị hủy." };

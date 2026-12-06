@@ -9,6 +9,13 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.284 — Operational QRL miner on GitHub Actions (06/12/2026)
+
+- Replace Miner source-check CI with one operational workflow: four-hour cron, manual dispatch, one active run, a 290-minute lifetime, bounded shutdown and guarded self-dispatch. Preserve existing registered workflow filenames.
+- Publish a versioned miner runtime bundle during builds. Each run downloads the current runtime; the supervisor checks release version, repository revision and workflow state every minute, restarts for updates, and stops when disabled. Native XMRig receives no GitHub credentials.
+- Dispatch newly provisioned Miner workflows and idle enabled Miner repositories after fleet deployment. Preserve active/queued runs and manual pauses, update controls and configuration messages, and retire recognized obsolete source-check workflows without touching unrelated source.
+- Cover native launch, CPU/configuration limits, update and stop behavior, source staging, workflow controls, lifecycle, promotion and deployment.
+
 ## 1.3.283 — Miner wallet, pool and CPU configuration (06/12/2026)
 
 - Add per-repository payout wallet, pool (default de.qrl.herominers.com:1166), and automatic or fixed CPU threads to Miner creation/editing. Validate QRL checksums, host/port syntax and 1–256 thread values before mutations; preserve legacy registrations and existing Worker forms.

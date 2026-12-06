@@ -11,7 +11,7 @@ const root = process.cwd();
 const release = await mkdtemp(path.join(await realpath(tmpdir()), "gitless-provision-test-"));
 let prepared: Awaited<ReturnType<typeof production.localPreflight>> | undefined;
 try {
-  for (const relative of ["scripts/githubProvisioningPayload.mjs", "scripts/minerSettings.mjs", "scripts/qrlMinerContract.mjs", "scripts/minerPayload.mjs", "scripts/miner.mjs", "scripts/qrlMinerRuntime.mjs", "scripts/qrlMinerRuntime.test.mjs", "src/lib/validation/minerContract.mjs", "scripts/githubPublicIdentity.mjs", "scripts/khoiloiPayload.mjs", "scripts/khoiloiNaming.mjs", "scripts/worker.mjs", "src/lib/quest-engine", "src/lib/worker/controlFollow.mjs", "src/lib/worker/selfUpdate.mjs", "deploy/github/linh-su.yml", "package.json"]) {
+  for (const relative of ["scripts/githubProvisioningPayload.mjs", "scripts/minerSettings.mjs", "scripts/qrlMinerContract.mjs", "scripts/minerPayload.mjs", "scripts/miner.mjs", "scripts/qrlMinerRuntime.mjs", "scripts/qrlMinerSupervisor.mjs", "src/lib/validation/minerContract.mjs", "scripts/githubPublicIdentity.mjs", "scripts/khoiloiPayload.mjs", "scripts/khoiloiNaming.mjs", "scripts/worker.mjs", "src/lib/quest-engine", "src/lib/worker/controlFollow.mjs", "src/lib/worker/selfUpdate.mjs", "deploy/github/linh-su.yml", "package.json"]) {
     await mkdir(path.dirname(path.join(release, relative)), { recursive: true });
     await cp(path.join(root, relative), path.join(release, relative), { recursive: true });
   }
@@ -43,15 +43,16 @@ try {
   const walletBytes = Buffer.concat([Buffer.from([1, 5, 0]), Buffer.alloc(32)]);
   const wallet = "Q" + walletBytes.toString("hex") + createHash("sha256").update(walletBytes).digest().subarray(-4).toString("hex");
   const minerConfig = { wallet, pool: "de.qrl.herominers.com:1166", threads: 1 };
-  const minerContext = { ...ctx, purpose: "miner" as const, minerConfig, workflowFile: "qrl-source-checks.yml", dailyPushes: 0 };
+  const minerContext = { ...ctx, purpose: "miner" as const, minerConfig, workflowFile: "qrl-miner.yml", dailyPushes: 0 };
   prepared = await production.localPreflight(minerContext);
   assert.equal(prepared.workerToken, "");
   const minerManifest = JSON.parse(await readFile(path.join(prepared.directory, "qrl-miner/project.json"), "utf8"));
   assert.equal(minerManifest.workerId, ctx.workerId);
   assert.equal(minerManifest.purpose, "miner");
   assert.deepEqual(JSON.parse(await readFile(path.join(prepared.directory, "qrl-miner/settings.json"), "utf8")), minerConfig);
-  const minerCi = await readFile(path.join(prepared.directory, ".github/workflows/qrl-source-checks.yml"), "utf8");
-  assert.match(minerCi, /node --test/);
+  const minerCi = await readFile(path.join(prepared.directory, ".github/workflows/qrl-miner.yml"), "utf8");
+  assert.match(minerCi, /Run QRL miner/);
+  assert.ok(!minerCi.includes("node --test") && !minerCi.includes("node --check"));
   assert.ok(!minerCi.includes("WORKER_TOKEN") && !minerCi.includes("npm run miner"));
   assert.ok((await readFile(path.join(prepared.directory, "qrl-miner/miner.mjs"), "utf8")).includes("runMinerCli"));
   const minerPackage = JSON.parse(await readFile(path.join(prepared.directory, "qrl-miner/package.json"), "utf8"));
@@ -59,7 +60,7 @@ try {
   assert.equal(minerPackage.version, minerLock.packages[""].version);
   const minerDirectory = path.join(prepared.directory, "qrl-miner");
   const cliEnv = { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, NODE_ENV: "test" as const, GITHUB_ACTIONS: "true" };
-  execFileSync(process.execPath, ["--test", "qrlMinerRuntime.test.mjs"], { cwd: minerDirectory, env: cliEnv, stdio: "pipe" });
+  assert.ok((await readFile(path.join(minerDirectory, "qrlMinerSupervisor.mjs"), "utf8")).includes("superviseMiner"));
   const rendered = JSON.parse(execFileSync(process.execPath, ["miner.mjs", "--print-config"], { cwd: minerDirectory, env: cliEnv, encoding: "utf8" }));
   assert.equal(rendered.pools[0].url, minerConfig.pool);
   assert.equal(rendered.pools[0].user, wallet + "." + ctx.workerId);

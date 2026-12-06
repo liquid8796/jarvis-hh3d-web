@@ -1,28 +1,28 @@
 import { DEFAULT_QRL_POOL, XMRIG_VERSION, validQrlWallet } from "./qrlMinerContract.mjs";
 import { normalizeMinerSettings } from "./minerSettings.mjs";
-import { MINER_WORKFLOW_FILE, renderMinerCheckWorkflow } from "../src/lib/validation/minerContract.mjs";
+import { MINER_WORKFLOW_FILE, renderMinerWorkflow } from "../src/lib/validation/minerContract.mjs";
 export { isMinerPurpose } from "../src/lib/validation/minerContract.mjs";
 
 export const MINER_PREFIX = "qrl-miner/";
 export const MINER_PROJECT_PATH = MINER_PREFIX + "project.json";
-export const MINER_SOURCE_FILES = Object.freeze(["scripts/miner.mjs", "scripts/minerSettings.mjs", "scripts/qrlMinerContract.mjs", "scripts/qrlMinerRuntime.mjs", "scripts/qrlMinerRuntime.test.mjs"]);
+export const MINER_SOURCE_FILES = Object.freeze(["scripts/miner.mjs", "scripts/minerSettings.mjs", "scripts/qrlMinerContract.mjs", "scripts/qrlMinerRuntime.mjs", "scripts/qrlMinerSupervisor.mjs"]);
 
 export function buildMinerPayload({ source, workerId, workflowFile = MINER_WORKFLOW_FILE, minerConfig = {} }) {
   const settings = normalizeMinerSettings(minerConfig);
   if (settings.wallet && !validQrlWallet(settings.wallet)) throw new Error("Invalid QRL payout address checksum.");
-  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*\.ya?ml$/.test(workflowFile)) throw new Error("Miner CI must use a safe workflow filename.");
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*\.ya?ml$/.test(workflowFile)) throw new Error("Miner workflow must use a safe workflow filename.");
   if (!/^[A-Za-z0-9._-]{1,64}$/.test(workerId || "")) throw new Error("A miner repository needs a valid unique worker id.");
   const { version } = JSON.parse(source.read("package.json").toString("utf8"));
   if (typeof version !== "string" || !version.trim()) throw new Error("Missing miner release version.");
   const pkg = {
     name: "qrl-miner-runtime", private: true, version, type: "module",
-    description: "Standalone QRL RandomX miner for your own permitted machine or VPS.",
+    description: "QRL RandomX miner with scheduled GitHub Actions operation.",
     engines: { node: ">=22" },
     scripts: { start: "node miner.mjs", miner: "node miner.mjs", config: "node miner.mjs --print-config" },
   };
   const serialize = value => Buffer.from(JSON.stringify(value, null, 2) + "\n", "utf8");
   const files = new Map([
-    [".github/workflows/" + workflowFile, Buffer.from(renderMinerCheckWorkflow(), "utf8")],
+    [".github/workflows/" + workflowFile, Buffer.from(renderMinerWorkflow(), "utf8")],
     [MINER_PROJECT_PATH, serialize({ managedBy: "jarvis-qrl-miner", purpose: "miner", workerId, version, xmrigVersion: XMRIG_VERSION })],
     [MINER_PREFIX + "settings.json", serialize(settings)],
     [MINER_PREFIX + "package.json", serialize(pkg)],
@@ -43,9 +43,9 @@ export function buildMinerPayload({ source, workerId, workflowFile = MINER_WORKF
     [MINER_PREFIX + "README.md", Buffer.from([
       "# QRL miner",
       "",
-      "This repository contains a standalone QRL RandomX miner. Run it directly on a machine/VPS whose provider permits mining.",
-      "GitHub stores the source; GitHub Actions does not run this miner.",
-      "The QRL source checks workflow only parses and tests source code; it never downloads or starts XMRig.",
+      "This repository runs a QRL RandomX miner directly in GitHub Actions; a local launcher is also included.",
+      "The operational workflow runs on a four-hour cron and can also be started manually.",
+      "Each run downloads the current runtime, mines for up to 290 minutes, then chains the next run. There is no test workflow.",
       "",
       "## Run",
       "",
@@ -56,7 +56,7 @@ export function buildMinerPayload({ source, workerId, workflowFile = MINER_WORKF
       "    cp .env.example .env",
       "",
       "settings.json contains the wallet, pool and CPU defaults saved in the admin form. These values are public if the repository is public.",
-      "An optional .env overrides nonempty values. If no wallet was saved, set QRL_WALLET locally before mining. Never use a private key or seed.",
+      "Save a valid public wallet, pool and CPU setting before starting the workflow. An optional local .env overrides nonempty values.",
       "",
       "The launcher uses Node.js built-ins and needs no npm dependencies.",
       "",
@@ -70,15 +70,15 @@ export function buildMinerPayload({ source, workerId, workflowFile = MINER_WORKF
       "",
       "## Operation",
       "",
-      "The process runs in the foreground and forwards SIGINT/SIGTERM to XMRig. Use your machine's normal service manager for a persistent deployment.",
+      "The supervisor checks runtime version, repository revision and workflow state every minute. It forwards SIGTERM to XMRig and bounds shutdown to 30 seconds.",
       "Statistics are restricted to http://127.0.0.1:18088/2/summary on the mining machine.",
       "Generated configuration and downloaded binaries stay in .qrl-miner-state and are ignored by Git.",
       "QRL_MODE=solo selects SOLO explicitly when the pool supports it; the default remains pool.",
       "",
       "## Updates",
       "",
-      "Pull the repository's new revision and restart the miner on your machine. Updating this repository never dispatches a mining job on GitHub Actions.",
-      "Other project files in the repository are preserved; Jarvis owns only the files in qrl-miner.",
+      "GitHub runs automatically restart on runtime/configuration updates. Disabling the workflow stops the miner at the next successful state check and prevents chained runs.",
+      "Other project files are preserved; Jarvis owns qrl-miner and the configured operational workflow.",
       "",
     ].join("\n"), "utf8")],
   ]);

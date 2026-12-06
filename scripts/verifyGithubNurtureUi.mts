@@ -260,9 +260,9 @@ if (!process.argv.includes("--check")) {
             assert.equal((await panel.innerText()).includes("sample-owner/primary-repo"), false);
             assert.equal(await panel.getByRole("link", { name: "Mở kho GitHub" }).getAttribute("href"), "https://github.com/sample-owner/qrl-repository");
             assert.ok((await page.locator("#github-workspace-tab-miner").innerText()).includes("1"));
-            assert.equal(await panel.getByRole("button", { name: "Kiểm thử mã", exact: true }).count(), 1);
-            assert.equal(await panel.getByRole("button", { name: "Tắt CI", exact: true }).count(), 1);
-            assert.ok((await panel.innerText()).includes("miner chạy trên máy/VPS"));
+            assert.equal(await panel.getByRole("button", { name: "Chạy Miner", exact: true }).count(), 1);
+            assert.equal(await panel.getByRole("button", { name: "Tắt Miner", exact: true }).count(), 1);
+            assert.ok((await panel.innerText()).includes("Miner chạy trực tiếp trên GitHub Actions"));
           } else {
             assert.ok((await panel.innerText()).includes("Chưa có kho GitHub loại Miner."));
           }
@@ -329,7 +329,7 @@ if (!process.argv.includes("--check")) {
       const minerDialog = page.getByRole("dialog");
       await minerDialog.waitFor();
       assert.equal(await minerDialog.locator('input[name="purpose"]').inputValue(), "miner");
-      assert.equal(await minerDialog.locator('#station-workflow').getAttribute("placeholder"), "qrl-source-checks.yml");
+      assert.equal(await minerDialog.locator('#station-workflow').getAttribute("placeholder"), "qrl-miner.yml");
       assert.equal(await minerDialog.locator('input[name="dailyPushes"]').inputValue(), "0");
       assert.equal(await minerDialog.locator('#miner-pool').inputValue(), "de.qrl.herominers.com:1166");
       assert.equal(await minerDialog.locator('#miner-auto-threads').isChecked(), true);

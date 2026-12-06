@@ -280,12 +280,12 @@ export async function updateGithubStationAction(
   return stationForms.update(formData);
 }
 
-/** Miner CI is deliberately separate from HH3D autoscaling and worker holds. */
-async function handleMinerSourceCi(slug: string, operation: "run" | "enable" | "disable"): Promise<ManualWorkflowResult | null> {
+/** Miner operation is separate from HH3D job autoscaling and worker holds. */
+async function handleMinerWorkflow(slug: string, operation: "run" | "enable" | "disable"): Promise<ManualWorkflowResult | null> {
   const settings = await getAppSettings();
   const station = settings.githubStations.find(s => stationSlug(s) === slug);
   if (station?.purpose !== "miner") return null;
-  if (!station.enabled || station.primaryDeferred) return { ok: false, message: "Kho Miner chưa sẵn sàng để kiểm thử mã." };
+  if (!station.enabled || station.primaryDeferred) return { ok: false, message: "Kho Miner chưa sẵn sàng để vận hành." };
   if (!isEncrypted(station.pat)) return { ok: false, message: "PAT chưa được mã hóa hợp lệ." };
   try {
     const pat = decryptSecret(station.pat);
@@ -299,9 +299,9 @@ async function handleMinerSourceCi(slug: string, operation: "run" | "enable" | "
       });
       revalidatePath("/admin");
     }
-    return { ...result, message: "CI kiểm thử mã QRL: " + result.message };
+    return { ...result, message: "Workflow Miner: " + result.message };
   } catch {
-    return { ok: false, message: "Chưa xác nhận được trạng thái CI của kho Miner; kiểm tra GitHub trước khi thử lại." };
+    return { ok: false, message: "Chưa xác nhận được trạng thái workflow của kho Miner; kiểm tra GitHub trước khi thử lại." };
   }
 }
 
@@ -317,7 +317,7 @@ export async function runGithubStationWorkflowAction(
   if (!/^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9_.-]{1,100}$/.test(slug)) {
     return { ok: false, message: "Kho GitHub không hợp lệ." };
   }
-  const miner = await handleMinerSourceCi(slug, "run");
+  const miner = await handleMinerWorkflow(slug, "run");
   if (miner) return miner;
   // Prevent the minute scheduler from disabling an auto-scaled workflow
   // between enable and dispatch, or before the new runner comes online.
@@ -377,7 +377,7 @@ export async function toggleGithubStationWorkflowAction(
       || (operation !== "disable" && operation !== "enable")) {
     return { ok: false, message: "Kho GitHub hoặc thao tác không hợp lệ." };
   }
-  const miner = await handleMinerSourceCi(slug, operation === "enable" ? "enable" : "disable");
+  const miner = await handleMinerWorkflow(slug, operation === "enable" ? "enable" : "disable");
   if (miner) return miner;
   const lease = await acquireGithubAutoscaleLease(Date.now() + 35_000);
   if (!lease) return { ok: false, message: "Auto Scaling đang cập nhật; thử lại sau ít giây." };

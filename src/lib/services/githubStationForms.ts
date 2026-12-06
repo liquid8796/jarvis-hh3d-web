@@ -212,7 +212,7 @@ export function createGithubStationFormHandlers(deps: GithubStationFormDependenc
         ok: true, slug, warnings,
         message: deferPrimary ? "Đã lưu cấu hình Miner giữ chỗ; cấu hình sẽ được đưa vào repo khi tạo."
           : warnings.length ? "Đã lưu cấu hình Miner; repo còn chờ đồng bộ."
-          : "Đã lưu và đồng bộ cấu hình Miner vào repo. Trên máy/VPS, pull mã và khởi động lại miner để áp dụng.",
+          : "Đã lưu và đồng bộ cấu hình Miner vào repo. Workflow đang chạy sẽ tự chuyển lượt để áp dụng cấu hình mới.",
       };
     }
     try { if (!(await deps.ping(slug)).ok) warnings.push("Đã lưu cấu hình nhưng chưa xác minh được trạng thái workflow. Kiểm tra trang chi tiết."); }

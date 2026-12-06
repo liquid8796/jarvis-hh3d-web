@@ -6,9 +6,9 @@ export type MinerRepositoryTransport = (
   expected: readonly number[], body?: Record<string, unknown>,
 ) => Promise<unknown>;
 type Reply = Record<string, any>;
-const DESCRIPTION = "Standalone QRL miner source with configuration-only CI checks.";
+const DESCRIPTION = "QRL miner with scheduled GitHub Actions runtime and automatic updates.";
 
-/** Publish source and bounded software checks; never dispatch or run a miner. */
+/** Publish miner source and the operational workflow, preserving unrelated files. */
 export async function deployMinerRepository(input: {
   station: { owner: string; repo: string; workerId: string; workflowFile: string; minerConfig?: unknown };
   branch: string; source: { read: (name: string) => Buffer }; request: MinerRepositoryTransport;
@@ -53,13 +53,20 @@ export async function deployMinerRepository(input: {
     catch { throw new Error("Invalid QRL project manifest."); }
     if (marker.managedBy !== "jarvis-qrl-miner" || marker.purpose !== "miner" || marker.workerId !== station.workerId) throw new Error("QRL manifest identity mismatch; no files changed.");
   }
-  const changed = [...files].filter(([name, data]) => remote.get(name) !== gitBlobSha(data));
-  if (input.dryRun) return { state: "kế hoạch", detail: "Mã QRL/CI: " + changed.length + " tệp đổi; giữ mọi tệp khác." };
-  if (changed.length === 0) {
-    await updateDescription();
-    return { state: descriptionChanged ? "đã cập nhật" : "đã đúng bản", detail: "Mã QRL/CI đã khớp; không điều khiển tiến trình đào." };
+  const retired: string[] = [];
+  const legacy = ".github/workflows/qrl-source-checks.yml";
+  if (workflow !== legacy && remote.has(legacy)) {
+    const blob = await request("GET", base + "/git/blobs/" + remote.get(legacy), [200]) as Reply;
+    if (blob.encoding === "base64" && typeof blob.content === "string"
+      && Buffer.from(blob.content, "base64").toString("utf8").replace(/\r\n/g, "\n").startsWith("# jarvis-qrl-source-checks-v1\n")) retired.push(legacy);
   }
-  const entries = [];
+  const changed = [...files].filter(([name, data]) => remote.get(name) !== gitBlobSha(data));
+  if (input.dryRun) return { state: "kế hoạch", detail: "Mã QRL/workflow: " + changed.length + " tệp đổi; gỡ " + retired.length + " workflow CI cũ; giữ mọi tệp khác." };
+  if (changed.length === 0 && retired.length === 0) {
+    await updateDescription();
+    return { state: descriptionChanged ? "đã cập nhật" : "đã đúng bản", detail: "Mã QRL và workflow vận hành đã khớp." };
+  }
+  const entries: Array<{ path: string; mode: string; type: string; sha: string | null }> = retired.map(path => ({ path, mode: "100644", type: "blob", sha: null }));
   for (const [name, data] of changed) {
     const blob = await request("POST", base + "/git/blobs", [201], { content: data.toString("base64"), encoding: "base64" }) as Reply;
     if (blob.sha !== gitBlobSha(data)) throw new Error("QRL blob verification failed.");
@@ -68,12 +75,29 @@ export async function deployMinerRepository(input: {
   const nextTree = await request("POST", base + "/git/trees", [201], { base_tree: treeSha, tree: entries }) as Reply;
   if (typeof nextTree.sha !== "string") throw new Error("Cannot create QRL source tree.");
   const next = await request("POST", base + "/git/commits", [201], {
-    message: "feat(miner): update standalone QRL source", tree: nextTree.sha, parents: [head],
+    message: "feat(miner): update scheduled QRL runtime", tree: nextTree.sha, parents: [head],
   }) as Reply;
   if (typeof next.sha !== "string") throw new Error("Cannot create QRL source commit.");
   await request("PATCH", base + "/git/refs/heads/" + branch, [200], { sha: next.sha, force: false });
   const verified = await request("GET", refPath, [200]) as Reply;
   if (verified.object?.sha !== next.sha) throw new Error("QRL source update not verified; check before retrying.");
   await updateDescription();
-  return { state: "đã đẩy", detail: changed.length + " tệp mã QRL/CI đã cập nhật và xác minh." };
+  return { state: "đã đẩy", detail: changed.length + " tệp mã QRL/workflow đã cập nhật và xác minh; gỡ " + retired.length + " workflow CI cũ." };
+}
+/** Start only an idle, enabled workflow. An active/queued run or manual pause is preserved. */
+export async function startMinerWorkflowIfIdle(input: {
+  station: { owner: string; repo: string; workflowFile: string };
+  branch: string; request: MinerRepositoryTransport;
+}): Promise<string> {
+  const { station, branch, request } = input;
+  const workflow = "/repos/" + encodeURIComponent(station.owner) + "/" + encodeURIComponent(station.repo)
+    + "/actions/workflows/" + encodeURIComponent(station.workflowFile);
+  const state = await request("GET", workflow, [200]) as Reply;
+  if (state.state !== "active") return "Workflow đang tắt; giữ nguyên trạng thái.";
+  const runs = await request("GET", workflow + "/runs?per_page=20", [200]) as Reply;
+  if (!Array.isArray(runs.workflow_runs)) throw new Error("Cannot verify miner workflow runs.");
+  const active = new Set(["queued", "in_progress", "waiting", "pending", "requested"]);
+  if (runs.workflow_runs.some((run: Reply) => active.has(run.status))) return "Đã có lượt chạy/chờ; không tạo trùng.";
+  await request("POST", workflow + "/dispatches", [204], { ref: branch });
+  return "Đã gửi lượt vận hành Miner.";
 }

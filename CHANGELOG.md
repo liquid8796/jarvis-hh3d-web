@@ -9,6 +9,12 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.292 — Bounded batched companion research (16/12/2026)
+
+- Handle model responses containing more than two web calls without aborting companion creation. Execute at most six validated read-only calls across the run; return explicit not-executed results for excess calls and request the final source decision.
+- Preserve every replayed tool-call ID, original Reflection reasoning and native Ollama result order. Validate the entire batch before any execution and retain disabled-tool, four-round, deadline, credential and source boundaries.
+- Reproduce the live silver-meridian failure and cover three-call batches, excess batches, cumulative limits, matched skipped results and invalid calls beyond the execution budget.
+
 ## 1.3.291 — Restore scheduled companion creation on OCI (16/12/2026)
 
 - Recognize the centralized OCI backend (empty SITE_ID) before requiring the legacy active-station control document. The five-minute timer previously returned success while skipping every companion run when that document was unavailable.

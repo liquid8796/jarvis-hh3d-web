@@ -66,6 +66,14 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.292",
+    date: "2026-12-16",
+    lines: [
+      "Sửa lỗi tạo repo phụ bị dừng khi AI yêu cầu tra cứu nhiều tài liệu cùng lúc.",
+      "Các lượt tra cứu vượt giới hạn được bỏ qua có giải thích để AI tiếp tục hoàn thiện repo.",
+    ],
+  },
+  {
     version: "1.3.291",
     date: "2026-12-16",
     lines: [
@@ -469,14 +477,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
     lines: [
       "Câu Cá ưu tiên điểm Giữa hồ trước khi ném, để tiếp cận nhóm cá hiếm của vùng này.",
       "Chờ game xác nhận điểm câu rồi mới thả phao; giữ điểm đang chọn trong đợt Cá Săn.",
-    ],
-  },
-  {
-    version: "1.3.242",
-    date: "2026-11-07",
-    lines: [
-      "Nhật ký Câu Cá viết ngắn gọn, dễ đọc: ném câu, bắt được cá hoặc cá thoát.",
-      "Bỏ các dòng thông số kỹ thuật khỏi nhật ký. Thông báo chờ và thử lại rõ ràng hơn.",
     ],
   },
 ];

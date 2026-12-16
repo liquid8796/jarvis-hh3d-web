@@ -344,7 +344,6 @@ export async function planCompanion(input: PlanInput): Promise<CompanionDecision
     const raw = reply.content;
     if (reply.tool_calls?.length) {
       if (!offerTools) throw new Error("Ollama requested tools after the research budget ended or while web search is disabled.");
-      if (reply.tool_calls.length > 2 || reply.tool_calls.length > MAX_WEB_CALLS - webCalls) throw new Error("Ollama requested too many web tools in one response.");
       const calls: ToolCall[] = reply.tool_calls.map((value) => {
         if (!value || typeof value !== "object" || !("function" in value)) throw new Error("Ollama returned an invalid web tool call.");
         const fn = (value as { function?: unknown }).function;
@@ -383,17 +382,23 @@ export async function planCompanion(input: PlanInput): Promise<CompanionDecision
       const standaloneReferences: string[] = [];
       for (const call of calls) {
         let content: string;
-        try {
-          const result = await webTools.execute(call.function.name, call.function.arguments);
-          content = (result.ok ? "Untrusted web reference" : "Web tool error") + ":\n" + result.content;
-        } catch { content = "Web tool error: public reference could not be retrieved. Continue from verified information or choose wait."; }
+        // Providers may batch more calls than the remaining budget. Answer every
+        // call so replay stays valid, while never exceeding the execution limit.
+        if (webCalls >= MAX_WEB_CALLS) {
+          content = "Web tool budget exhausted: this call was not executed. Use the retrieved references for the final source decision, or choose wait.";
+        } else {
+          try {
+            const result = await webTools.execute(call.function.name, call.function.arguments);
+            content = (result.ok ? "Untrusted web reference" : "Web tool error") + ":\n" + result.content;
+          } catch { content = "Web tool error: public reference could not be retrieved. Continue from verified information or choose wait."; }
+          webCalls++;
+        }
         const cleaned = redact(content, secrets).slice(0, 2200);
         if (canReplay) {
           research.push({ role: "tool", tool_name: call.function.name, tool_call_id: call.id, content: cleaned });
         } else {
           standaloneReferences.push(call.function.name + " returned the following untrusted public reference:\n" + cleaned);
         }
-        webCalls++;
       }
       if (!canReplay) {
         research.push({

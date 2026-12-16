@@ -123,20 +123,29 @@ try {
   });
 
   await check("unknown tool names reject the whole batch before any tool executes", async () => {
-    respond = () => toolReply([search(), native("Shell", { command: "fixture-only" })]);
+    respond = () => toolReply([...Array.from({length:6},()=>search()), native("Shell", { command: "fixture-only" })]);
     await assert.rejects(planCompanion(input()), /unsupported web tool/);
     assert.equal(requests.length, 1);
     assert.equal(executed.length, 0);
   });
 
-  await check("malformed, oversized and overfull native calls never reach the executor", async () => {
-    for (const calls of [[native("WebSearch", "string arguments")], [native("WebFetch", ["https://public.example.org"])], [search("x".repeat(1600))], [search(), search(), search()]]) {
+  await check("malformed and oversized native calls never reach the executor", async () => {
+    for (const calls of [[native("WebSearch", "string arguments")], [native("WebFetch", ["https://public.example.org"])], [search("x".repeat(1600))]]) {
       requests = []; executed = [];
       respond = () => toolReply(calls);
       await assert.rejects(planCompanion(input()), /invalid arguments|too large|too many/);
       assert.equal(requests.length, 1);
       assert.equal(executed.length, 0);
     }
+  });
+
+  await check("native batched research stays within six executions and answers every call", async () => {
+    respond = () => requests.length === 1 ? toolReply(Array.from({length:8},(_,i)=>search("Reference "+i))) : reply(decision());
+    assert.equal((await planCompanion(input())).action,"create");
+    assert.equal(executed.length,6);
+    assert.equal(requests[1].tools,undefined);
+    assert.equal(requests[1].messages.filter(message=>message.role==="tool"&&message.content.includes("not executed")).length,2);
+    for(const request of requests) assertCompleteNativeHistory(request);
   });
 
   await check("known credentials and token-shaped credentials in search queries are blocked", async () => {
@@ -183,11 +192,14 @@ try {
     assert.equal(requests.length, 4);
   });
 
-  await check("an oversized final batch is rejected before consuming the last remaining call", async () => {
-    respond = () => toolReply(requests.length === 3 ? [search()] : [search(), fetchPage()]);
-    await assert.rejects(planCompanion(input()), /too many web tools/);
-    assert.equal(executed.length, 5);
-    assert.equal(requests.length, 4);
+  await check("an oversized final batch uses its remaining call and returns a matched skipped result", async () => {
+    respond = () => requests.length <= 4 ? toolReply(requests.length === 3 ? [search()] : [search(), fetchPage()]) : reply(decision());
+    assert.equal((await planCompanion(input())).action,"create");
+    assert.equal(executed.length, 6);
+    assert.equal(requests.length, 5);
+    assert.equal(requests[4].tools,undefined);
+    assert(requests[4].messages.some(message=>message.role==="tool"&&message.content.includes("not executed")));
+    for(const request of requests) assertCompleteNativeHistory(request);
   });
 
   await check("injection-like web text remains untrusted tool data and cannot change system authority", async () => {

@@ -268,4 +268,46 @@ let tested=0;
    tested++;
  } finally {globalThis.fetch=original;}
 }
+for (const batches of [[3], [8], [4, 4]]) {
+ const c=config();c.webSearchEnabled=true;
+ const sent:Array<Record<string,any>>=[];
+ const executed:string[]=[];
+ const original=globalThis.fetch;
+ globalThis.fetch=async (_url,init)=>{
+   const request=JSON.parse(String(init?.body));
+   sent.push(request);
+   const count=batches[sent.length-1];
+   return count ? body(null,Array.from({length:count},(_,index)=>({
+     id:"batch_"+sent.length+"_"+index,type:"function",
+     function:{name:"WebSearch",arguments:JSON.stringify({query:"official reference "+sent.length+" "+index})}
+   }))) : body(JSON.stringify({action:"wait",repo:"batch-research",description:"",
+     reason:"The available public references are enough for this review.",commitMessage:"",
+     files:[],nextCheckMinutes:60}));
+ };
+ try {
+   const decision=await planCompanion({config:c,station:{owner:"example-owner",repo:"protected"},
+     existingRepos:[],mode:"create",context:"Review public references within the research budget.",
+     deadlineAt:Date.now()+15000,webTools:{execute:async (_name,args)=>{
+       executed.push(String((args as {query:string}).query));
+       return {ok:true,content:"Official documentation reference"};
+     }}});
+   assert.equal(decision.action,"wait");
+   assert.equal(executed.length,Math.min(6,batches.reduce((a,b)=>a+b,0)));
+   assert.equal(sent.length,batches.length+1);
+   for(const request of sent.slice(1)) {
+     for(const message of request.messages.filter((m:any)=>m.role==="assistant")) {
+       assert.equal(message.reasoning_content,"not for output");
+       for(const call of message.tool_calls) {
+         assert.equal(request.messages.filter((m:any)=>m.role==="tool"&&m.tool_call_id===call.id).length,1,
+           "Every requested tool receives one matched result, including calls skipped by the budget.");
+       }
+     }
+   }
+   if(batches.reduce((a,b)=>a+b,0)>6) {
+     assert(sent.at(-1)!.messages.some((m:any)=>m.role==="tool"&&m.content.includes("not executed")));
+     assert.equal(sent.at(-1)!.tools,undefined,"Exhausted research must return to the source decision.");
+   }
+   tested++;
+ } finally {globalThis.fetch=original;}
+}
 console.log("PASS: "+tested+" Reflection adapter integration cases (mock network).");

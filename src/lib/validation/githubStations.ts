@@ -404,21 +404,21 @@ export function reviewKeepaliveDuty(siteId: string, activeSiteId: string | null)
 }
 
 /**
- * Duty của hai software repo CỐ Ý NGƯỢC chiều fail-open ở trên.
+ * Named stations require a matching control document to avoid using stale quotas.
+ * The centralized OCI backend has no SITE_ID and reads the authoritative database;
+ * its cron must keep running when the legacy station control document is unavailable.
+ * Runner leases and per-repository quotas still guard concurrent requests.
  *
  * Kho chính chỉ cần một commit mỗi 20 ngày để khỏi chết lịch; thừa một commit khi control doc
  * chớp là cái giá nhỏ. Repo phụ thì mang cấu hình admin theo NGÀY, kể cả `dailyPushes = 0`.
  * Một trạm cũ giữ snapshot `5` mà fail-open khi không đọc được active site sẽ đẩy mười commit
- * trái với lệnh tạm dừng ở trạm mới. Vì vậy chỉ đúng cặp SITE_ID hiện tại == active mới được
- * chạy tự động. Nút admin không dùng phép gác này: người bấm đang chủ động chọn database hiện tại.
+ * trái với lệnh tạm dừng ở trạm mới. Trạm có SITE_ID chỉ chạy tự động khi khớp activeSiteId.
+ * Backend OCI không có SITE_ID dùng database hiện tại, không phụ thuộc bảng điều phối trạm cũ.
  */
 export function reviewCompanionNurtureDuty(siteId: string, activeSiteId: string | null): KeepaliveDuty {
   const me = siteId.trim();
   const active = (activeSiteId ?? "").trim();
 
-  if (active.length === 0) {
-    return { feed: false, why: "Chưa xác định được trạm hoạt động — không đẩy repo phụ để khỏi dùng cấu hình cũ." };
-  }
   /**
    * SITE_ID RỖNG = BACKEND TRÊN VM, và đó là một danh tính KHẲNG ĐỊNH được, không phải「không rõ」.
    *
@@ -442,6 +442,9 @@ export function reviewCompanionNurtureDuty(siteId: string, activeSiteId: string 
    */
   if (me.length === 0) {
     return { feed: true, why: "Backend trên VM — nơi duy nhất chạy cron, không phải một trạm trong vòng xoay." };
+  }
+  if (active.length === 0) {
+    return { feed: false, why: "Chưa xác định được trạm hoạt động — không đẩy repo phụ để khỏi dùng cấu hình cũ." };
   }
   if (me === active) {
     return { feed: true, why: `Trạm đang hoạt động (${me}).` };

@@ -9,6 +9,12 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.291 — Restore scheduled companion creation on OCI (16/12/2026)
+
+- Recognize the centralized OCI backend (empty SITE_ID) before requiring the legacy active-station control document. The five-minute timer previously returned success while skipping every companion run when that document was unavailable.
+- Preserve fail-closed behavior for named stations, runner leases, daily quotas and deferred-primary behavior. Existing registrations resume from their persisted schedules.
+- Cover missing, empty and whitespace control identities on OCI and retain rejection of unknown or inactive named stations.
+
 ## 1.3.290 — Selected GitHub primary deletion (07/12/2026)
 
 - Replace account-group deletion with a single selected-station plan and registry mutation. A deferred Miner is removed locally without opening PATs or sending GitHub requests, even when the owner has a live Worker.

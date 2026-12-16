@@ -436,10 +436,20 @@ async function run() {
       reviewCompanionNurtureDuty("", "auto-hh3d-2").feed,
       "Backend trên VM (không SITE_ID) phải được nuôi kho phụ — nó là nơi duy nhất chạy cron.",
     );
-    assert(
-      !reviewCompanionNurtureDuty("", null).feed,
-      "Nhưng không đọc được bảng điều phối thì vẫn dừng, kể cả ở backend.",
-    );
+    for (const siteId of ["", "   "]) {
+      for (const activeSiteId of [null, "", "   ", "auto-hh3d-2"]) {
+        assert(
+          reviewCompanionNurtureDuty(siteId, activeSiteId).feed,
+          "Backend OCI phải nuôi kho phụ cả khi bảng điều phối cũ không còn khả dụng.",
+        );
+      }
+    }
+    for (const activeSiteId of [null, "", "   "]) {
+      assert(
+        !reviewCompanionNurtureDuty("auto-hh3d-2", activeSiteId).feed,
+        "Trạm có SITE_ID vẫn phải dừng khi chưa xác định được trạm đang hoạt động.",
+      );
+    }
     assert(
       !reviewCompanionNurtureDuty("auto-hh3d-1", "auto-hh3d-2").feed,
       "Trạm nghỉ không được đẩy repo phụ bằng snapshot quota cũ.",

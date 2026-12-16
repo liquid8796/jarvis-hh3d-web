@@ -66,6 +66,14 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.291",
+    date: "2026-12-16",
+    lines: [
+      "Sửa lỗi kho GitHub mới chờ mãi mà không tự tạo repo phụ, kể cả khi đang hoãn kho chính.",
+      "Các kho đã đăng ký tiếp tục được tạo và chăm sóc repo phụ theo số lượng và giới hạn đã đặt.",
+    ],
+  },
+  {
     version: "1.3.290",
     date: "2026-12-07",
     lines: [
@@ -469,15 +477,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
     lines: [
       "Nhật ký Câu Cá viết ngắn gọn, dễ đọc: ném câu, bắt được cá hoặc cá thoát.",
       "Bỏ các dòng thông số kỹ thuật khỏi nhật ký. Thông báo chờ và thử lại rõ ràng hơn.",
-    ],
-  },
-  {
-    version: "1.3.241",
-    date: "2026-11-07",
-    lines: [
-      "Quest chưa đủ lượt ngày tiếp tục theo hồi chiêu riêng, không còn bị ép chờ 1 giờ sau mỗi vòng.",
-      "Bí Cảnh hết lượt được kiểm lại mỗi giờ; gặp boss mới sẽ trở về hồi chiêu của Bí Cảnh.",
-      "Hỷ Sự Đường giữ nhịp kiểm tra riêng, không bị thời gian chờ của hub kéo dài.",
     ],
   },
 ];

@@ -9,6 +9,12 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.293 — Khoang Mach December UI and mining rules (22/12/2026)
+
+- Update both VIP and ordinary Khoang Mach flows from the December 22 video, recorded DOM, probe verdicts and request/response state transitions. Recognize the selected tier and usable mine grid while the shop remains open after buying Linh Quang Phu.
+- Re-identify the current mine and the player's roster row after UI rerenders, ownership changes and purchases. Preserve configured mine, bonus gates and daily purchase limits.
+- Follow the December 13 tier eligibility intervals (1/2/4 minutes) for bounded revisits; the live claim button and daily counters remain authoritative. The supplied recording covers VIP; ordinary behavior is verified with offline fixtures.
+
 ## 1.3.292 — Bounded batched companion research (16/12/2026)
 
 - Handle model responses containing more than two web calls without aborting companion creation. Execute at most six validated read-only calls across the run; return explicit not-executed results for excess calls and request the final source decision.

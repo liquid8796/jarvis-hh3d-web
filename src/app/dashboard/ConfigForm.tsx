@@ -440,8 +440,8 @@ function LuyenDanFieldset({
 /**
  * Khoáng Mạch — cùng khuôn hai-bản-một-fieldset với Luyện Đan Đường ngay trên: tab VIP khắc
  * `khoangMach`, tab Thường khắc `khoangMachThuong`, tiền tố tên field khớp thẳng key trong
- * configSchema. Bốn tuỳ chọn dựng từ bản ghi khoang-mach-20260814-133812; riêng cụm đoạt mỏ
- * nói rõ giá tiền ngay tại chỗ — người bật phải biết mỗi cú đoạt kèm một Linh Quang Phù.
+ * configSchema. Mô tả theo bản ghi khoang-mach-20261222-222227; mua phù là tuỳ chọn riêng
+ * sau khi đoạt mỏ, có giá và hạn mức ngay tại chỗ.
  */
 function KhoangMachFieldset({
   prefix,
@@ -527,8 +527,8 @@ function KhoangMachFieldset({
             <option value="3">Hạ — Khoáng Đồng (Tân Thủ)</option>
           </select>
           <p className="mt-1 text-xs text-[var(--color-mist)]">
-            Vào mỏ, đợi từng chu kỳ 30 phút rồi nhận Tu Vi + Tinh Thạch — đào tới khi đầy giới
-            hạn ngày.
+            Tầng Thượng/Trung/Hạ có thể nhận thưởng sau 1/2/4 phút. Tiếp tục khai thác và
+            nhận Tu Vi + Tinh Thạch đến giới hạn ngày.
           </p>
         </div>
 
@@ -589,7 +589,7 @@ function KhoangMachFieldset({
             Đoạt mỏ (làm chủ)
           </label>
           <p className="mt-1 text-xs text-[var(--color-mist)]">
-            Chỉ đoạt khi khai thác đã đạt tối đa và bonus mỏ đủ ngưỡng dưới đây — site cho 3
+            Chỉ đoạt khi đã có thể nhận thưởng và bonus mỏ đủ ngưỡng dưới đây — site cho 3
             lượt tấn công mỗi ngày.
           </p>
 
@@ -616,8 +616,8 @@ function KhoangMachFieldset({
                 Mua Linh Quang Phù
               </label>
               <p className="mt-1 text-xs text-[var(--color-mist)]">
-                +20% tu vi trong 1 giờ, chỉ mua sau khi đoạt mỏ thành công và ngay trước lúc
-                nhận thưởng.
+                Giá 100 Tinh Thạch, tăng 50 điểm % tu vi trong 1 giờ. Chỉ mua sau khi đoạt mỏ
+                thành công; phù có hiệu lực khi chủ mỏ có bonus trên 20%.
               </p>
 
               <div className={`mt-3 ${buyPhu ? "" : "opacity-40"}`}>

@@ -66,6 +66,14 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.293",
+    date: "2026-12-22",
+    lines: [
+      "Cập nhật Khoáng Mạch theo giao diện mới cho cả tài khoản VIP và thường.",
+      "Sửa lỗi kẹt sau khi mua Linh Quang Phù và hẹn nhận thưởng theo từng tầng mỏ.",
+    ],
+  },
+  {
     version: "1.3.292",
     date: "2026-12-16",
     lines: [
@@ -471,14 +479,7 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
       "Chỉ báo bán thành công khi trò chơi xác nhận; không tính cá còn lại vào tiền đã thu.",
     ],
   },
-  {
-    version: "1.3.243",
-    date: "2026-11-07",
-    lines: [
-      "Câu Cá ưu tiên điểm Giữa hồ trước khi ném, để tiếp cận nhóm cá hiếm của vùng này.",
-      "Chờ game xác nhận điểm câu rồi mới thả phao; giữ điểm đang chọn trong đợt Cá Săn.",
-    ],
-  },
+
 ];
 
 

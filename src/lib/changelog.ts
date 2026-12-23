@@ -66,6 +66,14 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.294",
+    date: "2026-12-23",
+    lines: [
+      "Khoáng Mạch tự nhận dạng captcha chọn hai ký tự giống nhau cho cả VIP và thường; ảnh chưa rõ sẽ chờ bạn xác minh.",
+      "Sửa lỗi chờ vào mỏ quá hạn và nhận nhầm danh sách người chơi của mỏ trước.",
+    ],
+  },
+  {
     version: "1.3.293",
     date: "2026-12-22",
     lines: [
@@ -468,15 +476,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
       "Khi bán, số cá được nhóm theo ngư lực; Linh Thạch chỉ dùng cho tổng tiền thực nhận.",
       "Câu trúng vật phẩm thì ghi đúng tên vật phẩm, không ghép với cá trong giỏ.",
       "Giữ nguyên ngưỡng bán. Khi chưa xác định được ngư lực, nhật ký báo rõ thay vì đoán số.",
-    ],
-  },
-  {
-    version: "1.3.244",
-    date: "2026-11-07",
-    lines: [
-      "Nhật ký Câu Cá ghi tên cá, biến thể và giá bán bằng Linh Thạch khi có dữ liệu.",
-      "Mỗi lần bán ghi số cá theo từng mức giá và tổng Linh Thạch thực nhận, kể cả tự bán.",
-      "Chỉ báo bán thành công khi trò chơi xác nhận; không tính cá còn lại vào tiền đã thu.",
     ],
   },
 

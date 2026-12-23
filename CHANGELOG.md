@@ -9,6 +9,12 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.294 — Khoang Mach verification and entry handoff (23/12/2026)
+
+- Recognize the new matching-character verification dialog from the December 23 recording. Compare the rendered glyphs locally, select a confident pair through native input, wait for the confirm button, and let HH3D resume the original entry. Unsupported or ambiguous images keep the bounded manual fallback; the entry request is never replayed.
+- Replace the fixed 20-second leave-button wait with target mine admission and visible verification states for VIP and ordinary accounts. Pending verification defers the quest without a daily completion mark.
+- Reject stale or hidden rosters before claiming rewards or taking ownership, including the interval where the current mine card updates before its player list. Cover the recorded image, resized images, delayed button activation, changed images, native clicks and both entry flows offline.
+
 ## 1.3.293 — Khoang Mach December UI and mining rules (22/12/2026)
 
 - Update both VIP and ordinary Khoang Mach flows from the December 22 video, recorded DOM, probe verdicts and request/response state transitions. Recognize the selected tier and usable mine grid while the shop remains open after buying Linh Quang Phu.

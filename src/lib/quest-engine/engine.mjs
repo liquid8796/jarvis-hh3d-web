@@ -29,6 +29,7 @@ import {
   readinessProbe,
   selectorPresence,
 } from "./boardScripts.mjs";
+import { tryVerifyMineEntry } from "./khoangMachVerification.mjs";
 
 /** Lồng một repeat trong một repeat là hợp lệ; sâu hơn là lỗi cấu hình. */
 const MAX_REPEAT_DEPTH = 2;
@@ -148,6 +149,7 @@ const VERBS = {
   click: "click",
   clickByText: "click-by-text",
   waitForCondition: "wait",
+  verifyMineEntry: "verify mine entry",
   waitForSelector: "wait-for",
   readText: "read",
   readCooldownSeconds: "cooldown read",
@@ -901,6 +903,14 @@ export function createQuestEngine(deps) {
       case "answerQuiz":
         return await answerQuiz(session, quest, step, state, scope);
 
+      case "verifyMineEntry":
+        if (quest.id === "khoang-mach" || quest.id === "khoang-mach-thuong") {
+          const verification = await tryVerifyMineEntry(session.page, () => shouldStop() || questScheduleState?.(quest.id)?.allowed === false);
+          throwIfStopped(quest);
+          if (verification === "submitted") log.info(scope, "Đã gửi xác minh Khoáng Mạch; đang chờ HH3D tiếp tục vào mỏ.");
+        }
+        // Continue through the normal bounded wait. A submitted answer is not admission.
+        // falls through
       case "waitForCondition": {
         if (!step.condition) return "waitForCondition không có điều kiện.";
 

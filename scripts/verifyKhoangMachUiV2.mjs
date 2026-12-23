@@ -205,4 +205,133 @@ for (const [index, twin] of qs.entries()) {
   await ui.close();
 }
 console.log("PASS: December tier timers, self and owner guards, VIP takeover with open shop, ordinary claim and receipt.");
+
+// 23/12, DOM 03–08. The site can ask for verification and resume the original
+// join later. Simulate only the dialog lifecycle, never live verification data.
+for (const [twin, mode] of [
+  [qs[0], "verified"], [qs[1], "verified"], [qs[1], "pending"],
+  [qs[0], "dismissed"], [qs[1], "rejected"], [qs[0], "wrong-mine"],
+  [qs[0], "reappeared"], [qs[1], "invisible-roster"],
+  [qs[0], "stale"], [qs[1], "stale"], [qs[0], "stale-id"], [qs[1], "stale-name"],
+  [qs[1], "roster-catches-up"],
+]) {
+  const ui = await browser.newPage();
+  await ui.route("**/*", route => route.abort());
+  await ui.setContent(`<div id="kmn"><div id="mine-list">
+    <div class="mine class-khoang-bac is-current" data-mine-id="33">
+      <div class="mine-name">Bất Diệt Sơn</div><button class="leave-mine">Rời Khỏi</button>
+    </div>
+    <div class="mine class-khoang-bac" data-mine-id="60">
+      <div class="mine-name">Thông Thiên Kiếm Phái</div>
+      <button type="button" class="enter-mine" data-mine-id="60">Vào Ngay</button>
+    </div>
+  </div></div>
+  <div id="user-modal" style="display:none"><b id="kmn-um-name">Khoáng mạch</b>
+    <div id="kmn-um-sub"></div><div id="user-list" class="kmn-users"></div>
+  </div>`);
+  await ui.evaluate(mode => {
+    const el = s => document.querySelector(s);
+    const events = window.actions = [];
+    const grid = el("#mine-list");
+    const join = () => {
+      events.push("joined");
+      grid.innerHTML = '<div class="mine class-khoang-bac is-current" data-mine-id="60"><div class="mine-name">Thông Thiên Kiếm Phái</div><button class="leave-mine">Rời Khỏi</button></div>';
+      setTimeout(() => {
+        const stale = ["stale", "stale-id", "stale-name", "roster-catches-up"].includes(mode);
+        el("#kmn-um-name").textContent = stale && mode !== "stale-id" ? "Bất Diệt Sơn" : "Thông Thiên Kiếm Phái";
+        el("#kmn-um-sub").innerHTML = '<span class="kmn-um-here">Đang ở</span>';
+        const id = stale && mode !== "stale-name" ? "33" : "60";
+        el("#user-list").innerHTML = '<div class="user-row is-owner"><button class="doat-mo-btn" data-mine-id="' + id + '">Đoạt Mỏ</button></div>' +
+          '<div class="user-row is-me">Khai thác: 6 phút<button class="claim-reward" data-mine-id="' + id + '">Nhận Thưởng</button></div>';
+        el("#user-modal").style.display = "block";
+        if (mode === "roster-catches-up") setTimeout(() => {
+          el("#kmn-um-name").textContent = "Thông Thiên Kiếm Phái";
+          document.querySelectorAll("#user-list [data-mine-id]").forEach(b => b.dataset.mineId = "60");
+        }, 180);
+      }, 50);
+    };
+    document.addEventListener("click", e => {
+      if (!e.isTrusted) return events.push("untrusted");
+      if (e.target.matches(".enter-mine")) {
+        events.push("enter");
+        document.body.insertAdjacentHTML("beforeend", `<div id="hh3d-confirm-layer" role="alertdialog">
+          <div class="hh3d-confirm__backdrop"></div><div class="hh3d-confirm__panel" style="opacity:0">
+          <h2 class="hh3d-confirm__title">Vào mỏ Thông Thiên Kiếm Phái?</h2>
+          <p>Nếu còn thưởng ở mỏ khác, sẽ tự động nhận trước khi di chuyển.</p>
+          <div class="hh3d-confirm__actions"><button class="hh3d-confirm__btn--cancel">Không</button>
+          <button type="button" class="hh3d-confirm__btn hh3d-confirm__btn--confirm" aria-disabled="true" style="opacity:0">Vào Mỏ</button></div>
+          </div></div>`);
+        setTimeout(() => {
+          el(".hh3d-confirm__panel").style.opacity = "1";
+          el(".hh3d-confirm__btn--confirm").style.opacity = "1";
+          el(".hh3d-confirm__btn--confirm").setAttribute("aria-disabled", "false");
+          events.push("ready");
+        }, 95);
+      } else if (e.target.matches(".hh3d-confirm__btn--confirm")) {
+        events.push("confirmed");
+        el("#hh3d-confirm-layer").remove();
+        el(".enter-mine").disabled = true;
+        if (mode === "rejected") return;
+        setTimeout(() => {
+          document.body.insertAdjacentHTML("beforeend", '<div id="kmxm" class="kmn-layer" role="dialog" aria-modal="true" aria-labelledby="kmxm-t"><h3 id="kmxm-t">Vui lòng xác minh</h3></div>');
+          events.push("verification");
+          if (mode === "pending") return;
+          setTimeout(() => {
+            el("#kmxm").style.display = "none";
+            events.push("hidden");
+            if (["verified", "stale", "stale-id", "stale-name", "roster-catches-up"].includes(mode)) setTimeout(join, 120);
+            if (mode === "reappeared") setTimeout(() => { el("#kmxm").style.display = "block"; }, 120);
+            if (mode === "invisible-roster") {
+              el("#kmn-um-name").textContent = "Thông Thiên Kiếm Phái";
+              el("#kmn-um-sub").innerHTML = '<span class="kmn-um-here">Đang ở</span>';
+              el("#user-list").innerHTML = '<div class="user-row is-me">Khai thác: 6 phút</div>';
+              el("#user-modal").style.cssText = "display:block;opacity:0";
+            }
+            if (mode === "wrong-mine") {
+              grid.innerHTML = '<div class="mine is-current" data-mine-id="88"><div class="mine-name">Thiên</div><button class="leave-mine">Rời Khỏi</button></div>';
+            }
+          }, 125);
+        }, 35);
+      } else events.push("unexpected click");
+    });
+  }, mode);
+  const q = structuredClone(twin);
+  q.enabled = true;
+  const start = q.steps.findIndex(s => s.script === pick);
+  const end = q.steps.findIndex(s => s.selector === "body.jvz-km-self-seen");
+  q.steps = q.steps.slice(start, end + 1);
+  for (const step of q.steps) step.timeoutMs = step.action === "waitMilliseconds" ? 20 : 750;
+  const session = createSession(ui, { baseUrl: "http://127.0.0.1", log: quiet, minActionDelayMs: 0, maxActionDelayMs: 1 });
+  const outcome = await createQuestEngine({ log: quiet }).run(session, p, q);
+  const actions = await ui.evaluate(() => window.actions);
+  const expected = ["enter", "ready", "confirmed"];
+  if (mode !== "rejected") expected.push("verification");
+  if (mode !== "pending" && mode !== "rejected") expected.push("hidden");
+  if (["verified", "stale", "stale-id", "stale-name", "roster-catches-up"].includes(mode)) expected.push("joined");
+  assert.deepEqual(actions, expected, twin.id + " " + mode);
+  if (mode === "verified" || mode === "roster-catches-up") {
+    assert.equal(outcome.outcome, "completed", JSON.stringify(outcome));
+    assert.equal(await ui.locator("#user-list .is-me").isVisible(), true);
+    assert.equal(await ui.locator(".jvz-km-claim").getAttribute("data-mine-id"), "60");
+    // The title can remain while a later roster update swaps just the actionable IDs.
+    await ui.locator("#user-list [data-mine-id]").evaluateAll(rows => rows.forEach(b => b.dataset.mineId = "33"));
+    const guarded = q.steps.find(s => s.until?.selector === "body.jvz-km-self-seen").steps[0];
+    for (const step of [guarded, all.find(s => s.script?.includes("const doat ="))]) {
+      await session.evaluate(step.script.replaceAll("{{minBonus}}", "0"));
+    }
+    assert.equal(await ui.locator(".jvz-km-claim,.jvz-km-doat").count(), 0);
+  } else if (mode.startsWith("stale")) {
+    assert.equal(outcome.outcome, "onCooldown", JSON.stringify(outcome));
+    assert.equal(outcome.cooldownSeconds, 60);
+    assert.equal(await ui.locator(".jvz-km-claim,.jvz-km-doat").count(), 0);
+  } else if (mode === "pending" || mode === "reappeared") {
+    assert.equal(outcome.outcome, "onCooldown");
+    assert.equal(outcome.cooldownSeconds, 300);
+    assert.match(outcome.message, /xác minh/);
+  } else assert.equal(outcome.outcome, "failed", mode);
+  assert.notEqual(outcome.dailyCapReached, true);
+  assert.equal(outcome.dailyMarks, undefined);
+  await ui.close();
+}
+console.log("PASS: delayed Vào Mỏ, verification and automatic join, deferral, rejection and stale/hidden rosters for both tiers.");
 }finally{await browser.close();}

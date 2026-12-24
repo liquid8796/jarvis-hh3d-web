@@ -648,6 +648,7 @@ export async function observePillBagCapacity(session, questId, report) {
  *   chứng minh là hết lượt trong ngày ở một vòng TRƯỚC, cộng số giây còn lại tới mốc sang
  *   ngày. Vắng mặt = vòng đầu của một lần Khai Đàn (sổ trắng, kiểm lại tất) hoặc server đời
  *   cũ chưa biết gửi. Xem dailyQuota.mjs cho phạm vi.
+ * @param {(imageDataUrl: string) => Promise<{status:string,points:Array<{x:number,y:number}>}>} [deps.solveKhoangMachCaptcha]
  */
 export async function runCycle(deps) {
   const {
@@ -677,6 +678,7 @@ export async function runCycle(deps) {
     // trên cùng worker) có thể làm Cloudflare nghi hơn. Bật cho từng máy bằng
     // WORKER_SOLVE_TURNSTILE=1 — hợp nhất với máy IP dân dụng, nơi nó có cửa ăn thua.
     solveTurnstile = process.env.WORKER_SOLVE_TURNSTILE === "1",
+    solveKhoangMachCaptcha = null,
   } = deps;
 
   if (!config?.gameCookie?.trim()) {
@@ -1118,6 +1120,7 @@ export async function runCycle(deps) {
 
       const engine = createQuestEngine({
         log, shouldStop, canFish, quiz, clickTurnstile: clearChallenge,
+        solveKhoangMachCaptcha,
         questScheduleState: () => activeQuestSchedule?.(),
       });
 

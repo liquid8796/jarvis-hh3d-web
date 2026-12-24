@@ -9,6 +9,11 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.295 — Provider AI for Khoang Mach verification (23/12/2026)
+
+- Send the Khoang Mach image to the configured Ollama or Reflection provider on the server and validate its two-cell answer before native browser input. Provider keys stay server-side, challenge images and raw provider replies are not stored.
+- Keep the bounded manual verification path when the provider is unavailable or uncertain. The existing VIP and ordinary entry, stale-roster and changed-image safeguards remain in place.
+
 ## 1.3.294 — Khoang Mach verification and entry handoff (23/12/2026)
 
 - Recognize the new matching-character verification dialog from the December 23 recording. Compare the rendered glyphs locally, select a confident pair through native input, wait for the confirm button, and let HH3D resume the original entry. Unsupported or ambiguous images keep the bounded manual fallback; the entry request is never replayed.

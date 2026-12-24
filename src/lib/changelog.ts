@@ -66,6 +66,14 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.295",
+    date: "2026-12-23",
+    lines: [
+      "Khoáng Mạch dùng AI provider đã cấu hình để đọc ảnh xác minh trên web.",
+      "Key chỉ ở backend và ảnh không được lưu; khi AI chưa chắc chắn, hệ thống giữ bước xác minh thủ công.",
+    ],
+  },
+  {
     version: "1.3.294",
     date: "2026-12-23",
     lines: [
@@ -466,16 +474,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
       "Chờ trò chơi cập nhật giỏ trước khi bán tiếp, tránh gửi lặp; không tự thả cá khi hết hạn mức mua.",
       "Thêm chọn Bờ nông, Bãi sen, Giữa hồ, Dưới cầu đá hoặc ngẫu nhiên mỗi lần ném.",
       "Mặc định vẫn là Giữa hồ; giữ điểm hiện tại trong đợt Cá Săn và không ném qua cửa sổ đang mở.",
-    ],
-  },
-  {
-    version: "1.3.245",
-    date: "2026-11-07",
-    lines: [
-      "Nhật ký Câu Cá hiển thị tên cá và ngư lực; tự đọc giỏ để lấy số của đúng con cá vừa bắt.",
-      "Khi bán, số cá được nhóm theo ngư lực; Linh Thạch chỉ dùng cho tổng tiền thực nhận.",
-      "Câu trúng vật phẩm thì ghi đúng tên vật phẩm, không ghép với cá trong giỏ.",
-      "Giữ nguyên ngưỡng bán. Khi chưa xác định được ngư lực, nhật ký báo rõ thay vì đoán số.",
     ],
   },
 

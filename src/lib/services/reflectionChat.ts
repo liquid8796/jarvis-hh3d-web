@@ -97,6 +97,18 @@ export function createReflectionChatClient(options: {
           } : {})
         };
       }
+      if (m.images?.length) {
+        return {
+          role: m.role,
+          content: [
+            { type: "text", text: m.content },
+            ...m.images.map((image) => ({
+              type: "image_url",
+              image_url: { url: image.startsWith("data:image/") ? image : `data:image/webp;base64,${image}` },
+            })),
+          ],
+        };
+      }
       return {role: m.role, content: m.content};
     });
     for (const key of eligible) {

@@ -6,9 +6,6 @@ import { tryVerifyMineEntry } from "../src/lib/quest-engine/khoangMachVerificati
 import { createQuestEngine } from "../src/lib/quest-engine/engine.mjs";
 import { createSession } from "../src/lib/quest-engine/session.mjs";
 
-const source = readFileSync(new URL("../src/lib/quest-engine/khoangMachCaptchaMatch.js", import.meta.url), "utf8");
-const pcSource = new URL("../../jarvis-hh3d-pc/src/JarvisHH3D.Infrastructure/Quests/KhoangMachCaptchaMatch.js", import.meta.url);
-if (existsSync(pcSource)) assert.equal(readFileSync(pcSource, "utf8"), source, "PC and web image matching must agree");
 const executablePath = [process.env.JARVIS_SMOKE_BROWSER_PATH, chromium.executablePath(), "C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"].find(p => p && existsSync(p));
 assert.ok(executablePath, "Local Chromium missing");
 const browser = await chromium.launch({ executablePath, headless: true });
@@ -69,19 +66,22 @@ try {
     const expected = [...letters].flatMap((c, i) => c === duplicate ? [points[i]] : []);
     // The second case intentionally has TWO duplicate pairs: it must abstain.
     await fixture(data, expected);
-    const result = await page.evaluate(source + "()");
-    if (variant === 1) assert.equal(result.status, "uncertain", "Multiple plausible pairs must not be submitted");
-    else if (result.status === "match") {
+    const provider = async () => variant === 1
+      ? { status: "uncertain", points: [] }
+      : { status: "match", points: expected };
+    const result = await tryVerifyMineEntry(page, provider);
+    if (variant === 1) assert.equal(result, "uncertain", "Provider uncertainty must not submit");
+    else {
       matches++;
-      assert.equal(await tryVerifyMineEntry(page), "submitted");
+      assert.equal(result, "submitted");
       assert.equal(await page.locator("#kmxm").isVisible(), false, `Wrong pair for ${letters}`);
       assert.equal(await page.evaluate(() => window.submissions), 1);
     }
   }
-  assert.ok(matches >= 2, "Expected at least two unambiguous synthetic cases to match");
+  assert.ok(matches >= 2, "Expected at least two provider matches");
   const blank = await page.evaluate(() => { const c = document.createElement("canvas"); c.width = 720; c.height = 690; return c.toDataURL(); });
   await fixture(blank);
-  assert.equal(await tryVerifyMineEntry(page), "uncertain");
+  assert.equal(await tryVerifyMineEntry(page, async () => ({ status: "uncertain", points: [] })), "uncertain");
   assert.deepEqual(await page.evaluate(() => [window.clicks.length, window.submissions]), [0, 0]);
 
   const recordingIndex = process.argv.indexOf("--recording");
@@ -99,7 +99,7 @@ try {
         const ctx = c.getContext("2d"); ctx.drawImage(img, 0, 0, c.width, c.height); return c.toDataURL();
       }, { data, width });
       await fixture(resized, points);
-      assert.equal(await tryVerifyMineEntry(page), "submitted", `Recorded image ${width}`);
+      assert.equal(await tryVerifyMineEntry(page, async () => ({ status: "match", points })), "submitted", `Recorded image ${width}`);
       assert.equal(await page.locator("#kmxm").isVisible(), false, "Native clicks must match recorded manual points");
     }
     const profile = JSON.parse(readFileSync(new URL("../src/lib/quest-engine/profile.json", import.meta.url), "utf8"));
@@ -110,17 +110,17 @@ try {
       const step = quest.steps.find(s => s.action === "verifyMineEntry");
       assert.ok(step, "Both profiles must invoke native verification");
       const session = createSession(page, { baseUrl: "http://127.0.0.1", log, minActionDelayMs: 0, maxActionDelayMs: 1 });
-      const result = await createQuestEngine({ log }).run(session, profile, { ...quest, steps: [{ ...step, timeoutMs: 3000 }] });
+      const result = await createQuestEngine({ log, solveKhoangMachCaptcha: async () => ({ status: "match", points }) }).run(session, profile, { ...quest, steps: [{ ...step, timeoutMs: 3000 }] });
       assert.equal(result.outcome, "completed");
       assert.equal(await page.locator("#kmxm").isVisible(), false);
       assert.equal(await page.evaluate(() => window.submissions), 1, "One native submit through each actual profile");
     }
     await fixture(data, points, "changed");
-    assert.equal(await tryVerifyMineEntry(page), "changed");
+    assert.equal(await tryVerifyMineEntry(page, async () => ({ status: "match", points })), "changed");
     assert.deepEqual(await page.evaluate(() => [window.clicks.length, window.submissions]), [1, 0]);
     await fixture(data, points);
     await page.locator(".kmxm-mks").evaluate(e => e.innerHTML = '<span class="kmxm-mk"></span>');
-    assert.equal(await tryVerifyMineEntry(page), "unavailable", "Do not disturb a manual selection");
+    assert.equal(await tryVerifyMineEntry(page, async () => ({ status: "match", points })), "unavailable", "Do not disturb a manual selection");
     console.log("PASS: recorded image at native/resized dimensions, trusted input, image refresh and manual-selection guards");
   }
   console.log(`PASS: ${matches} synthetic pairs, ambiguous pairs and blank-image fallback (all requests blocked)`);

@@ -184,7 +184,7 @@ export function createWorkerCall({
     });
   };
 
-  const call = async (op, payload = {}, { allowFollow = true, allowFallback = true } = {}) => {
+  const call = async (op, payload = {}, { allowFollow = true, allowFallback = true, requestTimeoutMs: callTimeoutMs } = {}) => {
     // Probe chạy nền: preferred đang blackhole không được phép chặn một heartbeat qua fallback
     // đang khỏe. Nếu probe thắng, compare-and-swap chỉ đổi base cho op KẾ TIẾP.
     recoverPreferredIfDue();
@@ -198,7 +198,7 @@ export function createWorkerCall({
         headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
         body: JSON.stringify({ op, ...payload }),
         // Nhỏ hơn xa cửa reap 3 phút. Một socket nhận TCP rồi im không được giữ heartbeat mãi.
-        signal: AbortSignal.timeout(requestTimeout),
+        signal: AbortSignal.timeout(Math.max(1_000, Number(callTimeoutMs) || requestTimeout)),
       });
     } catch (err) {
       // Không replay: một POST mất phản hồi có thể đã được app nhận. Vòng ngoài vốn sẽ gọi lại

@@ -42,6 +42,7 @@ import { getQuestScheduleRules, questScheduleRevision, requestLegacyQuestSchedul
 import { isDrainingWorkerId } from "@/lib/validation/workerAutoscale";
 import { findById } from "@/lib/services/users";
 import { decryptSecret, isEncrypted } from "@/lib/crypto/secretBox";
+import { solveKhoangMachCaptcha, MAX_IMAGE_DATA_URL_LENGTH } from "@/lib/services/khoangMachCaptcha";
 
 /**
  * Giao thức khôi lỗi — MỘT endpoint, phân nhánh theo `op`.
@@ -143,6 +144,11 @@ const bodySchema = z.discriminatedUnion("op", [
     op: z.literal("pillBagCaps"),
     jobId: z.string().uuid(),
     caps: pillBagCapsSchema,
+  }),
+  z.object({
+    op: z.literal("captchaSolve"),
+    jobId: z.string().uuid(),
+    imageDataUrl: z.string().max(MAX_IMAGE_DATA_URL_LENGTH).regex(/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/),
   }),
   z.object({
     op: z.literal("event"),
@@ -397,6 +403,21 @@ export async function POST(request: Request) {
 
       await recordDetectedPillBagCapsForJob(body.jobId, body.caps);
       return NextResponse.json({ ok: true });
+    }
+
+    case "captchaSolve": {
+      if (!(await jobBelongsTo(body.jobId, scope))) {
+        return NextResponse.json({ error: "forbidden" }, { status: 403 });
+      }
+
+      // Provider keys remain in the server settings envelope. The worker receives only the
+      // bounded image and the validated pair, never a key or raw provider response.
+      const settings = await getAppSettings();
+      const result = await solveKhoangMachCaptcha(body.imageDataUrl, settings);
+      return NextResponse.json({
+        status: result.status,
+        points: result.points,
+      });
     }
 
     case "event": {

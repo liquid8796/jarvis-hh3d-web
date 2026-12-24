@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { MAX_IMAGE_DATA_URL_LENGTH, SYSTEM_PROMPT, resultFromReply } from "../src/lib/services/khoangMachCaptcha";
+import { MAX_IMAGE_DATA_URL_LENGTH, SYSTEM_PROMPT, resultFromReply, solveKhoangMachCaptcha } from "../src/lib/services/khoangMachCaptcha";
 
 assert.match(SYSTEM_PROMPT, /zero-based row-major cell indexes/i);
 assert.ok(MAX_IMAGE_DATA_URL_LENGTH <= 2_000_000);
@@ -11,4 +11,9 @@ assert.equal(resultFromReply('{"pair":[4,8]}').status, "uncertain");
 assert.equal(resultFromReply('{"pair":[0,0]}').status, "uncertain");
 assert.equal(resultFromReply('{"status":"uncertain"}').status, "uncertain");
 assert.equal(resultFromReply("```json\n{\"pair\":[3,7]}\n```\n").status, "match");
+const reflectionResult = await solveKhoangMachCaptcha(
+  "data:image/webp;base64,AAAA",
+  { githubNurture: { provider: "reflection" } } as never,
+);
+assert.equal(reflectionResult.status, "unavailable", "Reflection must not receive unsupported image input");
 console.log("PASS: provider captcha prompt, strict pair validation and normalized cell points");

@@ -67,6 +67,10 @@ export async function solveKhoangMachCaptcha(
   if (!match || Buffer.byteLength(match[2], "base64") > MAX_IMAGE_BYTES) return unavailable();
   const config = settings.githubNurture;
   const reflection = config.provider === "reflection";
+  // Reflection's configured Beam endpoint is text-only for this task. Do not send an
+  // image_url request that will be rejected by the provider. The quest engine keeps its
+  // bounded manual verification path when Reflection is selected.
+  if (reflection) return unavailable();
   try {
     const client = reflection
       ? createReflectionChatClient({ config, deadlineAt: now() + 45_000, outputTokens: 128, maxResponseBytes: 8_000, requestTimeoutMs: 35_000 })

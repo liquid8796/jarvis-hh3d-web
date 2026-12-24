@@ -9,6 +9,11 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.296 — Reflection fallback for Khoang Mach verification (24/12/2026)
+
+- Detect the text-only Reflection provider before sending a challenge image. Reflection now goes directly to the existing manual verification path instead of receiving an unsupported image request.
+- Keep image solving enabled for configured Ollama vision models and preserve the same bounded validation and fallback behavior.
+
 ## 1.3.295 — Provider AI for Khoang Mach verification (23/12/2026)
 
 - Send the Khoang Mach image to the configured Ollama or Reflection provider on the server and validate its two-cell answer before native browser input. Provider keys stay server-side, challenge images and raw provider replies are not stored.

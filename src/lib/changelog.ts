@@ -66,6 +66,14 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.296",
+    date: "2026-12-24",
+    lines: [
+      "Reflection được nhận diện là provider text-only và chuyển sang xác minh thủ công, không gửi ảnh sai định dạng.",
+      "Ollama vision vẫn nhận ảnh captcha khi model đã cấu hình hỗ trợ ảnh.",
+    ],
+  },
+  {
     version: "1.3.295",
     date: "2026-12-23",
     lines: [
@@ -464,16 +472,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
       "Lần đầu vào phòng sẽ xử lý giỏ trước khi ném câu. Sau đó bán theo số lượt đã chọn, khi lượt câu đã kết thúc.",
       "Giỏ gần đầy hoặc đầy được dọn sớm theo ngưỡng; chu kỳ mới tính lại từ lần kiểm tra đó.",
       "Tắt tự bán tức thời của game để giữ đúng lịch và ngưỡng bán đã chọn; không tự thả cá.",
-    ],
-  },
-  {
-    version: "1.3.246",
-    date: "2026-11-07",
-    lines: [
-      "Sửa bán cá khi giỏ đầy hoặc tải chậm; xác nhận đủ bước với cá hiếm nằm trong ngưỡng bán.",
-      "Chờ trò chơi cập nhật giỏ trước khi bán tiếp, tránh gửi lặp; không tự thả cá khi hết hạn mức mua.",
-      "Thêm chọn Bờ nông, Bãi sen, Giữa hồ, Dưới cầu đá hoặc ngẫu nhiên mỗi lần ném.",
-      "Mặc định vẫn là Giữa hồ; giữ điểm hiện tại trong đợt Cá Săn và không ném qua cửa sổ đang mở.",
     ],
   },
 

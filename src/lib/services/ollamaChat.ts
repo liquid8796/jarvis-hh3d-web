@@ -79,7 +79,7 @@ export function createOllamaChatClient(options: {
   const failed = new Set<Key>();
   let preferred: Key | undefined;
 
-  async function request(messages: OllamaMessage[], requestOptions: { tools?: readonly unknown[]; temperature?: number; format?: "json"; think?: boolean; reasoningEffort?: "min" | "low" | "medium" | "high" | "max" } = {}): Promise<OllamaReply> {
+  async function request(messages: OllamaMessage[], requestOptions: { tools?: readonly unknown[]; temperature?: number; format?: "json"; think?: boolean; reasoningEffort?: "min" | "low" | "medium" | "high" | "max" | "xhigh" } = {}): Promise<OllamaReply> {
     const eligible = config.apiKeys.filter((key) => !key.disabled && !failed.has(key) && keySecrets.has(key) && (!key.cooldownUntil || Date.parse(key.cooldownUntil) <= now()))
       .sort((a, b) => (a === preferred ? -1 : b === preferred ? 1 : (Date.parse(a.lastUsedAt ?? "") || 0) - (Date.parse(b.lastUsedAt ?? "") || 0)));
     if (!eligible.length) throw new Error("No eligible Ollama API key; add a key or wait for its cooldown.");

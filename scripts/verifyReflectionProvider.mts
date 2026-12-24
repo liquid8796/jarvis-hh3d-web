@@ -46,6 +46,15 @@ let tested=0;
  assert(!String(new Headers(captured.init.headers).get("Authorization")).includes("ollama-key"));
  tested++;
 }
+{
+ const c=config(); let captured:any;
+ const client=createReflectionChatClient({config:c,deadlineAt:Date.now()+10000,
+   fetch:async (_url,init)=>{captured=JSON.parse(String(init?.body));return body('{"pair":[1,7]}');}});
+ const result=await client.request([{role:"user",content:"ASCII captcha masks"}],{format:"json",reasoningEffort:"xhigh"});
+ assert.equal(result.content,'{"pair":[1,7]}');
+ assert.equal(captured.reasoning_effort,"xhigh");
+ tested++;
+}
 
 {
  const c=config(); let captured:any;

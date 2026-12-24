@@ -72,7 +72,7 @@ export function createReflectionChatClient(options: {
 
   async function request(messages: OllamaMessage[], opts: {
     tools?: readonly unknown[]; temperature?: number; format?: "json"; think?: boolean;
-    reasoningEffort?: "min" | "low" | "medium" | "high" | "max";
+    reasoningEffort?: "min" | "low" | "medium" | "high" | "max" | "xhigh";
   } = {}): Promise<OllamaReply> {
     const eligible = keys.filter(k => !k.disabled && !attempted.has(k) && secretsByKey.has(k) &&
       (!k.cooldownUntil || Date.parse(k.cooldownUntil) <= now()))

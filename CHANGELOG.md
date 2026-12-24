@@ -9,6 +9,11 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.301 — Extra Reflection reasoning for captcha (24/12/2026)
+
+- Set the Reflection captcha request to `xhigh` reasoning effort with a larger response budget, as configured for this provider.
+- Keep the two-answer consensus gate and manual fallback when the provider rejects the value or returns conflicting pairs.
+
 ## 1.3.300 — Reflection captcha consensus (24/12/2026)
 
 - Ask Reflection to check the ASCII masks twice with independent wording and click only when both answers identify the same pair. Conflicting answers return to manual verification.

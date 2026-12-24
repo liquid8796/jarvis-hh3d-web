@@ -83,7 +83,7 @@ export async function solveKhoangMachCaptcha(
   if (reflection && (!ascii || ascii.length > 12_000 || !/^cell [0135678]\n[.#?\n ]+$/m.test(ascii))) return unavailable();
   try {
     const client = reflection
-      ? createReflectionChatClient({ config, deadlineAt: now() + 120_000, outputTokens: 8_192, maxResponseBytes: 8_000, requestTimeoutMs: 50_000 })
+      ? createReflectionChatClient({ config, deadlineAt: now() + 120_000, outputTokens: 16_384, maxResponseBytes: 8_000, requestTimeoutMs: 50_000 })
       : createOllamaChatClient({ config, deadlineAt: now() + 45_000, outputTokens: 128, maxResponseBytes: 8_000, requestTimeoutMs: 35_000 });
     const prompts = reflection
       ? [
@@ -99,7 +99,7 @@ export async function solveKhoangMachCaptcha(
           ? { role: "user", content: prompt }
           : { role: "user", content: prompt, images: [match[2]] },
       ];
-      const reply = await client.request(messages, { format: "json", temperature: 0, reasoningEffort: reflection ? "low" : undefined });
+      const reply = await client.request(messages, { format: "json", temperature: 0, reasoningEffort: reflection ? "xhigh" : undefined });
       answers.push(resultFromReply(reply.content));
       if (!reflection) return answers[0];
     }

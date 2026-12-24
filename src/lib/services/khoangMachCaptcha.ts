@@ -91,7 +91,7 @@ export async function solveKhoangMachCaptcha(
         ? { role: "user", content: reflectionCaptchaContent(ascii as string) }
         : { role: "user", content: "Inspect this challenge image and return the required JSON object.", images: [match[2]] },
     ];
-    const reply = await client.request(messages, { format: "json", temperature: 0 });
+    const reply = await client.request(messages, { format: "json", temperature: 0, reasoningEffort: reflection ? "low" : undefined });
     return resultFromReply(reply.content);
   } catch {
     return unavailable();

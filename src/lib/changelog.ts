@@ -66,6 +66,14 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.298",
+    date: "2026-12-24",
+    lines: [
+      "Giảm mức suy luận của Reflection cho captcha để nhận được câu trả lời ngắn thay vì hết ngân sách ở phần suy luận ẩn.",
+      "Giữ nguyên bản ASCII và kiểm tra cặp ký tự trước khi click.",
+    ],
+  },
+  {
     version: "1.3.297",
     date: "2026-12-24",
     lines: [
@@ -461,15 +469,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
     date: "2026-11-07",
     lines: [
       "Gỡ ba dòng ghi chú dưới các tùy chọn bán và thả cá để phần cấu hình gọn hơn.",
-    ],
-  },
-  {
-    version: "1.3.248",
-    date: "2026-11-07",
-    lines: [
-      "Nhận đúng hạn mức bán cá, kể cả khi phần còn lại không đủ cho một con; không báo nhầm lỗi chờ bán.",
-      "Thêm ngưỡng ngư lực và số lượt ném giữa các lần thả cá. Mặc định tắt; ưu tiên bán trước khi cá phù hợp cả hai.",
-      "Chờ xác nhận thả cá, giữ cá ngoài ngưỡng và đọc lại giỏ khi kết nối hoặc hạn mức thay đổi.",
     ],
   },
 

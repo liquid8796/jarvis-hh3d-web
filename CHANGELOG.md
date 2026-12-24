@@ -9,6 +9,11 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.298 — Short Reflection response for captcha verification (24/12/2026)
+
+- Use a low reasoning budget for the short Reflection captcha decision so Beam returns the required JSON instead of consuming the whole output budget on hidden reasoning.
+- Keep the ASCII glyph masks and strict pair validation unchanged.
+
 ## 1.3.297 — ASCII input for Reflection captcha verification (24/12/2026)
 
 - Convert each captcha glyph into a normalized ASCII mask in the browser and send those masks as text when Reflection is selected. Reflection no longer receives an image request, while Ollama continues to receive the original image.

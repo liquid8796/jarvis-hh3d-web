@@ -72,6 +72,7 @@ export function createReflectionChatClient(options: {
 
   async function request(messages: OllamaMessage[], opts: {
     tools?: readonly unknown[]; temperature?: number; format?: "json"; think?: boolean;
+    reasoningEffort?: "min" | "low" | "medium" | "high" | "max";
   } = {}): Promise<OllamaReply> {
     const eligible = keys.filter(k => !k.disabled && !attempted.has(k) && secretsByKey.has(k) &&
       (!k.cooldownUntil || Date.parse(k.cooldownUntil) <= now()))
@@ -123,7 +124,7 @@ export function createReflectionChatClient(options: {
           headers: {"Content-Type": "application/json", Authorization: "Bearer " + secretsByKey.get(key)},
           body: JSON.stringify({
             model, messages: conversation, stream: false, max_completion_tokens: outputTokens,
-            reasoning_effort: "max",
+            reasoning_effort: opts.reasoningEffort ?? "max",
             ...(opts.temperature === undefined ? {} : {temperature: opts.temperature}),
             ...(opts.tools ? {tools: opts.tools, tool_choice: "auto"} : {}),
             ...(opts.format === "json" ? {response_format: {type: "json_object"}} : {})

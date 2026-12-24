@@ -9,6 +9,11 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.300 — Reflection captcha consensus (24/12/2026)
+
+- Ask Reflection to check the ASCII masks twice with independent wording and click only when both answers identify the same pair. Conflicting answers return to manual verification.
+- Allow the bounded provider call enough time for both short decisions.
+
 ## 1.3.299 — Reflection captcha response budget (24/12/2026)
 
 - Give the text-only Reflection captcha call enough output budget to finish its short decision. The configured VM key returned a valid pair from the recorded ASCII masks with this setting.

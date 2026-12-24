@@ -83,16 +83,31 @@ export async function solveKhoangMachCaptcha(
   if (reflection && (!ascii || ascii.length > 12_000 || !/^cell [0135678]\n[.#?\n ]+$/m.test(ascii))) return unavailable();
   try {
     const client = reflection
-      ? createReflectionChatClient({ config, deadlineAt: now() + 60_000, outputTokens: 8_192, maxResponseBytes: 8_000, requestTimeoutMs: 50_000 })
+      ? createReflectionChatClient({ config, deadlineAt: now() + 120_000, outputTokens: 8_192, maxResponseBytes: 8_000, requestTimeoutMs: 50_000 })
       : createOllamaChatClient({ config, deadlineAt: now() + 45_000, outputTokens: 128, maxResponseBytes: 8_000, requestTimeoutMs: 35_000 });
-    const messages: OllamaMessage[] = [
-      { role: "system", content: reflection ? REFLECTION_SYSTEM_PROMPT : SYSTEM_PROMPT },
-      reflection
-        ? { role: "user", content: reflectionCaptchaContent(ascii as string) }
-        : { role: "user", content: "Inspect this challenge image and return the required JSON object.", images: [match[2]] },
-    ];
-    const reply = await client.request(messages, { format: "json", temperature: 0, reasoningEffort: reflection ? "low" : undefined });
-    return resultFromReply(reply.content);
+    const prompts = reflection
+      ? [
+          reflectionCaptchaContent(ascii as string),
+          `Re-check the normalized ASCII masks independently. Compare silhouette shape under rotation and return only the required JSON object.\n\n${ascii}`,
+        ]
+      : ["Inspect this challenge image and return the required JSON object."];
+    const answers: CaptchaResult[] = [];
+    for (const prompt of prompts) {
+      const messages: OllamaMessage[] = [
+        { role: "system", content: reflection ? REFLECTION_SYSTEM_PROMPT : SYSTEM_PROMPT },
+        reflection
+          ? { role: "user", content: prompt }
+          : { role: "user", content: prompt, images: [match[2]] },
+      ];
+      const reply = await client.request(messages, { format: "json", temperature: 0, reasoningEffort: reflection ? "low" : undefined });
+      answers.push(resultFromReply(reply.content));
+      if (!reflection) return answers[0];
+    }
+    const [first, second] = answers;
+    if (first.status === "match" && second.status === "match" &&
+        first.points[0].x === second.points[0].x && first.points[0].y === second.points[0].y &&
+        first.points[1].x === second.points[1].x && first.points[1].y === second.points[1].y) return first;
+    return { status: "uncertain", points: [] };
   } catch {
     return unavailable();
   }

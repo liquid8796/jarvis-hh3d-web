@@ -310,7 +310,7 @@ async function handle(job, claimPolicy, claimUncertaintyMs) {
         jobId: job.id,
         imageDataUrl,
         ...(ascii ? { ascii } : {}),
-      }, { allowFallback: false, requestTimeoutMs: 60_000 }),
+      }, { allowFallback: false, requestTimeoutMs: 120_000 }),
     });
     // TRẢ LẠI cái ngày server đã phát ở `claim`, không tự lấy ngày trên máy này. Một vòng bắt
     // đầu 23h50 và kết thúc 00h30 đã quan sát trạng thái của NGÀY HÔM QUA; khai theo đồng hồ

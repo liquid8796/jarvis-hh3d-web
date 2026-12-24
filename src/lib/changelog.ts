@@ -66,6 +66,14 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.300",
+    date: "2026-12-24",
+    lines: [
+      "Reflection được hỏi hai lượt với bản ASCII và chỉ click khi cả hai lượt cùng chọn một cặp.",
+      "Kết quả lệch nhau sẽ chuyển sang xác minh thủ công.",
+    ],
+  },
+  {
     version: "1.3.299",
     date: "2026-12-24",
     lines: [
@@ -462,14 +470,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
       "Admin có thể đặt thời hạn riêng cho từng tag theo giờ Việt Nam; không chọn thời hạn thì tag giữ vô hạn.",
       "Tag hết hạn không còn mở quyền tương ứng. Có thể sửa hạn hoặc chuyển lại vô hạn trong hộp Sửa đạo hữu.",
       "Hộp Sửa đạo hữu luôn nằm giữa màn hình, kể cả khi bảng dài; nội dung dài cuộn ngay trong hộp.",
-    ],
-  },
-  {
-    version: "1.3.250",
-    date: "2026-11-07",
-    lines: [
-      "Câu Cá nay mở cho admin và user được gắn tag VIP; các user khác không thể bật nhiệm vụ này.",
-      "Dòng chú thích Câu Cá đổi thành: Chỉ dành cho các user VIP.",
     ],
   },
 

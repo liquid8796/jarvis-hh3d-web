@@ -9,6 +9,11 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.299 — Reflection captcha response budget (24/12/2026)
+
+- Give the text-only Reflection captcha call enough output budget to finish its short decision. The configured VM key returned a valid pair from the recorded ASCII masks with this setting.
+- Keep the provider call bounded and parse only the validated pair before native input.
+
 ## 1.3.298 — Short Reflection response for captcha verification (24/12/2026)
 
 - Use a low reasoning budget for the short Reflection captcha decision so Beam returns the required JSON instead of consuming the whole output budget on hidden reasoning.

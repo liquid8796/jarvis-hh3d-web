@@ -66,6 +66,14 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.299",
+    date: "2026-12-24",
+    lines: [
+      "Reflection được cấp đủ ngân sách để trả lời captcha bằng bản ASCII đã chuyển đổi.",
+      "Đã kiểm tra bằng key đang cấu hình trên VM và nhận được một cặp ô hợp lệ.",
+    ],
+  },
+  {
     version: "1.3.298",
     date: "2026-12-24",
     lines: [
@@ -462,13 +470,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
     lines: [
       "Câu Cá nay mở cho admin và user được gắn tag VIP; các user khác không thể bật nhiệm vụ này.",
       "Dòng chú thích Câu Cá đổi thành: Chỉ dành cho các user VIP.",
-    ],
-  },
-  {
-    version: "1.3.249",
-    date: "2026-11-07",
-    lines: [
-      "Gỡ ba dòng ghi chú dưới các tùy chọn bán và thả cá để phần cấu hình gọn hơn.",
     ],
   },
 

@@ -83,7 +83,7 @@ export async function solveKhoangMachCaptcha(
   if (reflection && (!ascii || ascii.length > 12_000 || !/^cell [0135678]\n[.#?\n ]+$/m.test(ascii))) return unavailable();
   try {
     const client = reflection
-      ? createReflectionChatClient({ config, deadlineAt: now() + 45_000, outputTokens: 128, maxResponseBytes: 8_000, requestTimeoutMs: 35_000 })
+      ? createReflectionChatClient({ config, deadlineAt: now() + 60_000, outputTokens: 8_192, maxResponseBytes: 8_000, requestTimeoutMs: 50_000 })
       : createOllamaChatClient({ config, deadlineAt: now() + 45_000, outputTokens: 128, maxResponseBytes: 8_000, requestTimeoutMs: 35_000 });
     const messages: OllamaMessage[] = [
       { role: "system", content: reflection ? REFLECTION_SYSTEM_PROMPT : SYSTEM_PROMPT },

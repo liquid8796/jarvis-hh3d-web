@@ -66,6 +66,14 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.297",
+    date: "2026-12-24",
+    lines: [
+      "Reflection nhận bản ASCII của từng ký tự captcha thay cho ảnh, nên dùng được với provider text-only.",
+      "Ollama vẫn nhận ảnh gốc và cả hai provider đều qua kiểm tra kết quả trước khi click.",
+    ],
+  },
+  {
     version: "1.3.296",
     date: "2026-12-24",
     lines: [
@@ -462,16 +470,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
       "Nhận đúng hạn mức bán cá, kể cả khi phần còn lại không đủ cho một con; không báo nhầm lỗi chờ bán.",
       "Thêm ngưỡng ngư lực và số lượt ném giữa các lần thả cá. Mặc định tắt; ưu tiên bán trước khi cá phù hợp cả hai.",
       "Chờ xác nhận thả cá, giữ cá ngoài ngưỡng và đọc lại giỏ khi kết nối hoặc hạn mức thay đổi.",
-    ],
-  },
-  {
-    version: "1.3.247",
-    date: "2026-11-07",
-    lines: [
-      "Thêm số lượt ném giữa các lần kiểm tra và bán cá; mặc định là 5, có thể nhập từ 1 đến 10.000.",
-      "Lần đầu vào phòng sẽ xử lý giỏ trước khi ném câu. Sau đó bán theo số lượt đã chọn, khi lượt câu đã kết thúc.",
-      "Giỏ gần đầy hoặc đầy được dọn sớm theo ngưỡng; chu kỳ mới tính lại từ lần kiểm tra đó.",
-      "Tắt tự bán tức thời của game để giữ đúng lịch và ngưỡng bán đã chọn; không tự thả cá.",
     ],
   },
 

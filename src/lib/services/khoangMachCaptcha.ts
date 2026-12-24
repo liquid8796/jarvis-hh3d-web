@@ -16,6 +16,14 @@ const SYSTEM_PROMPT = [
   "Return exactly one JSON object. For a confident answer use {\"pair\":[cellA,cellB]}. If you cannot decide confidently use {\"status\":\"uncertain\"}.",
   "Never return more than two cells and never include explanation or markdown.",
 ].join(" ");
+const REFLECTION_SYSTEM_PROMPT = [
+  "You are a text-only visual verifier for one Khoang Mach challenge.",
+  "The image has already been reduced to eight normalized ASCII glyph masks.",
+  "Compare the masks as shapes. Colors are intentionally omitted, so rotation and shape matter.",
+  "Use zero-based row-major cell indexes. Valid cells are 0,1,2,3,5,6,7,8.",
+  "Return exactly one JSON object. For a confident answer use {\"pair\":[cellA,cellB]}. If the ASCII masks are incomplete or ambiguous use {\"status\":\"uncertain\"}.",
+  "Never include explanation or markdown.",
+].join(" ");
 
 type CaptchaResult = {
   status: "match" | "uncertain" | "unavailable";
@@ -57,27 +65,31 @@ function resultFromReply(content: string): CaptchaResult {
   return { status: "match", points: [toPoint(a), toPoint(b)] };
 }
 
+function reflectionCaptchaContent(ascii: string): string {
+  return `Compare these ASCII glyph masks and return the required JSON object.\n\n${ascii}`;
+}
+
 export async function solveKhoangMachCaptcha(
   imageDataUrl: string,
   settings: Pick<AppSettings, "githubNurture">,
   now = Date.now,
+  ascii?: string,
 ): Promise<CaptchaResult> {
   if (typeof imageDataUrl !== "string" || imageDataUrl.length > MAX_IMAGE_DATA_URL_LENGTH) return unavailable();
   const match = IMAGE_RE.exec(imageDataUrl);
   if (!match || Buffer.byteLength(match[2], "base64") > MAX_IMAGE_BYTES) return unavailable();
   const config = settings.githubNurture;
   const reflection = config.provider === "reflection";
-  // Reflection's configured Beam endpoint is text-only for this task. Do not send an
-  // image_url request that will be rejected by the provider. The quest engine keeps its
-  // bounded manual verification path when Reflection is selected.
-  if (reflection) return unavailable();
+  if (reflection && (!ascii || ascii.length > 12_000 || !/^cell [0135678]\n[.#?\n ]+$/m.test(ascii))) return unavailable();
   try {
     const client = reflection
       ? createReflectionChatClient({ config, deadlineAt: now() + 45_000, outputTokens: 128, maxResponseBytes: 8_000, requestTimeoutMs: 35_000 })
       : createOllamaChatClient({ config, deadlineAt: now() + 45_000, outputTokens: 128, maxResponseBytes: 8_000, requestTimeoutMs: 35_000 });
     const messages: OllamaMessage[] = [
-      { role: "system", content: SYSTEM_PROMPT },
-      { role: "user", content: "Inspect this challenge image and return the required JSON object.", images: [match[2]] },
+      { role: "system", content: reflection ? REFLECTION_SYSTEM_PROMPT : SYSTEM_PROMPT },
+      reflection
+        ? { role: "user", content: reflectionCaptchaContent(ascii as string) }
+        : { role: "user", content: "Inspect this challenge image and return the required JSON object.", images: [match[2]] },
     ];
     const reply = await client.request(messages, { format: "json", temperature: 0 });
     return resultFromReply(reply.content);
@@ -86,4 +98,4 @@ export async function solveKhoangMachCaptcha(
   }
 }
 
-export { MAX_IMAGE_DATA_URL_LENGTH, SYSTEM_PROMPT, resultFromReply };
+export { MAX_IMAGE_DATA_URL_LENGTH, SYSTEM_PROMPT, REFLECTION_SYSTEM_PROMPT, reflectionCaptchaContent, resultFromReply };

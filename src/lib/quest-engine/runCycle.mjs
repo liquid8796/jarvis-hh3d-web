@@ -648,7 +648,7 @@ export async function observePillBagCapacity(session, questId, report) {
  *   chứng minh là hết lượt trong ngày ở một vòng TRƯỚC, cộng số giây còn lại tới mốc sang
  *   ngày. Vắng mặt = vòng đầu của một lần Khai Đàn (sổ trắng, kiểm lại tất) hoặc server đời
  *   cũ chưa biết gửi. Xem dailyQuota.mjs cho phạm vi.
- * @param {(imageDataUrl: string) => Promise<{status:string,points:Array<{x:number,y:number}>}>} [deps.solveKhoangMachCaptcha]
+ * @param {(payload: {imageDataUrl:string,ascii?:string}) => Promise<{status:string,points:Array<{x:number,y:number}>}>} [deps.solveKhoangMachCaptcha]
  */
 export async function runCycle(deps) {
   const {

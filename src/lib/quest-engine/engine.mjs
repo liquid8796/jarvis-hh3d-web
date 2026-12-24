@@ -288,7 +288,7 @@ const result = (quest, outcome, extra = {}) => ({
  *   gặp giữa vòng — `cleared: true` CHỈ KHI trang đã hết màn kiểm tra; `clicked` để lời báo kể
  *   đúng chuyện đã xảy ra. Vắng mặt (cờ tắt) thì engine
  *   giữ nguyên nết cũ: phát hiện rồi dừng cả vòng.
- * @param {(imageDataUrl: string) => Promise<{status:string,points:Array<{x:number,y:number}>}>} [deps.solveKhoangMachCaptcha]
+ * @param {(payload: {imageDataUrl:string,ascii?:string}) => Promise<{status:string,points:Array<{x:number,y:number}>}>} [deps.solveKhoangMachCaptcha]
  */
 export function createQuestEngine(deps) {
   const log = deps.log;

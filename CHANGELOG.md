@@ -9,6 +9,11 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.297 — ASCII input for Reflection captcha verification (24/12/2026)
+
+- Convert each captcha glyph into a normalized ASCII mask in the browser and send those masks as text when Reflection is selected. Reflection no longer receives an image request, while Ollama continues to receive the original image.
+- Validate the ASCII payload and keep the same uncertain-result fallback before any native click.
+
 ## 1.3.296 — Reflection fallback for Khoang Mach verification (24/12/2026)
 
 - Detect the text-only Reflection provider before sending a challenge image. Reflection now goes directly to the existing manual verification path instead of receiving an unsupported image request.

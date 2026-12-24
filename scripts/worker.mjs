@@ -306,9 +306,10 @@ async function handle(job, claimPolicy, claimUncertaintyMs) {
       shouldStop: () => stopping,
       canFish: fishingGate.canFish,
       questScheduleGate: { state: scheduleGate.state, revision: () => scheduleRevision },
-      solveKhoangMachCaptcha: (imageDataUrl) => call("captchaSolve", {
+      solveKhoangMachCaptcha: ({ imageDataUrl, ascii }) => call("captchaSolve", {
         jobId: job.id,
         imageDataUrl,
+        ...(ascii ? { ascii } : {}),
       }, { allowFallback: false, requestTimeoutMs: 60_000 }),
     });
     // TRẢ LẠI cái ngày server đã phát ở `claim`, không tự lấy ngày trên máy này. Một vòng bắt

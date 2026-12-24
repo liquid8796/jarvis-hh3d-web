@@ -60,15 +60,19 @@ try {
 
   const cases = ["AERTMXQE", "7BTHK9KT", "C8DFW8YJ", "ZPN4R6P2"];
   let matches = 0;
+  let capturedPayload = null;
   for (const [variant, letters] of cases.entries()) {
     const { data, points } = await synth([...letters], variant);
     const duplicate = [...letters].find((c, i) => letters.indexOf(c) !== i);
     const expected = [...letters].flatMap((c, i) => c === duplicate ? [points[i]] : []);
     // The second case intentionally has TWO duplicate pairs: it must abstain.
     await fixture(data, expected);
-    const provider = async () => variant === 1
+    const provider = async payload => {
+      capturedPayload = payload;
+      return variant === 1
       ? { status: "uncertain", points: [] }
       : { status: "match", points: expected };
+    };
     const result = await tryVerifyMineEntry(page, provider);
     if (variant === 1) assert.equal(result, "uncertain", "Provider uncertainty must not submit");
     else {
@@ -79,6 +83,7 @@ try {
     }
   }
   assert.ok(matches >= 2, "Expected at least two provider matches");
+  assert.match(capturedPayload?.ascii ?? "", /cell 0\n/);
   const blank = await page.evaluate(() => { const c = document.createElement("canvas"); c.width = 720; c.height = 690; return c.toDataURL(); });
   await fixture(blank);
   assert.equal(await tryVerifyMineEntry(page, async () => ({ status: "uncertain", points: [] })), "uncertain");

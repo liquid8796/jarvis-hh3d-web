@@ -66,6 +66,14 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.302",
+    date: "2026-12-25",
+    lines: [
+      "Nhiệm vụ Khoáng Mạch tự giải xác minh trực tiếp trên trình duyệt, không còn gọi AI bên ngoài hay dừng chờ người dùng thao tác tay.",
+      "Tự nhận diện ô trống ở bất kỳ vị trí nào trên lưới 3×3 và tự đổi hình hoặc thử lại khi hình xác minh làm mới.",
+    ],
+  },
+  {
     version: "1.3.301",
     date: "2026-12-24",
     lines: [
@@ -461,14 +469,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
     lines: [
       "Điểm câu cho phép chọn nhiều vùng; chọn một vùng thì giữ cố định, chọn từ hai vùng sẽ ngẫu nhiên trong nhóm mỗi lần ném.",
       "Bỏ lựa chọn Ngẫu nhiên riêng. Cấu hình cũ được giữ tương đương; trong đợt Cá Săn vẫn giữ điểm hiện tại.",
-    ],
-  },
-  {
-    version: "1.3.252",
-    date: "2026-11-10",
-    lines: [
-      "Khi bấm Giật bị lỗi, khôi lỗi mới lưu thêm trạng thái nút và phần tử che để tìm đúng nguyên nhân.",
-      "Ảnh chẩn đoán được cắt, che thông tin riêng tư và giữ có giới hạn trên máy chạy; không thay đổi cách câu cá.",
     ],
   },
 

@@ -7,6 +7,8 @@
  * phrases below.
  */
 const REPLACEMENTS = [
+  ["Đã tự động xác minh Khoáng Mạch thành công.", "Mining verification solved automatically."],
+  ["Không thể tự động hoàn tất xác minh Khoáng Mạch.", "Automatic mining verification did not complete."],
   ["Đã gửi xác minh Khoáng Mạch; đang chờ HH3D tiếp tục vào mỏ.", "Mining verification submitted; waiting for HH3D to resume mine entry."],
   // Quest names and log scopes.
   ["Hoạt động hàng ngày (mặc định)", "Daily Activities (default)"],
@@ -372,7 +374,9 @@ const REPLACEMENTS = [
   ["!Đang ở đúng mỏ «{{mineName}}» — mở sổ đạo hữu trong mỏ", "!Already in mine '{{mineName}}' — opening the mine member roster"],
   ["pick: thấy mỏ «{{mineName}}» nhưng không có nút Vào Ngay — mỏ đầy chỗ?", "pick: found mine '{{mineName}}' but no Enter Now button is available — is the mine full?"],
   ["!Vào mỏ «{{mineName}}»", "!Entering mine '{{mineName}}'"],
+  ["!HH3D yêu cầu xác minh trước khi vào mỏ — tự động giải captcha.", "!HH3D requires verification before mine entry — solving captcha automatically."],
   ["!HH3D yêu cầu xác minh trước khi vào mỏ. Hãy hoàn tất xác minh trên trang Khoáng Mạch.", "!HH3D requires verification before mine entry. Complete verification on the mining page."],
+  ["Không thể tự động hoàn tất xác minh Khoáng Mạch. Sẽ thử lại ở lượt sau.", "Could not complete automatic mining verification. Will retry on the next cycle."],
   ["HH3D vẫn yêu cầu xác minh. Hãy mở Khoáng Mạch và hoàn tất xác minh trước lần chạy sau.", "HH3D still requires verification. Open the mining page and complete verification before the next run."],
   ["Sổ người trong mỏ chưa khớp mỏ đang chọn. Sẽ kiểm tra lại sau một phút.", "The roster does not match the selected mine yet. Checking again in one minute."],
   ["!Không thấy mỏ «{{mineName}}» trong loại đang chọn — tiếp tục với mỏ ĐANG Ở (soát lại tên mỏ trong cấu hình)", "!Selected mine '{{mineName}}' was not found — continuing with the mine the account is ALREADY IN (check the configured mine name)"],

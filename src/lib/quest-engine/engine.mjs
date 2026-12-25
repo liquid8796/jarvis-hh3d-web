@@ -288,7 +288,6 @@ const result = (quest, outcome, extra = {}) => ({
  *   gặp giữa vòng — `cleared: true` CHỈ KHI trang đã hết màn kiểm tra; `clicked` để lời báo kể
  *   đúng chuyện đã xảy ra. Vắng mặt (cờ tắt) thì engine
  *   giữ nguyên nết cũ: phát hiện rồi dừng cả vòng.
- * @param {(payload: {imageDataUrl:string,ascii?:string}) => Promise<{status:string,points:Array<{x:number,y:number}>}>} [deps.solveKhoangMachCaptcha]
  */
 export function createQuestEngine(deps) {
   const log = deps.log;
@@ -303,7 +302,6 @@ export function createQuestEngine(deps) {
    * cả một trình duyệt thật.
    */
   const clickTurnstile = deps.clickTurnstile ?? null;
-  const solveKhoangMachCaptcha = deps.solveKhoangMachCaptcha ?? null;
 
   const questScheduleState = deps.questScheduleState;
 
@@ -905,18 +903,34 @@ export function createQuestEngine(deps) {
       case "answerQuiz":
         return await answerQuiz(session, quest, step, state, scope);
 
-      case "verifyMineEntry":
+      case "verifyMineEntry": {
         if (quest.id === "khoang-mach" || quest.id === "khoang-mach-thuong") {
+          const verifyTimeout = clamp(step.timeoutMs, 500, 30_000);
           const verification = await tryVerifyMineEntry(
             session.page,
-            solveKhoangMachCaptcha,
             () => shouldStop() || questScheduleState?.(quest.id)?.allowed === false,
+            { timeoutMs: verifyTimeout },
           );
           throwIfStopped(quest);
-          if (verification === "submitted") log.info(scope, "Đã gửi xác minh Khoáng Mạch; đang chờ HH3D tiếp tục vào mỏ.");
+          if (verification === "hidden") return null;
+          if (verification === "verified") {
+            log.info(scope, "Đã tự động xác minh Khoáng Mạch thành công.");
+            return null;
+          }
+          if (verification === "submitted") {
+            log.info(scope, "Đã gửi xác minh Khoáng Mạch; đang chờ HH3D tiếp tục vào mỏ.");
+            if (!step.condition) return null;
+            const waitMs = Math.min(verifyTimeout, 6000);
+            const hit = await session.evaluate(conditionWaitSource(step.condition, waitMs));
+            return hit === true ? null : `Hết ${Math.round(waitMs / 1000)}s chờ: ${describeCondition(step.condition)}`;
+          }
+          return "Không thể tự động hoàn tất xác minh Khoáng Mạch.";
         }
-        // Continue through the normal bounded wait. A submitted answer is not admission.
-        // falls through
+        if (!step.condition) return "verifyMineEntry không có điều kiện.";
+        const fallbackHit = await session.evaluate(conditionWaitSource(step.condition, clamp(step.timeoutMs, 500, 10_000)));
+        return fallbackHit === true ? null : "Không thể tự động hoàn tất xác minh Khoáng Mạch.";
+      }
+
       case "waitForCondition": {
         if (!step.condition) return "waitForCondition không có điều kiện.";
 

@@ -178,7 +178,6 @@ async function runQuest({
   shouldStop,
   canFish,
   questScheduleGate,
-  solveKhoangMachCaptcha,
 }) {
   await say("Khôi lỗi đã nhận ngọc giản, đang khởi động tế đàn...");
 
@@ -213,7 +212,6 @@ async function runQuest({
     shouldStop,
     canFish,
     questScheduleGate,
-    solveKhoangMachCaptcha,
     profileDir,
   });
 }
@@ -306,11 +304,6 @@ async function handle(job, claimPolicy, claimUncertaintyMs) {
       shouldStop: () => stopping,
       canFish: fishingGate.canFish,
       questScheduleGate: { state: scheduleGate.state, revision: () => scheduleRevision },
-      solveKhoangMachCaptcha: ({ imageDataUrl, ascii }) => call("captchaSolve", {
-        jobId: job.id,
-        imageDataUrl,
-        ...(ascii ? { ascii } : {}),
-      }, { allowFallback: false, requestTimeoutMs: 120_000 }),
     });
     // TRẢ LẠI cái ngày server đã phát ở `claim`, không tự lấy ngày trên máy này. Một vòng bắt
     // đầu 23h50 và kết thúc 00h30 đã quan sát trạng thái của NGÀY HÔM QUA; khai theo đồng hồ

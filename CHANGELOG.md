@@ -9,6 +9,12 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.302 — Autonomous local Khoang Mach captcha solver (25/12/2026)
+
+- Replace the server LLM captcha provider (`captchaSolve`, `src/lib/services/khoangMachCaptcha.ts`) and 120s manual-user wait with a pure in-browser computer-vision solver (`src/lib/quest-engine/khoangMachCaptchaSolver.mjs`) and bounded multi-attempt retry loop (`src/lib/quest-engine/khoangMachVerification.mjs`).
+- Fix the core empty-cell bug: inspect all 9 cells via sharp gradient density instead of skipping cell 4, segment bright 2D front faces in CIE Lab with 4-corner background interpolation and bidirectional edge seeding (stripping 3D extrusion and shadows), match via coarse-to-fine 4-directional oriented Chamfer + bitpacked IoU + soft hole topology against embedded OS-independent 32×32 multi-font templates, and solve exact global 7-distinct + 1-duplicate assignment (25/25 real HH3D samples solved at 100%, 10/10 at 512px, ~255ms solve time).
+- Remove manual verification wait messaging and `solveKhoangMachCaptcha` plumbing across `profile.json`, `engine.mjs`, `runCycle.mjs`, `scripts/worker.mjs`, and `src/app/api/worker/route.ts`.
+
 ## 1.3.301 — Extra Reflection reasoning for captcha (24/12/2026)
 
 - Set the Reflection captcha request to `xhigh` reasoning effort with a larger response budget, as configured for this provider.

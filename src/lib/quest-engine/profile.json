@@ -4471,7 +4471,7 @@
         },
         {
           "action": "evaluateJavaScript",
-          "script": "() => { document.body.classList.add('jvz-km-verifying'); return '!HH3D yêu cầu xác minh trước khi vào mỏ. Hãy hoàn tất xác minh trên trang Khoáng Mạch.'; }",
+          "script": "() => { document.body.classList.add('jvz-km-verifying'); return '!HH3D yêu cầu xác minh trước khi vào mỏ — tự động giải captcha.'; }",
           "timeoutMs": 15000,
           "when": {
             "kind": "visible",
@@ -4480,7 +4480,7 @@
         },
         {
           "action": "verifyMineEntry",
-          "timeoutMs": 120000,
+          "timeoutMs": 20000,
           "optional": true,
           "when": {
             "kind": "visible",
@@ -4490,11 +4490,11 @@
             "kind": "hidden",
             "selector": "#kmxm"
           },
-          "note": "Chờ người dùng xác minh. Hộp vẫn còn trong DOM sau khi đã đóng."
+          "note": "Tự động giải xác minh Khoáng Mạch (không chờ người dùng)."
         },
         {
           "action": "stopIf",
-          "text": "HH3D vẫn yêu cầu xác minh. Hãy mở Khoáng Mạch và hoàn tất xác minh trước lần chạy sau.",
+          "text": "Không thể tự động hoàn tất xác minh Khoáng Mạch. Sẽ thử lại ở lượt sau.",
           "timeoutMs": 15000,
           "condition": {
             "kind": "visible",
@@ -4517,7 +4517,7 @@
         },
         {
           "action": "stopIf",
-          "text": "HH3D vẫn yêu cầu xác minh. Hãy mở Khoáng Mạch và hoàn tất xác minh trước lần chạy sau.",
+          "text": "Không thể tự động hoàn tất xác minh Khoáng Mạch. Sẽ thử lại ở lượt sau.",
           "timeoutMs": 15000,
           "condition": {
             "kind": "visible",
@@ -7022,7 +7022,7 @@
         },
         {
           "action": "evaluateJavaScript",
-          "script": "() => { document.body.classList.add('jvz-km-verifying'); return '!HH3D yêu cầu xác minh trước khi vào mỏ. Hãy hoàn tất xác minh trên trang Khoáng Mạch.'; }",
+          "script": "() => { document.body.classList.add('jvz-km-verifying'); return '!HH3D yêu cầu xác minh trước khi vào mỏ — tự động giải captcha.'; }",
           "timeoutMs": 15000,
           "when": {
             "kind": "visible",
@@ -7031,7 +7031,7 @@
         },
         {
           "action": "verifyMineEntry",
-          "timeoutMs": 120000,
+          "timeoutMs": 20000,
           "optional": true,
           "when": {
             "kind": "visible",
@@ -7041,11 +7041,11 @@
             "kind": "hidden",
             "selector": "#kmxm"
           },
-          "note": "Chờ người dùng xác minh. Hộp vẫn còn trong DOM sau khi đã đóng."
+          "note": "Tự động giải xác minh Khoáng Mạch (không chờ người dùng)."
         },
         {
           "action": "stopIf",
-          "text": "HH3D vẫn yêu cầu xác minh. Hãy mở Khoáng Mạch và hoàn tất xác minh trước lần chạy sau.",
+          "text": "Không thể tự động hoàn tất xác minh Khoáng Mạch. Sẽ thử lại ở lượt sau.",
           "timeoutMs": 15000,
           "condition": {
             "kind": "visible",
@@ -7068,7 +7068,7 @@
         },
         {
           "action": "stopIf",
-          "text": "HH3D vẫn yêu cầu xác minh. Hãy mở Khoáng Mạch và hoàn tất xác minh trước lần chạy sau.",
+          "text": "Không thể tự động hoàn tất xác minh Khoáng Mạch. Sẽ thử lại ở lượt sau.",
           "timeoutMs": 15000,
           "condition": {
             "kind": "visible",

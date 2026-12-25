@@ -66,6 +66,14 @@ export const MAX_LINE_LENGTH = 160;
  */
 export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.3.303",
+    date: "2026-12-25",
+    lines: [
+      "Sửa lỗi tự giải xác minh Khoáng Mạch bị thoát sớm khi ảnh vừa mở hiệu ứng hiện dần, đồng thời bấm theo nhịp giữ chuột tự nhiên để HH3D chấp nhận.",
+      "Hỗ trợ thêm xác minh nhiều lượt, tự chờ hết đếm ngược khóa tạm và chế độ chạm theo thứ tự ảnh gợi ý.",
+    ],
+  },
+  {
     version: "1.3.302",
     date: "2026-12-25",
     lines: [
@@ -461,14 +469,6 @@ export const DEFAULT_RELEASE_NOTES: readonly ReleaseNote[] = [
     lines: [
       "Đã sửa lỗi khôi lỗi Tông Môn dừng khi tải và cài trình duyệt do máy chủ gói phụ trợ không phản hồi.",
       "Trình duyệt sẽ được kiểm tra trước khi khôi lỗi nhận việc; không thay đổi cách chạy nhiệm vụ hiện tại.",
-    ],
-  },
-  {
-    version: "1.3.253",
-    date: "2026-11-10",
-    lines: [
-      "Điểm câu cho phép chọn nhiều vùng; chọn một vùng thì giữ cố định, chọn từ hai vùng sẽ ngẫu nhiên trong nhóm mỗi lần ném.",
-      "Bỏ lựa chọn Ngẫu nhiên riêng. Cấu hình cũ được giữ tương đương; trong đợt Cá Săn vẫn giữ điểm hiện tại.",
     ],
   },
 

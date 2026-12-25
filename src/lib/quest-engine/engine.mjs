@@ -905,11 +905,14 @@ export function createQuestEngine(deps) {
 
       case "verifyMineEntry": {
         if (quest.id === "khoang-mach" || quest.id === "khoang-mach-thuong") {
-          const verifyTimeout = clamp(step.timeoutMs, 500, 30_000);
+          const verifyTimeout = clamp(step.timeoutMs, 500, 60_000);
           const verification = await tryVerifyMineEntry(
             session.page,
             () => shouldStop() || questScheduleState?.(quest.id)?.allowed === false,
-            { timeoutMs: verifyTimeout },
+            {
+              timeoutMs: verifyTimeout,
+              onDiagnostic: msg => log.debug?.(scope, msg),
+            },
           );
           throwIfStopped(quest);
           if (verification === "hidden") return null;

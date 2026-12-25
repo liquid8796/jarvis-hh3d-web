@@ -4480,7 +4480,7 @@
         },
         {
           "action": "verifyMineEntry",
-          "timeoutMs": 20000,
+          "timeoutMs": 45000,
           "optional": true,
           "when": {
             "kind": "visible",
@@ -7031,7 +7031,7 @@
         },
         {
           "action": "verifyMineEntry",
-          "timeoutMs": 20000,
+          "timeoutMs": 45000,
           "optional": true,
           "when": {
             "kind": "visible",

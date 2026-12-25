@@ -9,6 +9,12 @@ kể cả chính mình sáu tháng nữa — phạm lại đúng lỗi đó.
 
 Xem [README.md](README.md) để biết hệ thống chạy thế nào.
 
+## 1.3.303 — Fix Khoang Mach captcha fade-in race, anti-bot tap timing, lock wait, and hint mode (25/12/2026)
+
+- Fix immediate `unavailable: image_not_ready` abort caused by `.kmxm-pic img { opacity: 0; transition: opacity .2s }`: `waitForFunction` resolved at `t = 0ms` when `.is-play` was added while computed `opacity` was still `0`, causing `image.checkVisibility({ checkOpacity: true })` to return `false`. Check opacity on `#kmxm` and layout/natural dimensions on `<img>` instead.
+- Fix HH3D server anti-bot rejection (`{"code":"no","wait":15}` on correct clicks when `pointerdown`→`pointerup` hold duration `t[i][4]` was `0–1ms`): add natural human-paced reaction delay (`800–1250ms`), real press-hold duration (`68–132ms` via Playwright `click({ delay })`), inter-tap pause (`320–620ms`), and slight centroid jitter (verified live on `hoathinh3d.si` returning `{"code":"ok"}`).
+- Add support for `.kmxm-hint.is-on` ordered-sequence challenges, multi-round (`need > 1`, `code: "next"`) continuation, automatic `.kmxm-veil b` lock-countdown waiting (`timeoutMs: 45000`), and diagnostic debug logging.
+
 ## 1.3.302 — Autonomous local Khoang Mach captcha solver (25/12/2026)
 
 - Replace the server LLM captcha provider (`captchaSolve`, `src/lib/services/khoangMachCaptcha.ts`) and 120s manual-user wait with a pure in-browser computer-vision solver (`src/lib/quest-engine/khoangMachCaptchaSolver.mjs`) and bounded multi-attempt retry loop (`src/lib/quest-engine/khoangMachVerification.mjs`).

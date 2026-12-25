@@ -29,13 +29,21 @@ export function solveKhoangMachCaptchaInPage(templateData) {
   const unavailable = (reason = "unavailable") => ({ status: "unavailable", points: [], confidence: 0, reason });
   const uncertain = (reason = "uncertain", extra = {}) => ({ status: "uncertain", points: [], confidence: 0, reason, ...extra });
 
-  const visible = el => !!el && el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && el.getBoundingClientRect().width > 0;
+  const layerVisible = el => !!el && el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && el.getBoundingClientRect().width > 0;
   const layer = document.querySelector("#kmxm");
-  if (!visible(layer)) return unavailable("layer_hidden");
+  if (!layerVisible(layer)) return unavailable("layer_hidden");
   const subText = layer.querySelector(".kmxm-sub")?.textContent || "";
-  if (!/chọn\s+2\s+ký\s*tự\s+giống\s+nhau/i.test(subText)) return unavailable("unsupported_prompt");
+  const hintImg = layer.querySelector(".kmxm-hint.is-on");
+  const hintMode = !!hintImg && hintImg.complete && hintImg.naturalWidth > 0 && hintImg.naturalHeight > 0;
+  if (!hintMode && !/chọn\s+2\s+ký\s*tự\s+giống\s+nhau/i.test(subText)) {
+    return unavailable("unsupported_prompt");
+  }
   const image = layer.querySelector(".kmxm-pic.is-play > img");
-  if (!visible(image) || !image.complete || !image.naturalWidth) return unavailable("image_not_ready");
+  // Note: .kmxm-pic img transitions opacity 0 -> 1 over 200ms after .is-play is added,
+  // so do NOT gate on checkOpacity for <img> itself (layout + naturalWidth are already valid).
+  if (!image || !image.complete || !image.naturalWidth || image.getBoundingClientRect().width <= 0) {
+    return unavailable("image_not_ready");
+  }
 
   const width = image.naturalWidth;
   const height = image.naturalHeight;
@@ -557,24 +565,11 @@ export function solveKhoangMachCaptchaInPage(templateData) {
     return best;
   }
 
-  const allCells = [];
-  for (let cell = 0; cell < 9; cell++) allCells.push(segmentCell(cell));
-  const sorted = [...allCells].sort((a, b) => a.sharpPx - b.sharpPx);
-  const scaleF = width / 720;
-  const minGlyphSharp = Math.max(80, Math.round(350 * scaleF * scaleF));
-  if (sorted[1].sharpPx < minGlyphSharp) return uncertain("blank_or_low_sharp", { source });
-
-  const emptyCell = sorted[0].cell;
-  const shapes = allCells.filter(s => s.cell !== emptyCell);
-  if (shapes.length !== 8 || shapes.some(s => !s.ok)) return uncertain("segmentation_incomplete", { source });
-
   const { templatesByChar, allTemplates } = decodeTemplates();
   const COARSE_DEGS = [-30, -24, -18, -12, -6, 0, 6, 12, 18, 24, 30];
   const FINE_SKEWS = [-0.14, 0, 0.14];
 
-  const costsMatrix = [];
-  for (let si = 0; si < shapes.length; si++) {
-    const s = shapes[si];
+  function scoreShape(s) {
     const coarseCharBest = new Float64Array(ALPHABET.length).fill(100);
     const coarseCharDeg = new Int16Array(ALPHABET.length);
     for (let di = 0; di < COARSE_DEGS.length; di++) {
@@ -630,8 +625,213 @@ export function solveKhoangMachCaptchaInPage(templateData) {
       }
       charCosts[ci] = best;
     }
-    costsMatrix.push(charCosts);
+    return charCosts;
   }
+
+  function segmentHintGlyphs(imgEl) {
+    const hw = imgEl.naturalWidth, hh = imgEl.naturalHeight;
+    if (hw < 40 || hh < 16 || hw > 1000 || hh > 400) return [];
+    const hc = document.createElement("canvas");
+    hc.width = hw; hc.height = hh;
+    const hctx = hc.getContext("2d", { willReadFrequently: true });
+    if (!hctx) return [];
+    let hd;
+    try {
+      hctx.drawImage(imgEl, 0, 0, hw, hh);
+      hd = hctx.getImageData(0, 0, hw, hh).data;
+    } catch {
+      return [];
+    }
+    const N = hw * hh;
+    const L = new Float32Array(N), A = new Float32Array(N), B = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      const lab = rgbToLab(hd[i * 4], hd[i * 4 + 1], hd[i * 4 + 2]);
+      L[i] = lab[0]; A[i] = lab[1]; B[i] = lab[2];
+    }
+    // Estimate uniform/smooth hint background from 2px outer perimeter
+    let bgL = 0, bgA = 0, bgB = 0, bgN = 0;
+    for (let y = 0; y < hh; y++) for (let x = 0; x < hw; x++) {
+      if (x < 2 || x >= hw - 2 || y < 2 || y >= hh - 2) {
+        const k = y * hw + x;
+        bgL += L[k]; bgA += A[k]; bgB += B[k]; bgN++;
+      }
+    }
+    bgL /= Math.max(1, bgN); bgA /= Math.max(1, bgN); bgB /= Math.max(1, bgN);
+
+    const fg = new Uint8Array(N);
+    for (let i = 0; i < N; i++) {
+      const d = Math.hypot(L[i] - bgL, (A[i] - bgA) * 1.2, (B[i] - bgB) * 1.2);
+      if (d > 22) fg[i] = 1;
+    }
+    const vis = new Uint8Array(N);
+    const comps = [];
+    const minArea = Math.max(12, Math.round(hh * hh * 0.015));
+    for (let y = 1; y < hh - 1; y++) for (let x = 1; x < hw - 1; x++) {
+      const start = y * hw + x;
+      if (!fg[start] || vis[start]) continue;
+      vis[start] = 1;
+      const q = [start];
+      let minX = hw, maxX = 0, minY = hh, maxY = 0;
+      for (let qi = 0; qi < q.length; qi++) {
+        const p = q[qi];
+        const px = p % hw, py = (p - px) / hw;
+        if (px < minX) minX = px; if (px > maxX) maxX = px;
+        if (py < minY) minY = py; if (py > maxY) maxY = py;
+        for (const nb of [p - 1, p + 1, p - hw, p + hw]) {
+          if (nb >= 0 && nb < N && fg[nb] && !vis[nb]) { vis[nb] = 1; q.push(nb); }
+        }
+      }
+      if (q.length >= minArea && (maxY - minY + 1) >= hh * 0.25) {
+        comps.push({ pixels: q, minX, maxX, minY, maxY });
+      }
+    }
+    comps.sort((a, b) => a.minX - b.minX);
+    // Merge horizontally overlapping components belonging to the same character
+    const groups = [];
+    for (const c of comps) {
+      const last = groups[groups.length - 1];
+      if (last && c.minX <= last.maxX + 1) {
+        last.pixels.push(...c.pixels);
+        last.maxX = Math.max(last.maxX, c.maxX);
+        last.minY = Math.min(last.minY, c.minY);
+        last.maxY = Math.max(last.maxY, c.maxY);
+      } else {
+        groups.push({ pixels: [...c.pixels], minX: c.minX, maxX: c.maxX, minY: c.minY, maxY: c.maxY });
+      }
+    }
+    const shapesOut = [];
+    for (const g of groups) {
+      const bw = g.maxX - g.minX + 1, bh = g.maxY - g.minY + 1;
+      const pad = 2, mw = bw + pad * 2, mh = bh + pad * 2;
+      const lmask = new Uint8Array(mw * mh);
+      let sx = 0, sy = 0;
+      for (const p of g.pixels) {
+        const px = p % hw, py = (p - px) / hw;
+        sx += px; sy += py;
+        lmask[(py - g.minY + pad) * mw + (px - g.minX + pad)] = 1;
+      }
+      const cx = sx / g.pixels.length, cy = sy / g.pixels.length;
+      const pts = new Float32Array(g.pixels.length * 2);
+      for (let i = 0; i < g.pixels.length; i++) {
+        const p = g.pixels[i];
+        pts[i * 2] = (p % hw) - cx;
+        pts[i * 2 + 1] = ((p - (p % hw)) / hw) - cy;
+      }
+      const topo = analyzeTopology(lmask, Math.max(mw, mh));
+      // Accurate rectangular hole count for hint glyph
+      const bgV = new Uint8Array(mw * mh);
+      let holes = 0, holeYSum = 0;
+      for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) {
+        const p = y * mw + x;
+        if (lmask[p] || bgV[p]) continue;
+        bgV[p] = 1;
+        const q = [p];
+        let touches = false, hySum = 0;
+        for (let qi = 0; qi < q.length; qi++) {
+          const cur = q[qi];
+          const px = cur % mw, py = (cur - px) / mw;
+          hySum += py;
+          if (px === 0 || px === mw - 1 || py === 0 || py === mh - 1) touches = true;
+          if (px > 0 && !lmask[cur - 1] && !bgV[cur - 1]) { bgV[cur - 1] = 1; q.push(cur - 1); }
+          if (px < mw - 1 && !lmask[cur + 1] && !bgV[cur + 1]) { bgV[cur + 1] = 1; q.push(cur + 1); }
+          if (py > 0 && !lmask[cur - mw] && !bgV[cur - mw]) { bgV[cur - mw] = 1; q.push(cur - mw); }
+          if (py < mh - 1 && !lmask[cur + mw] && !bgV[cur + mw]) { bgV[cur + mw] = 1; q.push(cur + mw); }
+        }
+        if (!touches && q.length >= 2) {
+          holes++;
+          holeYSum += ((hySum / q.length) - pad) / Math.max(1, bh);
+        }
+      }
+      void topo;
+      shapesOut.push({ pts, holes, holeY: holes ? holeYSum / holes : -1 });
+    }
+    return shapesOut;
+  }
+
+  const allCells = [];
+  for (let cell = 0; cell < 9; cell++) allCells.push(segmentCell(cell));
+  const sorted = [...allCells].sort((a, b) => a.sharpPx - b.sharpPx);
+  const scaleF = width / 720;
+  const minGlyphSharp = Math.max(80, Math.round(350 * scaleF * scaleF));
+  if (sorted[1].sharpPx < minGlyphSharp) return uncertain("blank_or_low_sharp", { source });
+
+  // Mode B: Ordered sequence matching using .kmxm-hint.is-on
+  if (hintMode) {
+    const hintShapes = segmentHintGlyphs(hintImg);
+    if (hintShapes.length < 2 || hintShapes.length > 5) {
+      return uncertain("hint_segmentation_failed", { source, hintCount: hintShapes.length });
+    }
+    const gridShapes = sorted[0].sharpPx >= minGlyphSharp
+      ? allCells.filter(s => s.ok)
+      : allCells.filter(s => s.cell !== sorted[0].cell && s.ok);
+    if (gridShapes.length < hintShapes.length) {
+      return uncertain("grid_segmentation_incomplete", { source });
+    }
+    const hintCosts = hintShapes.map(scoreShape);
+    const gridCosts = gridShapes.map(scoreShape);
+    // Pairwise match cost between hint h and grid cell g over shared alphabet character
+    const M = hintShapes.length, G = gridShapes.length;
+    const matchCost = Array.from({ length: M }, () => new Float64Array(G));
+    const matchChar = Array.from({ length: M }, () => new Array(G));
+    for (let h = 0; h < M; h++) {
+      for (let g = 0; g < G; g++) {
+        let best = 1e9, bestCh = "?";
+        for (let c = 0; c < ALPHABET.length; c++) {
+          const v = hintCosts[h][c] + gridCosts[g][c];
+          if (v < best) { best = v; bestCh = ALPHABET[c]; }
+        }
+        matchCost[h][g] = best;
+        matchChar[h][g] = bestCh;
+      }
+    }
+    // Find top-2 distinct ordered sequences of grid cells
+    let bestSeq = null, bestCost = 1e9, secondCost = 1e9;
+    const used = new Uint8Array(G);
+    const cur = new Int16Array(M);
+    function searchOrder(h, acc) {
+      if (acc >= secondCost) return;
+      if (h === M) {
+        if (acc < bestCost) {
+          secondCost = bestCost;
+          bestCost = acc;
+          bestSeq = Array.from(cur);
+        } else if (acc < secondCost) {
+          secondCost = acc;
+        }
+        return;
+      }
+      for (let g = 0; g < G; g++) {
+        if (used[g]) continue;
+        used[g] = 1;
+        cur[h] = g;
+        searchOrder(h + 1, acc + matchCost[h][g]);
+        used[g] = 0;
+      }
+    }
+    searchOrder(0, 0);
+    const margin = secondCost - bestCost;
+    if (!bestSeq || margin < 0.25) {
+      return uncertain("hint_ambiguous_match", { source, margin });
+    }
+    return {
+      status: "match",
+      mode: "hint",
+      points: bestSeq.map(gi => gridShapes[gi].point),
+      order: bestSeq.map(gi => gridShapes[gi].cell),
+      chars: bestSeq.map((gi, hi) => matchChar[hi][gi]),
+      cost: bestCost,
+      margin,
+      confidence: Math.min(1, margin / 3),
+      source,
+    };
+  }
+
+  // Mode A: Pair matching ("Chọn 2 ký tự giống nhau")
+  const emptyCell = sorted[0].cell;
+  const shapes = allCells.filter(s => s.cell !== emptyCell);
+  if (shapes.length !== 8 || shapes.some(s => !s.ok)) return uncertain("segmentation_incomplete", { source });
+
+  const costsMatrix = shapes.map(scoreShape);
 
   const pairBest = [];
   for (let a = 0; a < shapes.length; a++) {
